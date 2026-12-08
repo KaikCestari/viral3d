@@ -4,7 +4,14 @@ import { Archivo } from "next/font/google";
 import { Reveal } from "@/components/landing-client";
 import { FRAME_RADIUS } from "@/components/landing/frame";
 import { HeroStage } from "@/components/landing/hero-stage";
-import { DownloadList, HeroDownload, type Download } from "@/components/landing/downloads";
+import { WordCycle } from "@/components/fluid/word-cycle/WordCycle";
+import { DownloadPicker, HeroDownload, type Download } from "@/components/landing/downloads";
+import { Faq } from "@/components/landing/faq";
+import { FooterMark } from "@/components/landing/footer-mark";
+import { HeroTitle } from "@/components/landing/hero-title";
+import { JumpButton } from "@/components/landing/jump-button";
+import { Stages, type Stage } from "@/components/landing/stages";
+import { Stats } from "@/components/landing/stats";
 import { SiteNav } from "@/components/landing/site-nav";
 import { Showcase, type StyleItem } from "@/components/landing/showcase";
 import { FAQ, VIDEOS } from "@/lib/content";
@@ -35,11 +42,11 @@ function styleItems(): StyleItem[] {
 }
 
 /* Tempos medidos num vídeo de 45 s rodando neste projeto (Claude Code + render sem placa de vídeo). */
-const STAGES = [
-  { time: "Um minuto", grow: 72, color: "#6f9bb0", text: "Primeiro, a pesquisa busca na web e guarda a fonte de cada fato." },
-  { time: "Um minuto", grow: 56, color: "#c9a27a", text: "Depois, ganchos, roteiro, storyboard e o texto do post." },
-  { time: "Minuto e meio", grow: 95, color: "#e57f9c", text: "Então a voz neural narra e o Whisper marca cada palavra." },
-  { time: "Uns quinze minutos", grow: 900, color: "#ff5b1f", text: "Por fim, o Remotion monta o 3D em 1080 × 1920." },
+const STAGES: Stage[] = [
+  { name: "Pesquisa", time: "um minuto", minutes: 1, color: "#6f9bb0", text: "Primeiro, a pesquisa busca na web e guarda a fonte de cada fato." },
+  { name: "Roteiro", time: "um minuto", minutes: 1, color: "#c9a27a", text: "Depois, ganchos, roteiro, storyboard e o texto do post." },
+  { name: "Narração", time: "minuto e meio", minutes: 1.5, color: "#e57f9c", text: "Então a voz neural narra e o Whisper marca cada palavra." },
+  { name: "Render 3D", time: "uns quinze minutos", minutes: 15, color: "#ff5b1f", text: "Por fim, o Remotion monta o 3D em 1080 × 1920." },
 ];
 
 // Instaladores publicados pelo GitHub Actions (.github/workflows/desktop.yml) na Release da tag v<versão>.
@@ -83,6 +90,14 @@ const FEATURES = [
   { title: "Posta e agenda", text: "Instagram, TikTok, YouTube e Facebook, com legenda e hashtags." },
 ];
 
+// os números que aparecem nos recursos acima
+const NUMBERS = [
+  { label: "vozes neurais", value: 14 },
+  { label: "idiomas", value: 9 },
+  { label: "formatos de vídeo", value: 4 },
+  { label: "ganchos por tema", value: 3 },
+];
+
 const YOURS = [
   { title: "Sem conta", text: "Cada pessoa tem o próprio banco, guardado pelo app no seu computador junto com os vídeos. Nada fica num servidor nosso." },
   { title: "Na sua IA", text: "As etapas de texto rodam no Claude Code ou no Codex já logados no seu PC. O login não passa pelo app." },
@@ -123,18 +138,19 @@ export default function Home() {
         <div className={`${wrap} flex flex-col items-center pt-36 text-center md:pt-[clamp(170px,22svh,240px)]`}>
           <Eyebrow>App grátis · Windows, macOS e Linux</Eyebrow>
 
-          <h1 id="hero-title" data-rise="2" className="mt-6 font-display text-[clamp(44px,7vw,112px)] leading-[0.92] font-black tracking-[-0.035em] [word-spacing:0.1em] [text-shadow:0_2px_30px_#000]">
-            <span className="block">Escreva o tema.</span>
-            <span className="block text-accent">Sai narrado e em 3D.</span>
+          <h1 id="hero-title" className="mt-6 font-display text-[clamp(44px,7vw,112px)] leading-[0.92] font-black tracking-[-0.035em] [word-spacing:0.14em] [text-shadow:0_2px_30px_#000]">
+            <HeroTitle first="Escreva o tema." second="Sai narrado e em 3D." />
           </h1>
 
           <p data-rise="3" className="mt-7 max-w-[640px] text-[17px] leading-relaxed text-[#cfcfd6] [text-shadow:0_2px_24px_#000] md:text-[19px]">
-            Pesquisa com fonte, roteiro, narração, legenda e animação 3D, num vídeo vertical pronto para Reels, TikTok e Shorts.
+            Pesquisa com fonte, roteiro, narração, legenda e animação 3D, num vídeo vertical pronto para{" "}
+            <span className="sr-only">Reels, TikTok e Shorts.</span>
+            <span aria-hidden className="font-semibold text-text"><WordCycle words={["Reels.", "TikTok.", "Shorts."]} every={2} /></span>
           </p>
 
-          <div data-rise="4" className="mt-9 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+          <div data-rise="4" className="mt-9 flex flex-wrap items-center justify-center gap-3">
             <HeroDownload downloads={DOWNLOADS} />
-            <a href="#estilos" className="btn btn-ghost px-7 py-4">Ver os estilos</a>
+            <JumpButton to="#estilos" variant="quiet">Ver os estilos</JumpButton>
           </div>
 
           <p data-rise="5" className="mt-10 font-mono text-[12px] text-ghost">
@@ -156,25 +172,7 @@ export default function Home() {
         <div className={wrap}>
           <SectionHead eyebrow="Como funciona" first="Você escreve o tema." second="O app faz o resto." />
           <Reveal delay={80} className="mt-14">
-            <ol data-ui className="flex flex-col gap-1.5 md:h-[22vh] md:min-h-[170px] md:flex-row">
-              {STAGES.map((s) => (
-                <li
-                  key={s.text}
-                  className="flex min-h-[72px] flex-col justify-between gap-2 rounded-[14px] p-5 text-[#0b0b0c] md:min-h-0 md:min-w-[12%] md:[flex:var(--g)_1_0]"
-                  style={{ "--g": s.grow, background: s.color } as React.CSSProperties}
-                >
-                  <span className="font-display text-[clamp(24px,2.2vw,34px)] leading-none font-black tracking-[-0.03em]">{s.time}</span>
-                  <span className="text-[17px] leading-snug md:hidden">{s.text}</span>
-                </li>
-              ))}
-            </ol>
-            <div className="mt-5 hidden gap-1.5 md:flex">
-              {STAGES.map((s) => (
-                <p key={s.text} className="text-[16px] leading-snug text-muted" style={{ flexGrow: s.grow, flexBasis: 0, minWidth: "12%" }}>
-                  <span className="block max-w-[22ch]">{s.text}</span>
-                </p>
-              ))}
-            </div>
+            <Stages stages={STAGES} />
           </Reveal>
           <Reveal delay={160}>
             <p className="mt-12 max-w-[56ch] text-[17px] leading-relaxed text-muted">
@@ -198,8 +196,11 @@ export default function Home() {
       <section aria-labelledby="recursos" className="pt-32 md:pt-44">
         <div className={wrap}>
           <SectionHead id="recursos" eyebrow="O que o app faz" first="Do tema ao post." second="Sem editor de vídeo." />
-          <Reveal delay={80}>
-            <ul className="mt-12 grid gap-px overflow-hidden rounded-[20px] bg-line sm:grid-cols-2 lg:grid-cols-3">
+          <Reveal delay={80} className="mt-12">
+            <Stats items={NUMBERS} />
+          </Reveal>
+          <Reveal delay={120}>
+            <ul className="mt-3 grid gap-px overflow-hidden rounded-[24px] bg-line sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map((f, n) => (
                 <li key={f.title} className="bg-black p-6 md:p-8">
                   <span className="font-mono text-[12px] text-ghost">{String(n + 1).padStart(2, "0")}</span>
@@ -244,7 +245,7 @@ export default function Home() {
             </p>
           </div>
           <div className="min-w-0 md:col-span-6">
-            <DownloadList downloads={DOWNLOADS} />
+            <DownloadPicker downloads={DOWNLOADS} />
             <p className="mt-4 font-mono text-[12px]">
               Versão {VERSION} · todas as versões em{" "}
               <a href={`${REPO_URL}/releases`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">GitHub › Releases</a>
@@ -256,25 +257,9 @@ export default function Home() {
       {/* ------------------------------------------------ dúvidas */}
       <section id="duvidas" className="pt-32 md:pt-44">
         <div className={`${wrap} grid gap-10 md:grid-cols-12`}>
-          <div className="md:sticky md:top-24 md:col-span-4 md:self-start">
+          <Faq items={FAQ}>
             <SectionHead eyebrow="Antes de instalar" first="Algumas" second="respostas." />
-          </div>
-          <div className="grid gap-2 md:col-span-8">
-            {FAQ.map(([q, a], n) => (
-              <Reveal key={q} delay={n * 60}>
-                <details name="faq" className="group rounded-[20px] bg-surface transition-colors open:bg-accent open:text-[#0b0b0c]">
-                  <summary className="flex min-h-[72px] cursor-pointer list-none items-center justify-between gap-6 px-6 py-4 text-[19px] font-medium">
-                    {q}
-                    <span aria-hidden className="relative size-4 flex-none">
-                      <span className="absolute top-1/2 left-0 h-[3px] w-4 -translate-y-1/2 rounded bg-current" />
-                      <span className="absolute top-0 left-1/2 h-4 w-[3px] -translate-x-1/2 rounded bg-current transition-transform duration-300 group-open:rotate-90" />
-                    </span>
-                  </summary>
-                  <p className="max-w-[52ch] px-6 pb-6 text-[17px] leading-relaxed">{a}</p>
-                </details>
-              </Reveal>
-            ))}
-          </div>
+          </Faq>
         </div>
       </section>
 
@@ -282,7 +267,10 @@ export default function Home() {
       <footer className="mt-32 border-t border-line pt-12 pb-8 md:mt-44">
         <div className={`${wrap} grid gap-10 text-[16px] md:grid-cols-12`}>
           <div className="md:col-span-5">
-            <p className="font-display text-[28px] font-black tracking-[-0.03em]">viral<span className="text-accent">3d</span></p>
+            <p className="flex items-center gap-3 font-display text-[28px] font-black tracking-[-0.03em]">
+              <FooterMark />
+              <span>viral<span className="text-accent">3d</span></span>
+            </p>
             <p className="mt-3 max-w-[36ch] text-muted">Um tema vira vídeo vertical narrado em 3D. App grátis e de código aberto.</p>
           </div>
           <nav aria-label="Produto" className="md:col-span-3 md:col-start-7">
