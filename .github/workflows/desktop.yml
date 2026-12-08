@@ -102,6 +102,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
+          # o app instalado confere o SHA-256 do arquivo baixado com esta lista antes de se atualizar
+          (cd instaladores && rm -f SHA256SUMS && sha256sum -- * > SHA256SUMS)
           ls -la instaladores
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" instaladores/* --clobber
