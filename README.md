@@ -279,5 +279,3 @@ privado; a Meta exige revisão do app para outras contas.
 ## Contribuir
 
 Issues e pull requests são bem-vindos. Antes de abrir um PR: `npx tsc --noEmit` e `npx eslint src desktop scripts`.
-
-Para abrir o PR, `npm run pr` faz o caminho todo: cria a branch, faz o commit no padrão `tipo(escopo): título` (`feat`, `fix`, `docs`...), envia e abre o pull request com "O que muda", "Por quê" e "Como testar". Com `-- --merge` ele também faz o merge. Precisa do [GitHub CLI](https://cli.github.com) conectado (`gh auth login`).
