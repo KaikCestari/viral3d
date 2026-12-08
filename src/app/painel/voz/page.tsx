@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { PageHeader, Skeleton } from "@/components/panel/ui";
 import { panelSession } from "@/lib/panel-data";
+import { elevenStatus, elevenVoices } from "@/lib/elevenlabs";
 import { profile } from "@/lib/store";
+import { ElevenLabsCard } from "./eleven";
 import { VoiceSettings } from "./client";
 
 export default function VozPage() {
@@ -36,5 +38,10 @@ function VozSkeleton() {
 
 async function Voz() {
   await panelSession();
-  return <VoiceSettings initial={profile().voice} />;
+  return (
+    <div className="grid gap-6">
+      <ElevenLabsCard status={elevenStatus()} />
+      <VoiceSettings initial={profile().voice} extra={elevenVoices()} />
+    </div>
+  );
 }

@@ -4,7 +4,7 @@ import { useActionState, useEffect, useId, useRef, useState, type FormEvent, typ
 import { createVideo, type FormState } from "./actions";
 import { AI_CHOICES, AI_CUSTOM_MODEL, ENGINES, FORMATS, VIDEOS, aiOf, formatOf, type EngineId, type FormatId } from "@/lib/content";
 import type { AiStatus } from "@/lib/panel-types";
-import { DEFAULT_VOICE, voiceOf } from "@/lib/voices";
+import { DEFAULT_VOICE, voiceOf, type Voice } from "@/lib/voices";
 import { StylePicker } from "@/components/style-picker";
 import { VoiceField } from "@/components/voice-picker";
 import { Field, Input, Segmented, Select, Switch } from "@/components/panel/form";
@@ -79,6 +79,7 @@ export function NewVideoForm({
   channels,
   disabled = false,
   defaultVoice,
+  voices = [],
   ai,
   variant = "inline",
   draft: outer,
@@ -89,6 +90,8 @@ export function NewVideoForm({
   channels: { id: string; handle: string }[];
   disabled?: boolean;
   defaultVoice?: string | null;
+  /** vozes da ElevenLabs da conta conectada */
+  voices?: Voice[];
   /** o que o painel sabe do agente (programas instalados, IA padrão, versão) */
   ai?: AiStatus | null;
   /** inline: dentro de um cartão na página; dialog: dentro do <Dialog> (a barra de baixo gruda no pé da folha) */
@@ -160,7 +163,7 @@ export function NewVideoForm({
 
   const choice = draft.ai === "custom" ? null : aiOf(draft.ai);
   const aiShort = draft.ai === "" ? "IA automática" : draft.ai === "custom" ? draft.customModel.trim() || "outro modelo" : (choice?.short ?? "IA automática");
-  const summary = [formatOf(draft.format).name, draft.style, voiceOf(draft.voice).name, aiShort, draft.mode === "caprichado" ? "caprichado" : "rápido", draft.review ? "com revisão" : "sem perguntas"];
+  const summary = [formatOf(draft.format).name, draft.style, voiceOf(draft.voice, voices).name, aiShort, draft.mode === "caprichado" ? "caprichado" : "rápido", draft.review ? "com revisão" : "sem perguntas"];
   const agent = !ai ? null : !ai.engines.length && !ai.online ? "none" : !ai.online ? "offline" : null;
   // o erro do tema já aparece embaixo do campo; o resto vai num aviso perto do botão
   const serverError = state.error && !errors.topic ? state.error : null;
@@ -289,7 +292,7 @@ export function NewVideoForm({
         </Row>
 
         <Row label="Voz">
-          <VoiceField value={draft.voice} onChange={(voice) => set({ voice })} />
+          <VoiceField value={draft.voice} onChange={(voice) => set({ voice })} extra={voices} />
         </Row>
 
         <Row label="IA">

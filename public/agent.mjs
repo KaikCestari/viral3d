@@ -43,7 +43,7 @@ const SCENES_TIMEOUT_MS = 30 * 60 * 1000;
 // 2 = voz e legendas · 3 = voz neural · 4 = animação 3D · 5 = navegador (postagem) · 6 = cenas dirigidas no painel
 // 7 = modelo e esforço por tarefa, andamento de cada etapa · 8 = renderizador v2 (manifest, capa do vídeo)
 // (ao mudar, mude também AGENT_VERSION em src/lib/store.ts)
-const VERSION = 8;
+const VERSION = 9;
 
 // Voz: a neural da Microsoft (pela internet, sem custo) é a padrão; se ela falhar,
 // o Piper gera a voz aqui mesmo. A transcrição (Whisper) roda sempre local.
@@ -505,6 +505,46 @@ async function ttsNeural(cfg, text, file, voice, rate = "+0%", pitch = "+0Hz") {
   return (fs.statSync(file).size * 8) / 96000;
 }
 
+/**
+ * Voz da ElevenLabs (MP3), com a conta da pessoa: a chave chega junto da tarefa e não é guardada aqui.
+ * Sem reserva de propósito: se a ElevenLabs falhar, trocar por outra voz mudaria o vídeo sem a pessoa saber.
+ */
+async function ttsEleven(text, file, spec) {
+  if (!spec.api_key || !/^[A-Za-z0-9]{8,40}$/.test(String(spec.voice || ""))) throw new Error("voz da ElevenLabs sem chave ou sem id");
+  tell("gravando a narração na ElevenLabs");
+  let last;
+  for (let i = 0; i < 3; i++) {
+    let res;
+    try {
+      res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${spec.voice}?output_format=mp3_44100_128`, {
+        method: "POST",
+        headers: { "xi-api-key": spec.api_key, "content-type": "application/json", accept: "audio/mpeg" },
+        body: JSON.stringify({ text, model_id: spec.model || "eleven_multilingual_v2" }),
+        signal: AbortSignal.timeout(10 * 60_000),
+      });
+    } catch (e) {
+      last = new Error(`não consegui falar com a ElevenLabs (${e.message})`);
+      if (canceled) break;
+      await new Promise((r) => setTimeout(r, 2000 * (i + 1)));
+      continue;
+    }
+    if (res.ok) {
+      fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+      // MP3 a 128 kbps constante: a duração sai do tamanho do arquivo
+      return (fs.statSync(file).size * 8) / 128000;
+    }
+    const detail = (await res.text().catch(() => "")).slice(0, 300);
+    if (/quota|credits/i.test(detail) || res.status === 402) throw new Error("a conta da ElevenLabs está sem créditos para esta narração");
+    if (res.status === 401 || /invalid_api_key|authentication_error/i.test(detail)) throw new Error("a ElevenLabs recusou a chave (confira em Voz › ElevenLabs)");
+    if (/missing_permissions/i.test(detail)) throw new Error("a chave da ElevenLabs não tem permissão de Text to Speech");
+    if (res.status === 404) throw new Error("essa voz não existe mais na conta da ElevenLabs: escolha outra em Voz");
+    last = new Error(`a ElevenLabs respondeu HTTP ${res.status}${detail ? `: ${detail.replace(/\s+/g, " ")}` : ""}`);
+    if (res.status < 500 && res.status !== 429) break;
+    await new Promise((r) => setTimeout(r, 3000 * (i + 1)));
+  }
+  throw last;
+}
+
 /** Voz local de reserva (WAV). */
 async function ttsLocal(cfg, text, file) {
   try {
@@ -533,7 +573,11 @@ async function runTts(cfg, job, storage) {
   const wanted = spec.voice || DEFAULT_VOICE;
 
   let name, voice, seconds;
-  try {
+  if (spec.provider === "elevenlabs") {
+    name = `${base}.mp3`;
+    seconds = await ttsEleven(text, path.join(dir, name), spec);
+    voice = `${spec.label || "ElevenLabs"} · ElevenLabs`;
+  } else try {
     name = `${base}.mp3`;
     seconds = await ttsNeural(cfg, text, path.join(dir, name), wanted, spec.rate, spec.pitch);
     voice = spec.label || wanted;
