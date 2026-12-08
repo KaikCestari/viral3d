@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { IconMorph, icons } from "@/components/fluid/icon-morph/IconMorph";
+import { SpringButton } from "@/components/fluid/spring-button/SpringButton";
+import { SpringSwitch } from "@/components/fluid/spring-switch/SpringSwitch";
 import { FRAME_RADIUS } from "./frame";
 
 export type StyleItem = { slug: string; style: string; topic: string; desc: string; hasSound: boolean };
@@ -9,6 +12,7 @@ export type StyleItem = { slug: string; style: string; topic: string; desc: stri
 export function Showcase({ items }: { items: StyleItem[] }) {
   const [i, setI] = useState(0);
   const [sound, setSound] = useState(false);
+  const [playing, setPlaying] = useState(true);
   const video = useRef<HTMLVideoElement>(null);
   const v = items[i];
   const src = sound && v.hasSound ? `/videos/${v.slug}-som.mp4` : `/videos/${v.slug}.mp4`;
@@ -17,13 +21,19 @@ export function Showcase({ items }: { items: StyleItem[] }) {
     const el = video.current;
     if (!el) return;
     el.muted = !sound;
-    el.play().catch(() => {});
-  }, [src, sound]);
+    if (playing) el.play().catch(() => {});
+    else el.pause();
+  }, [src, sound, playing]);
+
+  const show = (n: number) => {
+    setI(n);
+    setPlaying(true);
+  };
 
   return (
     <div className="grid gap-10 md:min-h-[88svh] md:grid-cols-2 md:gap-0">
-      <div className="grid place-items-center rounded-[20px] bg-surface p-6 md:p-10">
-        <div className="relative aspect-[9/16] w-full max-w-[min(360px,42svh)] overflow-hidden bg-bg" style={{ borderRadius: FRAME_RADIUS }}>
+      <div className="order-2 grid place-items-center rounded-[20px] bg-surface p-6 md:order-none md:p-10">
+        <div className="relative aspect-[9/16] w-full max-w-[min(250px,60vw)] md:max-w-[min(360px,42svh)] overflow-hidden bg-bg" style={{ borderRadius: FRAME_RADIUS }}>
           <video
             ref={video}
             key={src}
@@ -35,44 +45,45 @@ export function Showcase({ items }: { items: StyleItem[] }) {
             autoPlay
             className="absolute inset-0 size-full object-cover"
           />
+          <IconMorph
+            on={playing}
+            off={icons.play}
+            onIcon={icons.pause}
+            label={playing ? "Pausar o vídeo" : "Tocar o vídeo"}
+            onClick={() => setPlaying((p) => !p)}
+            className="absolute right-4 bottom-4"
+          />
         </div>
       </div>
 
-      <div className="flex flex-col justify-between gap-10 md:pl-12">
-        <div role="tablist" aria-label="Estilos" className="flex flex-wrap gap-x-5 gap-y-2 text-[17px]">
+      <div className="contents md:flex md:flex-col md:justify-between md:gap-10 md:pl-12">
+        <div role="tablist" aria-label="Estilos" className="order-1 -mx-4 flex gap-x-5 gap-y-2 overflow-x-auto px-4 text-[17px] [scrollbar-width:none] md:order-none md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
           {items.map((it, n) => (
             <button
               key={it.slug}
               role="tab"
               aria-selected={n === i}
-              onClick={() => setI(n)}
-              className={`cursor-pointer rounded-full py-1 transition-colors ${n === i ? "font-semibold text-accent" : "text-muted hover:text-text"}`}
+              onClick={() => show(n)}
+              className={`flex-none cursor-pointer rounded-full py-1 whitespace-nowrap transition-colors ${n === i ? "font-semibold text-accent" : "text-muted hover:text-text"}`}
             >
               {it.style}
             </button>
           ))}
         </div>
 
-        <div>
+        <div className="order-3 md:order-none">
           <h3 className="font-display text-[clamp(26px,2.4vw,36px)] leading-[.95] font-bold tracking-[-0.04em]">{v.style}</h3>
           <p className="mt-3 text-[17px] text-muted">Tema: {v.topic}</p>
           <p className="mt-8 max-w-[38ch] text-[17px] leading-relaxed">{v.desc}</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            onClick={() => setSound((s) => !s)}
-            disabled={!v.hasSound}
-            className="h-[72px] cursor-pointer rounded-[20px] bg-accent px-5 text-left text-[17px] font-semibold text-[#0b0b0c] transition active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {sound ? "Tirar o som" : v.hasSound ? "Ouvir a narração" : "Sem narração"}
-          </button>
-          <button
-            onClick={() => setI((n) => (n + 1) % items.length)}
-            className="h-[72px] cursor-pointer rounded-[20px] bg-surface2 px-5 text-left text-[17px] font-semibold transition hover:bg-[#2c2c31] active:scale-[.98]"
-          >
-            Próximo estilo
-          </button>
+        <div className="order-4 flex min-h-[80px] flex-wrap md:order-none items-center justify-between gap-4 rounded-[24px] bg-surface py-3 pr-3 pl-5">
+          {v.hasSound ? (
+            <SpringSwitch label="Ouvir a narração" checked={sound} onChange={setSound} />
+          ) : (
+            <span className="text-[15px] text-muted">Este exemplo não tem narração</span>
+          )}
+          <SpringButton variant="quiet" onClick={() => show((i + 1) % items.length)}>Próximo estilo</SpringButton>
         </div>
       </div>
     </div>
