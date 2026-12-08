@@ -1,0 +1,649 @@
+{
+ "topic": "A viagem de uma gota de água",
+ "style": "Feltro",
+ "format": "historinha",
+ "duration": 32,
+ "audio": null,
+ "words": [
+  {
+   "start": 0.2,
+   "end": 0.55,
+   "text": "Era"
+  },
+  {
+   "start": 0.61,
+   "end": 0.96,
+   "text": "uma"
+  },
+  {
+   "start": 1.02,
+   "end": 1.37,
+   "text": "vez"
+  },
+  {
+   "start": 1.43,
+   "end": 1.78,
+   "text": "uma"
+  },
+  {
+   "start": 1.84,
+   "end": 2.18,
+   "text": "gota"
+  },
+  {
+   "start": 2.25,
+   "end": 2.59,
+   "text": "que"
+  },
+  {
+   "start": 2.65,
+   "end": 3,
+   "text": "morava"
+  },
+  {
+   "start": 3.06,
+   "end": 3.41,
+   "text": "numa"
+  },
+  {
+   "start": 3.47,
+   "end": 3.82,
+   "text": "nuvem"
+  },
+  {
+   "start": 3.88,
+   "end": 4.23,
+   "text": "bem"
+  },
+  {
+   "start": 4.29,
+   "end": 4.64,
+   "text": "alta."
+  },
+  {
+   "start": 5.4,
+   "end": 5.71,
+   "text": "Um"
+  },
+  {
+   "start": 5.76,
+   "end": 6.07,
+   "text": "dia"
+  },
+  {
+   "start": 6.12,
+   "end": 6.43,
+   "text": "a"
+  },
+  {
+   "start": 6.48,
+   "end": 6.79,
+   "text": "nuvem"
+  },
+  {
+   "start": 6.85,
+   "end": 7.15,
+   "text": "ficou"
+  },
+  {
+   "start": 7.21,
+   "end": 7.51,
+   "text": "pesada,"
+  },
+  {
+   "start": 7.57,
+   "end": 7.88,
+   "text": "e"
+  },
+  {
+   "start": 7.93,
+   "end": 8.24,
+   "text": "a"
+  },
+  {
+   "start": 8.29,
+   "end": 8.6,
+   "text": "gota"
+  },
+  {
+   "start": 8.65,
+   "end": 8.96,
+   "text": "caiu"
+  },
+  {
+   "start": 9.02,
+   "end": 9.32,
+   "text": "lá"
+  },
+  {
+   "start": 9.38,
+   "end": 9.68,
+   "text": "de"
+  },
+  {
+   "start": 9.74,
+   "end": 10.05,
+   "text": "cima."
+  },
+  {
+   "start": 10.8,
+   "end": 11.16,
+   "text": "Ela"
+  },
+  {
+   "start": 11.22,
+   "end": 11.58,
+   "text": "pousou"
+  },
+  {
+   "start": 11.64,
+   "end": 12,
+   "text": "numa"
+  },
+  {
+   "start": 12.06,
+   "end": 12.42,
+   "text": "montanha"
+  },
+  {
+   "start": 12.48,
+   "end": 12.84,
+   "text": "e"
+  },
+  {
+   "start": 12.9,
+   "end": 13.26,
+   "text": "desceu"
+  },
+  {
+   "start": 13.32,
+   "end": 13.68,
+   "text": "por"
+  },
+  {
+   "start": 13.74,
+   "end": 14.1,
+   "text": "um"
+  },
+  {
+   "start": 14.16,
+   "end": 14.52,
+   "text": "riacho"
+  },
+  {
+   "start": 14.58,
+   "end": 14.94,
+   "text": "gelado."
+  },
+  {
+   "start": 16.2,
+   "end": 16.53,
+   "text": "O"
+  },
+  {
+   "start": 16.59,
+   "end": 16.92,
+   "text": "riacho"
+  },
+  {
+   "start": 16.98,
+   "end": 17.32,
+   "text": "virou"
+  },
+  {
+   "start": 17.38,
+   "end": 17.71,
+   "text": "rio,"
+  },
+  {
+   "start": 17.77,
+   "end": 18.1,
+   "text": "e"
+  },
+  {
+   "start": 18.16,
+   "end": 18.49,
+   "text": "o"
+  },
+  {
+   "start": 18.55,
+   "end": 18.88,
+   "text": "rio"
+  },
+  {
+   "start": 18.94,
+   "end": 19.27,
+   "text": "a"
+  },
+  {
+   "start": 19.33,
+   "end": 19.67,
+   "text": "levou"
+  },
+  {
+   "start": 19.72,
+   "end": 20.06,
+   "text": "até"
+  },
+  {
+   "start": 20.12,
+   "end": 20.45,
+   "text": "o"
+  },
+  {
+   "start": 20.51,
+   "end": 20.84,
+   "text": "mar."
+  },
+  {
+   "start": 21.6,
+   "end": 21.95,
+   "text": "Então"
+  },
+  {
+   "start": 22.01,
+   "end": 22.36,
+   "text": "o"
+  },
+  {
+   "start": 22.42,
+   "end": 22.76,
+   "text": "Sol"
+  },
+  {
+   "start": 22.82,
+   "end": 23.17,
+   "text": "esquentou"
+  },
+  {
+   "start": 23.23,
+   "end": 23.58,
+   "text": "a"
+  },
+  {
+   "start": 23.64,
+   "end": 23.99,
+   "text": "água,"
+  },
+  {
+   "start": 24.05,
+   "end": 24.4,
+   "text": "e"
+  },
+  {
+   "start": 24.46,
+   "end": 24.81,
+   "text": "a"
+  },
+  {
+   "start": 24.87,
+   "end": 25.21,
+   "text": "gota"
+  },
+  {
+   "start": 25.27,
+   "end": 25.62,
+   "text": "subiu"
+  },
+  {
+   "start": 25.68,
+   "end": 26.03,
+   "text": "de"
+  },
+  {
+   "start": 26.09,
+   "end": 26.44,
+   "text": "novo."
+  },
+  {
+   "start": 27.2,
+   "end": 27.53,
+   "text": "É"
+  },
+  {
+   "start": 27.59,
+   "end": 27.92,
+   "text": "assim"
+  },
+  {
+   "start": 27.98,
+   "end": 28.31,
+   "text": "que"
+  },
+  {
+   "start": 28.37,
+   "end": 28.7,
+   "text": "a"
+  },
+  {
+   "start": 28.76,
+   "end": 29.1,
+   "text": "mesma"
+  },
+  {
+   "start": 29.15,
+   "end": 29.49,
+   "text": "água"
+  },
+  {
+   "start": 29.55,
+   "end": 29.88,
+   "text": "viaja"
+  },
+  {
+   "start": 29.94,
+   "end": 30.27,
+   "text": "pelo"
+  },
+  {
+   "start": 30.33,
+   "end": 30.66,
+   "text": "mundo"
+  },
+  {
+   "start": 30.72,
+   "end": 31.05,
+   "text": "sem"
+  },
+  {
+   "start": 31.11,
+   "end": 31.44,
+   "text": "parar."
+  }
+ ],
+ "graph": {
+  "scenes": [
+   {
+    "start": 0,
+    "end": 5.2,
+    "title": "A gota curiosa",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "",
+    "camera": "fixa",
+    "focus": "",
+    "objects": [
+     {
+      "id": "gota",
+      "kind": "figura",
+      "name": "💧",
+      "parts": [],
+      "x": -0.35,
+      "y": 0,
+      "z": 0,
+      "size": 0.8,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.9,
+      "motion": "parado"
+     },
+     {
+      "id": "nuvem",
+      "kind": "figura",
+      "name": "☁️",
+      "parts": [],
+      "x": 0.5,
+      "y": 1.3,
+      "z": 0,
+      "size": 0.6,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 2.6,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   },
+   {
+    "start": 5.2,
+    "end": 10.6,
+    "title": "A grande queda",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "",
+    "camera": "fixa",
+    "focus": "",
+    "objects": [
+     {
+      "id": "nuvem",
+      "kind": "figura",
+      "name": "☁️",
+      "parts": [],
+      "x": 0,
+      "y": 1.4,
+      "z": 0,
+      "size": 0.7,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.6,
+      "motion": "parado"
+     },
+     {
+      "id": "gota",
+      "kind": "figura",
+      "name": "💧",
+      "parts": [],
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "size": 0.55,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 2.9,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   },
+   {
+    "start": 10.6,
+    "end": 16,
+    "title": "Montanha abaixo",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "",
+    "camera": "fixa",
+    "focus": "",
+    "objects": [
+     {
+      "id": "montanha",
+      "kind": "figura",
+      "name": "⛰️",
+      "parts": [],
+      "x": -0.4,
+      "y": 0,
+      "z": 0,
+      "size": 0.9,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.9,
+      "motion": "parado"
+     },
+     {
+      "id": "gota",
+      "kind": "figura",
+      "name": "💧",
+      "parts": [],
+      "x": 0.55,
+      "y": 0,
+      "z": 0,
+      "size": 0.5,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 2.3,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   },
+   {
+    "start": 16,
+    "end": 21.4,
+    "title": "Até o mar",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "",
+    "camera": "fixa",
+    "focus": "",
+    "objects": [
+     {
+      "id": "gota",
+      "kind": "figura",
+      "name": "💧",
+      "parts": [],
+      "x": -0.6,
+      "y": 0,
+      "z": 0,
+      "size": 0.5,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.3,
+      "motion": "parado"
+     },
+     {
+      "id": "mar",
+      "kind": "figura",
+      "name": "🌊",
+      "parts": [],
+      "x": 0.3,
+      "y": 0,
+      "z": 0,
+      "size": 0.95,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 3.1,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   },
+   {
+    "start": 21.4,
+    "end": 27,
+    "title": "De volta ao céu",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "",
+    "camera": "fixa",
+    "focus": "",
+    "objects": [
+     {
+      "id": "sol",
+      "kind": "figura",
+      "name": "☀️",
+      "parts": [],
+      "x": 0.5,
+      "y": 1.3,
+      "z": 0,
+      "size": 0.7,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.6,
+      "motion": "parado"
+     },
+     {
+      "id": "gota",
+      "kind": "figura",
+      "name": "💧",
+      "parts": [],
+      "x": -0.3,
+      "y": 0.5,
+      "z": 0,
+      "size": 0.55,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 3.4,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   },
+   {
+    "start": 27,
+    "end": 32,
+    "title": "A viagem sem fim",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "",
+    "camera": "fixa",
+    "focus": "",
+    "objects": [
+     {
+      "id": "mundo",
+      "kind": "figura",
+      "name": "🌍",
+      "parts": [],
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "size": 1,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 1.2,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   }
+  ]
+ }
+}

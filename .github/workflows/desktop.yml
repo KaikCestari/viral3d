@@ -1,0 +1,110 @@
+# Monta os instaladores do app desktop (Linux, Windows e macOS) e publica numa Release.
+#
+#   git tag v0.1.0 && git push origin v0.1.0     -> monta os três e cria a Release
+#   Actions › App desktop › Run workflow         -> só monta (os arquivos ficam como artefatos do run)
+#
+# A tag precisa ser a versão do package.json com "v" na frente: é por ela que o app instalado
+# descobre que saiu versão nova.
+name: App desktop
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-latest }
+          - { name: Windows, os: windows-latest }
+          - { name: macOS, os: macos-latest }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Conferir a versão da tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::A tag ($TAG) não bate com a versão do package.json (v$version)."
+            exit 1
+          fi
+          # o app instalado procura versões novas no repositório escrito em desktop/package.json:
+          # tem de ser este, onde a Release vai sair
+          slug="$(node -p "String(require('./desktop/package.json').repository).replace(/^github:/, '')")"
+          if [ "$slug" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::desktop/package.json aponta para $slug, mas a Release sai em $GITHUB_REPOSITORY. Ajuste o campo repository (e os links do README e da landing)."
+            exit 1
+          fi
+
+      - name: Ferramentas do .rpm
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm
+
+      - run: npm ci
+
+      - name: Montar os instaladores
+        run: npm run desktop:dist
+        env:
+          # sem certificado: o macOS recebe assinatura "ad-hoc" (electron-builder.yml) e o Windows vai sem assinatura
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viral3d-${{ matrix.name }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            dist-desktop/*.AppImage
+            dist-desktop/*.deb
+            dist-desktop/*.rpm
+            dist-desktop/*.tar.gz
+            dist-desktop/*.exe
+            dist-desktop/*.dmg
+            dist-desktop/*.zip
+
+  release:
+    name: Publicar a Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: instaladores
+          merge-multiple: true
+
+      - name: Criar ou atualizar a Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -la instaladores
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" instaladores/* --clobber
+          else
+            gh release create "$TAG" instaladores/* --title "Viral3D ${TAG#v}" --generate-notes
+          fi

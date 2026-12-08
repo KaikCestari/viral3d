@@ -1,0 +1,177 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { COOKIE, passwordRequired } from "@/lib/access";
+import { enqueueSkill } from "@/lib/jobs";
+import * as store from "@/lib/store";
+import { VOICES } from "@/lib/voices";
+import { FORMATS, aiOf } from "@/lib/content";
+
+/** Resposta dos formulários. `id`: o que acabou de ser criado (createVideo devolve o vídeo, para o recado oferecer "Abrir"). */
+export type FormState = { error?: string; ok?: boolean; id?: string };
+
+export async function createVideo(_: FormState, form: FormData): Promise<FormState> {
+  const topic = String(form.get("topic") ?? "").trim();
+  if (topic.length < 3) return { error: "Escreva um tema com pelo menos 3 letras." };
+  const autopilot = form.get("autopilot") === "on";
+  const channel = String(form.get("channel_id") ?? "");
+  const id = store.createVideo({
+    topic: topic.slice(0, 300),
+    style: String(form.get("style") ?? "Isométrico"),
+    format: FORMATS.some((f) => f.id === form.get("format")) ? String(form.get("format")) : "explicativo",
+    mode: form.get("mode") === "caprichado" ? "caprichado" : "rapido",
+    channel_id: store.channels().some((c) => c.id === channel) ? channel : null,
+    voice: VOICES.some((v) => v.id === form.get("voice")) ? String(form.get("voice")) : null,
+    // IA do vídeo: id do catálogo ou "claude:<modelo>" / "codex:<modelo>"; vazio = automático (padrão do painel)
+    ai: aiOf(String(form.get("ai") ?? "").trim())?.id ?? null,
+    autopilot,
+  });
+  // "sem perguntas": a primeira etapa já entra na fila; as outras vêm em sequência
+  if (autopilot) enqueueSkill(id, "pesquisa");
+  revalidatePath("/painel");
+  return { ok: true, id };
+}
+
+export async function createChannel(_: FormState, form: FormData): Promise<FormState> {
+  const handle = String(form.get("handle") ?? "").trim().replace(/^@/, "").slice(0, 60);
+  if (handle.length < 2) return { error: "Informe o @ do perfil." };
+  store.addChannel({ handle, palette: String(form.get("palette") ?? "#7cf3c5").slice(0, 20), style: String(form.get("style") ?? "Isométrico").slice(0, 40) });
+  revalidatePath("/painel");
+  revalidatePath("/painel/perfis");
+  return { ok: true };
+}
+
+export async function deleteVideo(form: FormData) {
+  store.deleteVideo(String(form.get("id")));
+  revalidatePath("/painel");
+}
+
+/** Só existe quando há senha: apaga o cookie de acesso. */
+export async function signOut() {
+  (await cookies()).delete(COOKIE);
+  redirect(passwordRequired() ? "/entrar" : "/");
+}
+
+/** Regras de publicação automática. */
+export async function savePublishSettings(_: FormState, form: FormData): Promise<FormState> {
+  const targets = TARGET_IDS.filter((t) => form.get(`target_${t}`) === "on");
+  const time = String(form.get("post_time") ?? "18:00");
+  if (!/^[0-2][0-9]:[0-5][0-9]$/.test(time)) return { error: "Horário inválido." };
+  if (!targets.length) return { error: "Escolha pelo menos um destino." };
+  const { setSetting } = await import("@/lib/db");
+  setSetting("publish_settings", { auto_post: form.get("auto_post") === "on", targets, post_time: time, use_caption: form.get("use_caption") === "on" });
+  revalidatePath("/painel/fluxo");
+  return { ok: true };
+}
+
+/** Escolhe qual programa o agente usa (Claude Code ou Codex). Vale a partir da próxima tarefa. */
+export async function setEngine(form: FormData) {
+  const engine = String(form.get("engine"));
+  if (engine !== "claude" && engine !== "codex") return;
+  // se a IA padrão era do outro programa, passa a ser o modelo padrão deste
+  store.setEnginePref(engine);
+  revalidatePath("/painel", "layout");
+}
+
+/**
+ * IA padrão do painel, usada nos vídeos em "automático". Campo "ai": um id de AI_CHOICES,
+ * "claude:<modelo>" / "codex:<modelo>", ou vazio para voltar ao automático.
+ * Vale para as tarefas que ainda não começaram, inclusive as que já estão na fila.
+ */
+export async function setDefaultAi(form: FormData): Promise<{ ok: boolean; error?: string }> {
+  const raw = String(form.get("ai") ?? "").trim();
+  if (raw && !aiOf(raw)) return { ok: false, error: "Essa IA não existe. Escolha uma da lista ou digite o nome do modelo sem espaços." };
+  store.setAiDefault(raw || null);
+  revalidatePath("/painel", "layout");
+  return { ok: true };
+}
+
+/** Nome exibido no painel. */
+export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
+  store.setProfile({ name: String(form.get("full_name") ?? "").trim().slice(0, 80) || null });
+  revalidatePath("/painel", "layout");
+  return { ok: true };
+}
+
+/** Voz padrão (usada nos vídeos novos). */
+export async function setDefaultVoice(voice: string): Promise<FormState> {
+  if (!VOICES.some((v) => v.id === voice)) return { error: "Voz inválida." };
+  store.setProfile({ voice });
+  revalidatePath("/painel", "layout");
+  return { ok: true };
+}
+
+/* ------------------------------------------------------------------ redes e postagens */
+
+export async function disconnectSocial(form: FormData) {
+  store.deleteSocialAccount(String(form.get("provider")));
+  revalidatePath("/painel", "layout");
+}
+
+const TARGET_IDS = ["instagram", "facebook", "tiktok", "youtube"];
+
+/** Cria uma postagem (agora ou agendada). "Agora" já publica em seguida. */
+export async function createPost(_: FormState, form: FormData): Promise<FormState> {
+  const media_path = String(form.get("media_path") ?? "");
+  const targets = TARGET_IDS.filter((t) => form.get(`target_${t}`) === "on");
+  const when = String(form.get("when") ?? "now");
+  const at = String(form.get("scheduled_at") ?? "");
+  const { safeMediaPath } = await import("@/lib/media");
+  if (!media_path || !safeMediaPath(media_path)) return { error: "Escolha um vídeo da biblioteca ou envie um arquivo." };
+  if (!targets.length) return { error: "Escolha pelo menos uma rede." };
+
+  let scheduled_at = new Date();
+  if (when === "later") {
+    // o campo vem no horário de Brasília, sem fuso
+    scheduled_at = new Date(`${at}:00-03:00`);
+    if (Number.isNaN(scheduled_at.getTime())) return { error: "Data e hora inválidas." };
+    if (scheduled_at.getTime() < Date.now() - 60_000) return { error: "Escolha um horário no futuro." };
+  }
+  const video = String(form.get("video_id") ?? "");
+  const id = store.createPost({
+    video_id: video && store.getVideo(video) ? video : null,
+    media_path,
+    title: String(form.get("title") ?? "").slice(0, 100) || null,
+    caption: String(form.get("caption") ?? "").slice(0, 2200),
+    targets,
+    scheduled_at: scheduled_at.toISOString(),
+  });
+  if (when === "now") {
+    const { publishPost } = await import("@/lib/social");
+    await publishPost(id);
+  }
+  revalidatePath("/painel/fluxo");
+  return { ok: true };
+}
+
+export async function cancelPost(form: FormData) {
+  const post = store.getPost(String(form.get("id")));
+  if (post?.status === "queued") store.setPostStatus(post.id, "canceled");
+  revalidatePath("/painel/fluxo");
+}
+
+/** Tenta de novo as redes que falharam. */
+export async function retryPost(form: FormData) {
+  const id = String(form.get("id"));
+  if (!store.getPost(id)) return;
+  const { publishPost } = await import("@/lib/social");
+  await publishPost(id);
+  revalidatePath("/painel/fluxo");
+}
+
+/* ------------------------------------------------------------------ navegador local */
+
+/** Pede ao agente para abrir o navegador nas páginas de login das redes. */
+export async function openBrowser() {
+  store.enqueueBrowserJob("browser", {});
+  revalidatePath("/painel/navegador");
+}
+
+export async function setPostVia(form: FormData) {
+  const via = form.get("via") === "api" ? "api" : "navegador";
+  const { setSetting } = await import("@/lib/db");
+  setSetting("post_via", via);
+  revalidatePath("/painel", "layout");
+}

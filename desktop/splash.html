@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
+    <title>Viral3D</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: grid;
+        place-items: center;
+        background: #0b0b0c;
+        color: #f4f4f5;
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      main { display: grid; justify-items: center; gap: 28px; }
+      .marca { display: flex; align-items: center; gap: 10px; font-size: 34px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+      .quadro { width: 18px; height: 32px; border-radius: 3px; background: #ff5b1f; }
+      .barra { width: 168px; height: 3px; overflow: hidden; border-radius: 3px; background: #2a2a2e; }
+      .barra i { display: block; width: 40%; height: 100%; border-radius: 3px; background: #ff5b1f; animation: vai 1.25s cubic-bezier(.45, 0, .55, 1) infinite; }
+      p { margin: 0; color: #a3a3ab; }
+      @keyframes vai { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+      @media (prefers-reduced-motion: reduce) { .barra i { animation: none; width: 100%; opacity: .5; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="marca"><span class="quadro"></span>viral3d</div>
+      <div class="barra" role="progressbar" aria-label="Abrindo"><i></i></div>
+      <p>Abrindo o estúdio…</p>
+    </main>
+  </body>
+</html>

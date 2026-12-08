@@ -1,0 +1,93 @@
+# Instaladores do app desktop. Use `npm run desktop:dist` (monta o servidor e chama o electron-builder).
+# Cada sistema gera os próprios instaladores: Linux no Linux, Windows no Windows, macOS no macOS
+# (o .github/workflows/desktop.yml faz os três).
+appId: dev.viral3d.app
+productName: Viral3D
+copyright: Copyright © 2026 Viral3D contributors
+
+directories:
+  app: desktop # o app é só a pasta desktop/ (main.cjs, sem dependências)
+  output: dist-desktop
+  buildResources: desktop/assets
+
+files:
+  - main.cjs
+  - splash.html
+  - package.json
+  - assets/icons/512x512.png
+
+asar: true
+nodeGypRebuild: false
+# O gancho devolve false: nada de procurar/instalar node_modules (npmRebuild precisa ficar ligado para ele rodar).
+beforeBuild: scripts/desktop-builder-hooks.cjs
+publish: null
+artifactName: Viral3D-${version}-${os}-${arch}.${ext}
+# idiomas da interface do Chromium que vão no pacote (os outros só ocupam espaço)
+electronLanguages: [pt-BR, pt-PT, en-US, es]
+
+# O servidor do Next e o npm ficam fora do asar: o servidor faz chdir para a própria pasta.
+# A origem é a pasta de cima (stage/) porque o electron-builder descarta um node_modules na raiz de "from".
+extraResources:
+  - from: dist-desktop/stage
+    to: viral3d
+    filter: ["**/*"]
+
+afterPack: scripts/desktop-builder-hooks.cjs
+
+linux:
+  target: [AppImage, deb, rpm, tar.gz]
+  category: AudioVideo
+  icon: desktop/assets/icons
+  executableName: viral3d
+  # o atalho se chama viral3d.desktop, igual ao desktopName do desktop/package.json: é assim que o
+  # GNOME/KDE ligam a janela aberta ao ícone do menu
+  syncDesktopName: true
+  synopsis: Um tema vira vídeo vertical em 3D
+  description: Transforma um tema em vídeo vertical em 3D, com agentes prontos.
+  desktop:
+    entry:
+      Name: Viral3D
+      Comment: Um tema vira vídeo vertical em 3D
+      Keywords: video;3d;reels;tiktok;shorts;
+
+# AppImage com o runtime novo (estático): abre sem o libfuse2, que Fedora e Ubuntu 24+ não trazem mais.
+toolsets:
+  appimage: "1.0.3"
+
+deb:
+  packageName: viral3d
+
+rpm:
+  packageName: viral3d
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: desktop/assets/icon.ico
+
+# Instala só para o usuário (%LOCALAPPDATA%\Programs\Viral3D), sem pedir administrador.
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  shortcutName: Viral3D
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  category: public.app-category.video
+  icon: desktop/assets/icon.png
+  # Sem certificado da Apple: assinatura "ad-hoc" (o app abre, mas o macOS pede confirmação na 1ª vez).
+  # Com um Developer ID, troque por: identity: "Nome (TEAMID)" e hardenedRuntime: true, e configure a notarização.
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+
+dmg:
+  title: Viral3D ${version}
