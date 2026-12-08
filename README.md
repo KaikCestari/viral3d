@@ -162,7 +162,7 @@ estava rodando.
 | Roteiro | Texto narrado com tempo por cena | Claude Code / Codex |
 | Storyboard | O que cada cena mostra, no estilo escolhido | Claude Code / Codex |
 | Texto do post | Legenda, hashtags e clima da trilha | Claude Code / Codex |
-| Narração | Voz neural (14 vozes em pt-BR, 9 idiomas); reserva local com Piper | computador |
+| Narração | Voz neural (14 vozes em pt-BR, 9 idiomas); reserva local com Piper. Opcional: vozes da sua conta ElevenLabs | computador |
 | Legendas | Tempo de cada palavra, pelo Whisper | computador |
 | Direção de cena | Monta cada cena peça por peça, no tempo exato da narração | Claude Code / Codex |
 | Animação 3D | Renderiza as cenas em 1080×1920, com narração e legendas (Remotion) | computador |
@@ -233,7 +233,11 @@ O formato muda o roteiro, o storyboard e as cenas que a IA descreve; os formatos
   o andamento de cada etapa.
 - **Biblioteca**: vídeos prontos e em produção.
 - **Fluxo**: postar agora ou agendar no Instagram, Facebook, TikTok e YouTube.
-- **Voz**: catálogo com amostras e voz padrão; o roteiro sai no idioma da voz.
+- **Voz**: catálogo com amostras e voz padrão; o roteiro sai no idioma da voz. Também conecta a ElevenLabs:
+  cole a chave da API (ou defina `ELEVENLABS_API_KEY` no `.env.local`/`config.env`) e as vozes da conta,
+  inclusive as clonadas, entram no catálogo. A chave fica só no banco local e vai para o agente apenas na hora
+  de gravar; cada narração gasta créditos da sua conta, e se a ElevenLabs falhar a etapa dá erro em vez de
+  trocar de voz sozinha.
 - **Conectores**: computador (Claude Code/Codex, troca de IA), navegador local, narração e redes sociais.
 - **Perfis** e **Configurações** (nome, acesso e onde ficam os dados).
 

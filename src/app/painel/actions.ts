@@ -6,11 +6,15 @@ import { redirect } from "next/navigation";
 import { COOKIE, passwordRequired } from "@/lib/access";
 import { enqueueSkill } from "@/lib/jobs";
 import * as store from "@/lib/store";
+import { connectEleven, disconnectEleven, elevenVoices, refreshEleven } from "@/lib/elevenlabs";
 import { VOICES } from "@/lib/voices";
 import { FORMATS, aiOf } from "@/lib/content";
 
 /** Resposta dos formulários. `id`: o que acabou de ser criado (createVideo devolve o vídeo, para o recado oferecer "Abrir"). */
 export type FormState = { error?: string; ok?: boolean; id?: string };
+
+/** Voz do catálogo ou da conta da ElevenLabs conectada. */
+const knownVoice = (id: unknown): id is string => typeof id === "string" && (VOICES.some((v) => v.id === id) || elevenVoices().some((v) => v.id === id));
 
 export async function createVideo(_: FormState, form: FormData): Promise<FormState> {
   const topic = String(form.get("topic") ?? "").trim();
@@ -23,7 +27,7 @@ export async function createVideo(_: FormState, form: FormData): Promise<FormSta
     format: FORMATS.some((f) => f.id === form.get("format")) ? String(form.get("format")) : "explicativo",
     mode: form.get("mode") === "caprichado" ? "caprichado" : "rapido",
     channel_id: store.channels().some((c) => c.id === channel) ? channel : null,
-    voice: VOICES.some((v) => v.id === form.get("voice")) ? String(form.get("voice")) : null,
+    voice: knownVoice(form.get("voice")) ? String(form.get("voice")) : null,
     // IA do vídeo: id do catálogo ou "claude:<modelo>" / "codex:<modelo>"; vazio = automático (padrão do painel)
     ai: aiOf(String(form.get("ai") ?? "").trim())?.id ?? null,
     autopilot,
@@ -97,8 +101,40 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
 
 /** Voz padrão (usada nos vídeos novos). */
 export async function setDefaultVoice(voice: string): Promise<FormState> {
-  if (!VOICES.some((v) => v.id === voice)) return { error: "Voz inválida." };
+  if (!knownVoice(voice)) return { error: "Voz inválida." };
   store.setProfile({ voice });
+  revalidatePath("/painel", "layout");
+  return { ok: true };
+}
+
+/* ------------------------------------------------------------------ ElevenLabs (narração com a conta da pessoa) */
+
+export async function connectElevenLabs(_: FormState, form: FormData): Promise<FormState> {
+  const key = String(form.get("api_key") ?? "").trim();
+  if (!/^[\w-]{20,200}$/.test(key)) return { error: "Cole a chave da API da ElevenLabs (começa com sk_)." };
+  try {
+    await connectEleven(key);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Não consegui conectar." };
+  }
+  revalidatePath("/painel", "layout");
+  return { ok: true };
+}
+
+export async function refreshElevenLabs(): Promise<FormState> {
+  try {
+    await refreshEleven();
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Não consegui atualizar." };
+  }
+  revalidatePath("/painel", "layout");
+  return { ok: true };
+}
+
+export async function disconnectElevenLabs(): Promise<FormState> {
+  disconnectEleven();
+  // a voz padrão era da ElevenLabs: volta para a padrão do catálogo
+  if (store.profile().voice?.startsWith("elevenlabs:")) store.setProfile({ voice: null });
   revalidatePath("/painel", "layout");
   return { ok: true };
 }

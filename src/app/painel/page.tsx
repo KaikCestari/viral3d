@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { aiStatus, panelSession } from "@/lib/panel-data";
+import { elevenVoices } from "@/lib/elevenlabs";
 import { channels, postVia, profile, socialAccounts, videoRows } from "@/lib/store";
 import { PipelineSkeleton, PipelineView } from "./views/pipeline";
 
@@ -21,6 +22,7 @@ async function Pipeline() {
       videos={videoRows()}
       channels={channels().map((c) => ({ id: c.id, handle: c.handle }))}
       defaultVoice={profile().voice}
+      voices={elevenVoices()}
       ai={aiStatus()}
       social={{ via: postVia(), accounts }}
     />

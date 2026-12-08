@@ -5,10 +5,10 @@ import { toast } from "@/components/panel/client";
 import { Field, Segmented, Select } from "@/components/panel/form";
 import { Icon } from "@/components/panel/icons";
 import { Badge, Button, EmptyState, IconButton, Spinner, cx } from "@/components/panel/ui";
-import { DEFAULT_VOICE, LANGUAGES, VOICES, voiceOf, voiceSample } from "@/lib/voices";
+import { DEFAULT_VOICE, GENDER_WORD, LANGUAGES, VOICES, sampleOf, voiceOf, type Voice } from "@/lib/voices";
 import { setDefaultVoice } from "../actions";
 
-const GENDER = { f: "feminina", m: "masculina" } as const;
+const GENDER = GENDER_WORD;
 
 /** Toca uma amostra por vez. Para quando a tela some (navegação) ou sai da página. */
 function useSample() {
@@ -25,7 +25,7 @@ function useSample() {
     [],
   );
 
-  function toggle(id: string) {
+  function toggle(id: string, src: string | null) {
     if (!audio.current) {
       const a = new Audio();
       a.preload = "none";
@@ -40,7 +40,11 @@ function useSample() {
       setLoading(null);
       return;
     }
-    a.src = voiceSample(id);
+    if (!src) {
+      toast("Esta voz não tem amostra.", { tone: "error" });
+      return;
+    }
+    a.src = src;
     setPlaying(id);
     setLoading(id);
     a.play().catch((e: unknown) => {
@@ -54,23 +58,25 @@ function useSample() {
   return { playing, loading, toggle };
 }
 
-export function VoiceSettings({ initial }: { initial: string | null }) {
-  const [saved, setSaved] = useState(voiceOf(initial || DEFAULT_VOICE).id);
+export function VoiceSettings({ initial, extra = [] }: { initial: string | null; extra?: Voice[] }) {
+  const [saved, setSaved] = useState(voiceOf(initial || DEFAULT_VOICE, extra).id);
   const [voice, setVoice] = useState(saved);
-  const [lang, setLang] = useState(voiceOf(saved).lang);
+  const [lang, setLang] = useState(voiceOf(saved, extra).lang);
   const [gender, setGender] = useState<"all" | "f" | "m">("all");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const { playing, loading, toggle } = useSample();
-  const list = useMemo(() => VOICES.filter((v) => v.lang === lang && (gender === "all" || v.gender === gender)), [lang, gender]);
+  // as vozes da ElevenLabs entram primeiro, no idioma delas (português: o modelo multilíngue fala o roteiro)
+  const all = useMemo(() => [...extra, ...VOICES], [extra]);
+  const list = useMemo(() => all.filter((v) => v.lang === lang && (gender === "all" || v.gender === gender)), [all, lang, gender]);
   const dirty = voice !== saved;
-  const v = voiceOf(voice);
+  const v = voiceOf(voice, extra);
 
   // a voz salva mudou em outro lugar (outra aba): acompanha, se não houver escolha pendente
   const [prevInitial, setPrevInitial] = useState(initial);
   if (initial !== prevInitial) {
     setPrevInitial(initial);
-    const id = voiceOf(initial || DEFAULT_VOICE).id;
+    const id = voiceOf(initial || DEFAULT_VOICE, extra).id;
     if (voice === saved) setVoice(id);
     setSaved(id);
   }
@@ -83,7 +89,7 @@ export function VoiceSettings({ initial }: { initial: string | null }) {
         if (r.error) setError(r.error);
         else {
           setSaved(voice);
-          toast(`${voiceOf(voice).name} é a voz padrão`, { tone: "ok" });
+          toast(`${voiceOf(voice, extra).name} é a voz padrão`, { tone: "ok" });
         }
       } catch {
         setError("Não consegui salvar. Tente de novo.");
@@ -98,7 +104,7 @@ export function VoiceSettings({ initial }: { initial: string | null }) {
           <Select value={lang} onChange={(e) => setLang(e.target.value)}>
             {Object.entries(LANGUAGES).map(([id, l]) => (
               <option key={id} value={id}>
-                {l.label} ({VOICES.filter((x) => x.lang === id).length})
+                {l.label} ({all.filter((x) => x.lang === id).length})
               </option>
             ))}
           </Select>
@@ -138,7 +144,7 @@ export function VoiceSettings({ initial }: { initial: string | null }) {
                     icon={isPlaying ? "stop" : "play"}
                     label={isPlaying ? `Parar a amostra de ${x.name}` : `Ouvir ${x.name}`}
                     variant="secondary"
-                    onClick={() => toggle(x.id)}
+                    onClick={() => toggle(x.id, sampleOf(x))}
                     className={cx("relative z-[1] flex-none", isPlaying && "border-accent/50 text-accent")}
                   />
                 )}
@@ -150,6 +156,7 @@ export function VoiceSettings({ initial }: { initial: string | null }) {
                       <span className="text-cap text-fg3">{GENDER[x.gender]}</span>
                       {x.id === saved && <Badge tone="ok">Padrão</Badge>}
                       {x.accent && <Badge title="Voz estrangeira falando o idioma">Sotaque leve</Badge>}
+                      {x.provider === "elevenlabs" && <Badge title="Voz da sua conta da ElevenLabs; gasta créditos dela">ElevenLabs</Badge>}
                     </span>
                     <span className="block truncate text-ui text-fg2">{x.tone}</span>
                   </span>
