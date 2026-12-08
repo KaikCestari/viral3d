@@ -13,8 +13,7 @@
     "desktop:open": "electron desktop",
     "desktop:stage": "node scripts/desktop-stage.mjs",
     "desktop:dist": "node scripts/desktop-dist.mjs",
-    "lint": "eslint",
-    "pr": "node scripts/pr.mjs"
+    "lint": "eslint"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

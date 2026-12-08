@@ -50,3 +50,6 @@ next-env.d.ts
 
 # capturas e relatórios da skill de design (gerados localmente)
 /.taste-skill/
+
+# ferramentas locais
+/scripts/pr.mjs
