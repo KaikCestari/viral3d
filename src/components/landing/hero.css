@@ -1,3 +1,6 @@
+/* as âncoras param abaixo da doca do topo */
+[id] { scroll-margin-top: 96px; }
+
 /* ---------- herói */
 /* segunda linha do título: laranja para pêssego */
 .hero-glow {

@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { MorphButton, type MorphButtonState } from "@/components/fluid/morph-button/MorphButton";
+import { SegmentedPicker } from "@/components/fluid/segmented-picker/SegmentedPicker";
+import { JumpButton } from "@/components/landing/jump-button";
 import { OsIcon, type OsName } from "@/components/landing/os-icons";
 
 export type Download = { os: OsName; note: string; files: { label: string; href: string }[] };
@@ -49,66 +52,92 @@ function useDetected(downloads: Download[]) {
   return detected;
 }
 
-/** Botão do topo: baixa direto o instalador do sistema de quem visita. Sem sistema reconhecido, leva à seção. */
-export function HeroDownload({ downloads }: { downloads: Download[] }) {
-  const detected = useDetected(downloads);
-  const [started, setStarted] = useState(false);
-  if (!detected) return <a href="#instalar" className="btn px-7 py-4">Baixar grátis para PC</a>;
+/** O botão de baixar: encolhe numa bolinha enquanto o navegador pega o arquivo e reabre com o visto. */
+function DownloadButton({ href, label }: { href: string; label: string }) {
+  const [state, setState] = useState<MorphButtonState>("idle");
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
   return (
-    <span className="relative flex flex-col items-center">
-      <a href={detected.file.href} onClick={() => setStarted(true)} className="btn gap-2.5 px-7 py-4">
-        <OsIcon os={detected.os} className="size-[18px]" />
-        Baixar para {detected.os}
-      </a>
-      {started && (
-        <a href="#instalar" className="absolute top-full mt-2 font-mono text-[12px] whitespace-nowrap text-muted underline-offset-4 hover:underline">
-          O download começou · como abrir na 1ª vez
-        </a>
-      )}
-    </span>
+    <MorphButton
+      state={state}
+      labels={{ idle: label, loading: "Baixando", done: "O download começou" }}
+      onClick={() => {
+        if (state !== "idle") return;
+        setState("loading");
+        window.location.assign(href);
+        timers.current = [setTimeout(() => setState("done"), 1400), setTimeout(() => setState("idle"), 7000)];
+      }}
+    />
   );
 }
 
-/** Lista de instaladores: o do sistema de quem visita sobe para o topo, marcado. */
-export function DownloadList({ downloads }: { downloads: Download[] }) {
+/** Botão do topo: baixa direto o instalador do sistema de quem visita. Sem sistema reconhecido, leva à seção. */
+export function HeroDownload({ downloads }: { downloads: Download[] }) {
   const detected = useDetected(downloads);
-  const list = detected ? [...downloads].sort((a, b) => Number(b.os === detected.os) - Number(a.os === detected.os)) : downloads;
+  if (!detected) return <JumpButton to="#instalar">Baixar grátis para PC</JumpButton>;
+  return <DownloadButton href={detected.file.href} label={`Baixar para ${detected.os}`} />;
+}
+
+const ON_ACCENT = { "--fluid-text": "#0b0b0c", "--fluid-accent": "#0b0b0c", "--fluid-on-accent": "#f4f4f5", "--fluid-focus": "#0b0b0c" } as React.CSSProperties;
+const ON_DARK = { "--fluid-text": "var(--color-text)", "--fluid-accent": "var(--color-accent)", "--fluid-on-accent": "#0b0b0c", "--fluid-focus": "var(--color-accent)" } as React.CSSProperties;
+
+/** Instaladores: a pílula escolhe o sistema (já vem no de quem visita) e o cartão mostra os arquivos dele. */
+export function DownloadPicker({ downloads }: { downloads: Download[] }) {
+  const detected = useDetected(downloads);
+  const [picked, setPicked] = useState<OsName | null>(null);
+  const os = picked ?? detected?.os ?? downloads[0].os;
+  const d = downloads.find((x) => x.os === os) ?? downloads[0];
+  const mine = detected?.os === d.os;
+  const main = mine ? detected.file : d.files[0];
+  const more = d.files.filter((f) => f !== main);
 
   return (
-    <ul className="mt-8 grid gap-2">
-      {list.map((d) => {
-        const mine = detected?.os === d.os;
-        const main = mine ? detected.file : d.files[0];
-        const more = d.files.filter((f) => f !== main);
-        return (
-          <li key={d.os} className={`rounded-[14px] bg-[#0b0b0c] p-2 text-text ${mine ? "ring-2 ring-[#0b0b0c] ring-offset-2 ring-offset-accent" : ""}`}>
-            <a href={main.href} className="group flex items-center gap-4 rounded-[10px] px-3 py-2.5 transition-colors duration-200 hover:bg-white/5">
-              <span className="grid size-11 flex-none place-items-center rounded-[10px] bg-white/[0.07]">
-                <OsIcon os={d.os} className="size-[22px]" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <span className="text-[19px] font-semibold">{d.os}</span>
-                  {mine && <span className="rounded-full bg-accent px-2 py-0.5 font-mono text-[11px] font-bold tracking-[0.04em] text-[#0b0b0c] uppercase">seu computador</span>}
-                </span>
-                <span className="block font-mono text-[12px] text-muted">{main.label} · {d.note}</span>
-              </span>
-              <span className="grid size-10 flex-none place-items-center rounded-full bg-accent text-[#0b0b0c] transition-transform group-hover:translate-y-0.5" aria-hidden>
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 2v9M4 7l4 4 4-4M3 14h10" /></svg>
-              </span>
-            </a>
-            {more.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 px-3 pt-1 pb-2">
-                {more.map((f) => (
-                  <a key={f.label} href={f.href} className="rounded-full border border-white/15 px-3 py-1 font-mono text-[12px] text-muted transition-colors hover:border-accent hover:text-accent">
-                    {f.label}
-                  </a>
-                ))}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <div style={ON_ACCENT}>
+      <SegmentedPicker
+        label="Sistema"
+        value={d.os}
+        onChange={setPicked}
+        options={downloads.map((x) => ({
+          value: x.os,
+          label: (
+            <span className="inline-flex items-center gap-2">
+              <OsIcon os={x.os} className="size-4" />
+              {x.os}
+            </span>
+          ),
+        }))}
+      />
+
+      <div className="mt-3 rounded-[24px] bg-[#0b0b0c] p-6 text-text sm:p-8" style={ON_DARK}>
+        <div className="flex items-center gap-4">
+          <span className="grid size-14 flex-none place-items-center rounded-[14px] bg-white/[0.07]">
+            <OsIcon os={d.os} className="size-7" />
+          </span>
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="font-display text-[26px] leading-none font-extrabold">{d.os}</span>
+              {mine && <span className="rounded-full bg-accent px-2 py-0.5 font-mono text-[11px] font-bold tracking-[0.04em] text-[#0b0b0c] uppercase">seu computador</span>}
+            </p>
+            <p className="mt-1.5 font-mono text-[12px] text-muted">{main.label} · {d.note}</p>
+          </div>
+        </div>
+
+        <div className="mt-7">
+          <DownloadButton key={main.href} href={main.href} label={`Baixar ${main.label}`} />
+        </div>
+
+        {more.length > 0 && (
+          <div className="mt-6 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-5">
+            <span className="mr-1 font-mono text-[12px] text-ghost">Outros arquivos</span>
+            {more.map((f) => (
+              <a key={f.label} href={f.href} className="rounded-full border border-white/15 px-3 py-1 font-mono text-[12px] text-muted transition-colors hover:border-accent hover:text-accent">
+                {f.label}
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
