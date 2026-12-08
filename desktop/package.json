@@ -1,0 +1,16 @@
+{
+  "name": "viral3d-desktop",
+  "productName": "Viral3D",
+  "version": "0.1.0",
+  "description": "Transforma um tema em vídeo vertical em 3D, com agentes prontos.",
+  "main": "main.cjs",
+  "desktopName": "viral3d.desktop",
+  "author": {
+    "name": "Viral3D",
+    "email": "viral3d@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/KaikCestari/viral3d",
+  "repository": "github:KaikCestari/viral3d",
+  "license": "MIT",
+  "private": true
+}

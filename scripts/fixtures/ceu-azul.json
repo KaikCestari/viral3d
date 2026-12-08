@@ -1,0 +1,2163 @@
+{
+ "topic": "Por que o céu é azul?",
+ "style": "Isométrico",
+ "format": "explicativo",
+ "duration": 45.48,
+ "audio": "ceu-azul.mp3",
+ "words": [
+  {
+   "start": 0.3,
+   "end": 0.48,
+   "text": "O"
+  },
+  {
+   "start": 0.48,
+   "end": 0.76,
+   "text": "céu"
+  },
+  {
+   "start": 0.76,
+   "end": 1.1,
+   "text": "devia"
+  },
+  {
+   "start": 1.1,
+   "end": 1.36,
+   "text": "ser"
+  },
+  {
+   "start": 1.36,
+   "end": 2,
+   "text": "violeta."
+  },
+  {
+   "start": 2.7,
+   "end": 2.92,
+   "text": "A"
+  },
+  {
+   "start": 2.92,
+   "end": 3.14,
+   "text": "luz"
+  },
+  {
+   "start": 3.14,
+   "end": 3.32,
+   "text": "do"
+  },
+  {
+   "start": 3.32,
+   "end": 3.6,
+   "text": "sol"
+  },
+  {
+   "start": 3.6,
+   "end": 3.96,
+   "text": "parece"
+  },
+  {
+   "start": 3.96,
+   "end": 4.28,
+   "text": "branca,"
+  },
+  {
+   "start": 4.52,
+   "end": 4.64,
+   "text": "mas"
+  },
+  {
+   "start": 4.64,
+   "end": 4.82,
+   "text": "é"
+  },
+  {
+   "start": 4.82,
+   "end": 5.1,
+   "text": "feita"
+  },
+  {
+   "start": 5.1,
+   "end": 5.36,
+   "text": "de"
+  },
+  {
+   "start": 5.36,
+   "end": 5.64,
+   "text": "todas"
+  },
+  {
+   "start": 5.64,
+   "end": 5.84,
+   "text": "as"
+  },
+  {
+   "start": 5.84,
+   "end": 6.06,
+   "text": "cores"
+  },
+  {
+   "start": 6.06,
+   "end": 6.18,
+   "text": "do"
+  },
+  {
+   "start": 6.18,
+   "end": 6.92,
+   "text": "arqueiris."
+  },
+  {
+   "start": 7.78,
+   "end": 8.04,
+   "text": "Na"
+  },
+  {
+   "start": 8.04,
+   "end": 8.76,
+   "text": "atmosfera,"
+  },
+  {
+   "start": 8.84,
+   "end": 8.9,
+   "text": "o"
+  },
+  {
+   "start": 8.9,
+   "end": 9.14,
+   "text": "ar"
+  },
+  {
+   "start": 9.14,
+   "end": 9.48,
+   "text": "espalha"
+  },
+  {
+   "start": 9.48,
+   "end": 9.72,
+   "text": "essa"
+  },
+  {
+   "start": 9.72,
+   "end": 10,
+   "text": "luz"
+  },
+  {
+   "start": 10,
+   "end": 10.36,
+   "text": "para"
+  },
+  {
+   "start": 10.36,
+   "end": 10.6,
+   "text": "todos"
+  },
+  {
+   "start": 10.6,
+   "end": 10.86,
+   "text": "os"
+  },
+  {
+   "start": 10.86,
+   "end": 11.34,
+   "text": "lados."
+  },
+  {
+   "start": 12.1,
+   "end": 12.5,
+   "text": "Quanto"
+  },
+  {
+   "start": 12.5,
+   "end": 12.78,
+   "text": "mais"
+  },
+  {
+   "start": 12.78,
+   "end": 13.22,
+   "text": "curta"
+  },
+  {
+   "start": 13.22,
+   "end": 13.56,
+   "text": "onda,"
+  },
+  {
+   "start": 13.8,
+   "end": 14.06,
+   "text": "mais"
+  },
+  {
+   "start": 14.06,
+   "end": 14.24,
+   "text": "ela"
+  },
+  {
+   "start": 14.24,
+   "end": 14.44,
+   "text": "se"
+  },
+  {
+   "start": 14.44,
+   "end": 14.98,
+   "text": "espalha."
+  },
+  {
+   "start": 15.7,
+   "end": 15.98,
+   "text": "O"
+  },
+  {
+   "start": 15.98,
+   "end": 16.16,
+   "text": "azul"
+  },
+  {
+   "start": 16.16,
+   "end": 16.4,
+   "text": "se"
+  },
+  {
+   "start": 16.4,
+   "end": 16.7,
+   "text": "espalha"
+  },
+  {
+   "start": 16.7,
+   "end": 16.96,
+   "text": "umas"
+  },
+  {
+   "start": 16.96,
+   "end": 17.34,
+   "text": "10"
+  },
+  {
+   "start": 17.34,
+   "end": 17.68,
+   "text": "vezes"
+  },
+  {
+   "start": 17.68,
+   "end": 17.92,
+   "text": "mais"
+  },
+  {
+   "start": 17.92,
+   "end": 18,
+   "text": "que"
+  },
+  {
+   "start": 18,
+   "end": 18.16,
+   "text": "o"
+  },
+  {
+   "start": 18.16,
+   "end": 18.74,
+   "text": "vermelho."
+  },
+  {
+   "start": 19.54,
+   "end": 19.84,
+   "text": "Por"
+  },
+  {
+   "start": 19.84,
+   "end": 19.88,
+   "text": "isso,"
+  },
+  {
+   "start": 20.02,
+   "end": 20.24,
+   "text": "ele"
+  },
+  {
+   "start": 20.24,
+   "end": 20.42,
+   "text": "chega"
+  },
+  {
+   "start": 20.42,
+   "end": 20.58,
+   "text": "aos"
+  },
+  {
+   "start": 20.58,
+   "end": 20.86,
+   "text": "seus"
+  },
+  {
+   "start": 20.86,
+   "end": 21.16,
+   "text": "olhos"
+  },
+  {
+   "start": 21.16,
+   "end": 21.44,
+   "text": "vindo"
+  },
+  {
+   "start": 21.44,
+   "end": 21.68,
+   "text": "do"
+  },
+  {
+   "start": 21.68,
+   "end": 22.12,
+   "text": "seu"
+  },
+  {
+   "start": 22.12,
+   "end": 22.44,
+   "text": "inteiro."
+  },
+  {
+   "start": 23.32,
+   "end": 23.48,
+   "text": "Só"
+  },
+  {
+   "start": 23.48,
+   "end": 23.54,
+   "text": "que"
+  },
+  {
+   "start": 23.54,
+   "end": 23.76,
+   "text": "o"
+  },
+  {
+   "start": 23.76,
+   "end": 24.2,
+   "text": "violeta"
+  },
+  {
+   "start": 24.2,
+   "end": 24.4,
+   "text": "se"
+  },
+  {
+   "start": 24.42,
+   "end": 24.84,
+   "text": "espalha"
+  },
+  {
+   "start": 24.84,
+   "end": 25.24,
+   "text": "ainda"
+  },
+  {
+   "start": 25.24,
+   "end": 26,
+   "text": "mais."
+  },
+  {
+   "start": 26.54,
+   "end": 26.68,
+   "text": "Então,"
+  },
+  {
+   "start": 26.8,
+   "end": 26.94,
+   "text": "por"
+  },
+  {
+   "start": 26.94,
+   "end": 27.1,
+   "text": "que"
+  },
+  {
+   "start": 27.1,
+   "end": 27.44,
+   "text": "não"
+  },
+  {
+   "start": 27.44,
+   "end": 28.44,
+   "text": "vemos?"
+  },
+  {
+   "start": 28.68,
+   "end": 28.86,
+   "text": "O"
+  },
+  {
+   "start": 28.86,
+   "end": 29.16,
+   "text": "som"
+  },
+  {
+   "start": 29.16,
+   "end": 29.4,
+   "text": "anda"
+  },
+  {
+   "start": 29.4,
+   "end": 29.8,
+   "text": "menos"
+  },
+  {
+   "start": 29.8,
+   "end": 30.38,
+   "text": "violeta,"
+  },
+  {
+   "start": 30.46,
+   "end": 30.7,
+   "text": "e"
+  },
+  {
+   "start": 30.7,
+   "end": 31.08,
+   "text": "nossos"
+  },
+  {
+   "start": 31.08,
+   "end": 31.28,
+   "text": "olhos"
+  },
+  {
+   "start": 31.28,
+   "end": 31.52,
+   "text": "são"
+  },
+  {
+   "start": 31.52,
+   "end": 31.92,
+   "text": "mais"
+  },
+  {
+   "start": 31.92,
+   "end": 32.38,
+   "text": "sensíveis"
+  },
+  {
+   "start": 32.38,
+   "end": 32.68,
+   "text": "ao"
+  },
+  {
+   "start": 32.68,
+   "end": 33.28,
+   "text": "azul."
+  },
+  {
+   "start": 33.8,
+   "end": 34.06,
+   "text": "Em"
+  },
+  {
+   "start": 34.06,
+   "end": 34.2,
+   "text": "Marte,"
+  },
+  {
+   "start": 34.24,
+   "end": 34.54,
+   "text": "ao"
+  },
+  {
+   "start": 34.54,
+   "end": 35.28,
+   "text": "contrário,"
+  },
+  {
+   "start": 35.38,
+   "end": 35.64,
+   "text": "seu"
+  },
+  {
+   "start": 35.64,
+   "end": 36.28,
+   "text": "alarangado"
+  },
+  {
+   "start": 36.28,
+   "end": 36.5,
+   "text": "de"
+  },
+  {
+   "start": 36.5,
+   "end": 36.66,
+   "text": "dia"
+  },
+  {
+   "start": 36.66,
+   "end": 36.78,
+   "text": "e"
+  },
+  {
+   "start": 36.78,
+   "end": 36.98,
+   "text": "por"
+  },
+  {
+   "start": 36.98,
+   "end": 37.18,
+   "text": "do"
+  },
+  {
+   "start": 37.18,
+   "end": 37.56,
+   "text": "sol"
+  },
+  {
+   "start": 37.56,
+   "end": 38.14,
+   "text": "azul."
+  },
+  {
+   "start": 38.64,
+   "end": 38.76,
+   "text": "E"
+  },
+  {
+   "start": 38.76,
+   "end": 38.94,
+   "text": "na"
+  },
+  {
+   "start": 38.94,
+   "end": 39.3,
+   "text": "Lua,"
+  },
+  {
+   "start": 39.56,
+   "end": 39.72,
+   "text": "sem"
+  },
+  {
+   "start": 39.72,
+   "end": 39.9,
+   "text": "ar"
+  },
+  {
+   "start": 39.9,
+   "end": 40.06,
+   "text": "para"
+  },
+  {
+   "start": 40.06,
+   "end": 40.44,
+   "text": "espalhar"
+  },
+  {
+   "start": 40.44,
+   "end": 40.62,
+   "text": "a"
+  },
+  {
+   "start": 40.62,
+   "end": 41.06,
+   "text": "luz,"
+  },
+  {
+   "start": 41.2,
+   "end": 41.4,
+   "text": "o"
+  },
+  {
+   "start": 41.4,
+   "end": 41.56,
+   "text": "céu"
+  },
+  {
+   "start": 41.56,
+   "end": 41.76,
+   "text": "é"
+  },
+  {
+   "start": 41.76,
+   "end": 42.66,
+   "text": "preto."
+  },
+  {
+   "start": 43,
+   "end": 43.32,
+   "text": "Qual"
+  },
+  {
+   "start": 43.32,
+   "end": 43.6,
+   "text": "desses"
+  },
+  {
+   "start": 43.6,
+   "end": 43.96,
+   "text": "seus"
+  },
+  {
+   "start": 43.96,
+   "end": 44.28,
+   "text": "você"
+  },
+  {
+   "start": 44.28,
+   "end": 44.5,
+   "text": "queria"
+  },
+  {
+   "start": 44.54,
+   "end": 45.38,
+   "text": "ver?"
+  }
+ ],
+ "graph": {
+  "scenes": [
+   {
+    "start": 0,
+    "end": 2.7,
+    "title": "Céu violeta?",
+    "stage": "terra",
+    "ground": "",
+    "sky": "#9b6bff",
+    "camera": "subir",
+    "focus": "",
+    "objects": [
+     {
+      "id": "casa",
+      "kind": "prop",
+      "name": "casa",
+      "parts": [],
+      "x": -0.5,
+      "y": 0,
+      "z": -0.25,
+      "size": 0.8,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "arvore",
+      "kind": "prop",
+      "name": "arvore",
+      "parts": [],
+      "x": 0.62,
+      "y": 0,
+      "z": -0.45,
+      "size": 0.8,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "balancar"
+     },
+     {
+      "id": "pinheiro",
+      "kind": "prop",
+      "name": "pinheiro",
+      "parts": [],
+      "x": 0.95,
+      "y": 0,
+      "z": 0.3,
+      "size": 0.55,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "pessoa",
+      "kind": "prop",
+      "name": "pessoa",
+      "parts": [],
+      "x": 0.1,
+      "y": 0,
+      "z": 0.55,
+      "size": 0.42,
+      "yaw": 0,
+      "color": "",
+      "enter": "cair",
+      "at": 0.15,
+      "motion": "quicar"
+     },
+     {
+      "id": "nuvem",
+      "kind": "prop",
+      "name": "nuvem",
+      "parts": [],
+      "x": 0.45,
+      "y": 1.25,
+      "z": -0.6,
+      "size": 0.6,
+      "yaw": 0,
+      "color": "",
+      "enter": "deslizar",
+      "at": 0.3,
+      "motion": "flutuar"
+     },
+     {
+      "id": "nuvem-2",
+      "kind": "prop",
+      "name": "nuvem",
+      "parts": [],
+      "x": -0.75,
+      "y": 1.2,
+      "z": 0.1,
+      "size": 0.42,
+      "yaw": 0,
+      "color": "",
+      "enter": "deslizar",
+      "at": 0.5,
+      "motion": "flutuar"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [
+     {
+      "kind": "brilhos",
+      "from": "nuvem",
+      "to": "",
+      "color": "#c9a7ff",
+      "at": 0.9,
+      "force": 0.5
+     }
+    ],
+    "transition": "corte"
+   },
+   {
+    "start": 2.7,
+    "end": 7.78,
+    "title": "Branca só parece",
+    "stage": "bancada",
+    "ground": "",
+    "sky": "",
+    "camera": "orbita",
+    "focus": "prisma",
+    "objects": [
+     {
+      "id": "sol",
+      "kind": "prop",
+      "name": "sol",
+      "parts": [],
+      "x": -1,
+      "y": 0.95,
+      "z": -0.2,
+      "size": 0.62,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.2,
+      "motion": "pulsar"
+     },
+     {
+      "id": "prisma",
+      "kind": "prop",
+      "name": "prisma",
+      "parts": [],
+      "x": -0.05,
+      "y": 0.28,
+      "z": 0,
+      "size": 0.6,
+      "yaw": 0,
+      "color": "#7cc4ff",
+      "enter": "cair",
+      "at": 0.75,
+      "motion": "parado"
+     },
+     {
+      "id": "cores",
+      "kind": "modelo",
+      "name": "leque de cores",
+      "parts": [
+       {
+        "shape": "caixa",
+        "p": [
+         0.788,
+         0.139,
+         0
+        ],
+        "s": [
+         1.6,
+         0.07,
+         0.07
+        ],
+        "r": [
+         0,
+         0,
+         10
+        ],
+        "color": "#e5484d"
+       },
+       {
+        "shape": "caixa",
+        "p": [
+         0.799,
+         0.042,
+         0
+        ],
+        "s": [
+         1.6,
+         0.07,
+         0.07
+        ],
+        "r": [
+         0,
+         0,
+         3
+        ],
+        "color": "#ff8a3d"
+       },
+       {
+        "shape": "caixa",
+        "p": [
+         0.798,
+         -0.056,
+         0
+        ],
+        "s": [
+         1.6,
+         0.07,
+         0.07
+        ],
+        "r": [
+         0,
+         0,
+         -4
+        ],
+        "color": "#ffc93c"
+       },
+       {
+        "shape": "caixa",
+        "p": [
+         0.785,
+         -0.153,
+         0
+        ],
+        "s": [
+         1.6,
+         0.07,
+         0.07
+        ],
+        "r": [
+         0,
+         0,
+         -11
+        ],
+        "color": "#3fb96b"
+       },
+       {
+        "shape": "caixa",
+        "p": [
+         0.761,
+         -0.247,
+         0
+        ],
+        "s": [
+         1.6,
+         0.07,
+         0.07
+        ],
+        "r": [
+         0,
+         0,
+         -18
+        ],
+        "color": "#3b82f6"
+       },
+       {
+        "shape": "caixa",
+        "p": [
+         0.725,
+         -0.338,
+         0
+        ],
+        "s": [
+         1.6,
+         0.07,
+         0.07
+        ],
+        "r": [
+         0,
+         0,
+         -25
+        ],
+        "color": "#8b3dff"
+       }
+      ],
+      "x": 0.72,
+      "y": 0.2,
+      "z": 0,
+      "size": 1,
+      "yaw": 0,
+      "color": "",
+      "enter": "deslizar",
+      "at": 3.1,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [
+     {
+      "target": "sol",
+      "text": "Luz branca",
+      "at": 1.2
+     },
+     {
+      "target": "cores",
+      "text": "Todas as cores",
+      "at": 3.45
+     }
+    ],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [
+     {
+      "kind": "feixe",
+      "from": "sol",
+      "to": "prisma",
+      "color": "#ffffff",
+      "at": 0.95,
+      "force": 0.6
+     }
+    ],
+    "transition": "subir"
+   },
+   {
+    "start": 7.78,
+    "end": 12.1,
+    "title": "O ar espalha a luz",
+    "stage": "espaco",
+    "ground": "",
+    "sky": "",
+    "camera": "aproximar",
+    "focus": "terra",
+    "objects": [
+     {
+      "id": "terra",
+      "kind": "prop",
+      "name": "terra",
+      "parts": [],
+      "x": 0.15,
+      "y": 0.35,
+      "z": 0,
+      "size": 1.15,
+      "yaw": 0,
+      "color": "#2f7fd6",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "girar"
+     },
+     {
+      "id": "sol",
+      "kind": "prop",
+      "name": "sol",
+      "parts": [],
+      "x": -1.05,
+      "y": 1.45,
+      "z": -0.7,
+      "size": 0.5,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "pulsar"
+     },
+     {
+      "id": "lua",
+      "kind": "prop",
+      "name": "lua",
+      "parts": [],
+      "x": 1,
+      "y": 1.2,
+      "z": -0.5,
+      "size": 0.26,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "flutuar"
+     }
+    ],
+    "callouts": [
+     {
+      "target": "terra",
+      "text": "Atmosfera",
+      "at": 0.3
+     }
+    ],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [
+     {
+      "kind": "raios",
+      "from": "sol",
+      "to": "terra",
+      "color": "#fff3c4",
+      "at": 0.2,
+      "force": 0.6
+     },
+     {
+      "kind": "particulas",
+      "from": "terra",
+      "to": "",
+      "color": "#4f9dff",
+      "at": 1.35,
+      "force": 0.9
+     }
+    ],
+    "transition": "corte"
+   },
+   {
+    "start": 12.1,
+    "end": 15.7,
+    "title": "Onda curta espalha mais",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "",
+    "camera": "frente",
+    "focus": "",
+    "objects": [
+     {
+      "id": "vermelho",
+      "kind": "modelo",
+      "name": "luz vermelha",
+      "parts": [
+       {
+        "shape": "esfera",
+        "p": [
+         0,
+         0.5,
+         0
+        ],
+        "s": [
+         1,
+         1,
+         1
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": ""
+       }
+      ],
+      "x": -0.95,
+      "y": 1.05,
+      "z": 0,
+      "size": 0.3,
+      "yaw": 0,
+      "color": "#e5484d",
+      "enter": "surgir",
+      "at": 0.1,
+      "motion": "pulsar"
+     },
+     {
+      "id": "vermelho-fim",
+      "kind": "modelo",
+      "name": "alvo",
+      "parts": [
+       {
+        "shape": "esfera",
+        "p": [
+         0,
+         0.5,
+         0
+        ],
+        "s": [
+         1,
+         1,
+         1
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": ""
+       }
+      ],
+      "x": 0.95,
+      "y": 1.05,
+      "z": 0,
+      "size": 0.16,
+      "yaw": 0,
+      "color": "#e5484d",
+      "enter": "surgir",
+      "at": 0.1,
+      "motion": "parado"
+     },
+     {
+      "id": "azul",
+      "kind": "modelo",
+      "name": "luz azul",
+      "parts": [
+       {
+        "shape": "esfera",
+        "p": [
+         0,
+         0.5,
+         0
+        ],
+        "s": [
+         1,
+         1,
+         1
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": ""
+       }
+      ],
+      "x": -0.95,
+      "y": 0.3,
+      "z": 0,
+      "size": 0.3,
+      "yaw": 0,
+      "color": "#3b82f6",
+      "enter": "surgir",
+      "at": 0.55,
+      "motion": "pulsar"
+     },
+     {
+      "id": "azul-fim",
+      "kind": "modelo",
+      "name": "alvo",
+      "parts": [
+       {
+        "shape": "esfera",
+        "p": [
+         0,
+         0.5,
+         0
+        ],
+        "s": [
+         1,
+         1,
+         1
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": ""
+       }
+      ],
+      "x": 0.95,
+      "y": 0.3,
+      "z": 0,
+      "size": 0.16,
+      "yaw": 0,
+      "color": "#3b82f6",
+      "enter": "surgir",
+      "at": 0.55,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [
+     {
+      "target": "vermelho",
+      "text": "Onda longa",
+      "at": 0.5
+     },
+     {
+      "target": "azul",
+      "text": "Onda curta",
+      "at": 1
+     }
+    ],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [
+     {
+      "kind": "ondas",
+      "from": "vermelho",
+      "to": "vermelho-fim",
+      "color": "#e5484d",
+      "at": 0.25,
+      "force": 0.15
+     },
+     {
+      "kind": "ondas",
+      "from": "azul",
+      "to": "azul-fim",
+      "color": "#3b82f6",
+      "at": 0.7,
+      "force": 0.9
+     }
+    ],
+    "transition": "cortina"
+   },
+   {
+    "start": 15.7,
+    "end": 19.54,
+    "title": "Azul vence o vermelho",
+    "stage": "terra",
+    "ground": "",
+    "sky": "#6db6ff",
+    "camera": "orbita",
+    "focus": "",
+    "objects": [
+     {
+      "id": "casa",
+      "kind": "prop",
+      "name": "casa",
+      "parts": [],
+      "x": -0.5,
+      "y": 0,
+      "z": -0.25,
+      "size": 0.8,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "arvore",
+      "kind": "prop",
+      "name": "arvore",
+      "parts": [],
+      "x": 0.62,
+      "y": 0,
+      "z": -0.45,
+      "size": 0.8,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "balancar"
+     },
+     {
+      "id": "pinheiro",
+      "kind": "prop",
+      "name": "pinheiro",
+      "parts": [],
+      "x": 0.95,
+      "y": 0,
+      "z": 0.3,
+      "size": 0.55,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "pessoa",
+      "kind": "prop",
+      "name": "pessoa",
+      "parts": [],
+      "x": 0.1,
+      "y": 0,
+      "z": 0.55,
+      "size": 0.42,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "sol",
+      "kind": "prop",
+      "name": "sol",
+      "parts": [],
+      "x": -0.8,
+      "y": 1.15,
+      "z": -0.6,
+      "size": 0.48,
+      "yaw": 0,
+      "color": "",
+      "enter": "subir",
+      "at": 0.1,
+      "motion": "pulsar"
+     },
+     {
+      "id": "nuvem",
+      "kind": "prop",
+      "name": "nuvem",
+      "parts": [],
+      "x": 0.45,
+      "y": 1.25,
+      "z": -0.6,
+      "size": 0.6,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "flutuar"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "10",
+     "unit": "x",
+     "label": "mais que o vermelho",
+     "at": 1.2
+    },
+    "effects": [
+     {
+      "kind": "particulas",
+      "from": "",
+      "to": "",
+      "color": "#3b82f6",
+      "at": 0.3,
+      "force": 1
+     },
+     {
+      "kind": "particulas",
+      "from": "",
+      "to": "",
+      "color": "#e5484d",
+      "at": 0.3,
+      "force": 0.12
+     }
+    ],
+    "transition": "corte"
+   },
+   {
+    "start": 19.54,
+    "end": 23.32,
+    "title": "Vem do céu inteiro",
+    "stage": "terra",
+    "ground": "",
+    "sky": "#6db6ff",
+    "camera": "aproximar",
+    "focus": "pessoa",
+    "objects": [
+     {
+      "id": "casa",
+      "kind": "prop",
+      "name": "casa",
+      "parts": [],
+      "x": -0.5,
+      "y": 0,
+      "z": -0.25,
+      "size": 0.8,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "arvore",
+      "kind": "prop",
+      "name": "arvore",
+      "parts": [],
+      "x": 0.62,
+      "y": 0,
+      "z": -0.45,
+      "size": 0.8,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "balancar"
+     },
+     {
+      "id": "pinheiro",
+      "kind": "prop",
+      "name": "pinheiro",
+      "parts": [],
+      "x": 0.95,
+      "y": 0,
+      "z": 0.3,
+      "size": 0.55,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "pessoa",
+      "kind": "prop",
+      "name": "pessoa",
+      "parts": [],
+      "x": 0.1,
+      "y": 0,
+      "z": 0.55,
+      "size": 0.42,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "quicar"
+     },
+     {
+      "id": "sol",
+      "kind": "prop",
+      "name": "sol",
+      "parts": [],
+      "x": -0.8,
+      "y": 1.15,
+      "z": -0.6,
+      "size": 0.48,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "pulsar"
+     },
+     {
+      "id": "nuvem",
+      "kind": "prop",
+      "name": "nuvem",
+      "parts": [],
+      "x": 0.45,
+      "y": 1.25,
+      "z": -0.6,
+      "size": 0.6,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "flutuar"
+     }
+    ],
+    "callouts": [
+     {
+      "target": "pessoa",
+      "text": "Seus olhos",
+      "at": 1.3
+     }
+    ],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [
+     {
+      "kind": "fluxo",
+      "from": "nuvem",
+      "to": "pessoa",
+      "color": "#3b82f6",
+      "at": 0.5,
+      "force": 0.7
+     },
+     {
+      "kind": "fluxo",
+      "from": "sol",
+      "to": "pessoa",
+      "color": "#3b82f6",
+      "at": 0.9,
+      "force": 0.5
+     },
+     {
+      "kind": "particulas",
+      "from": "",
+      "to": "",
+      "color": "#3b82f6",
+      "at": 0,
+      "force": 0.8
+     }
+    ],
+    "transition": "girar"
+   },
+   {
+    "start": 23.32,
+    "end": 26.54,
+    "title": "E o violeta?",
+    "stage": "bancada",
+    "ground": "",
+    "sky": "",
+    "camera": "frente",
+    "focus": "",
+    "objects": [
+     {
+      "id": "vermelho",
+      "kind": "modelo",
+      "name": "barra vermelha",
+      "parts": [
+       {
+        "shape": "caixa",
+        "p": [
+         0,
+         0.25,
+         0
+        ],
+        "s": [
+         0.42,
+         0.5,
+         0.42
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": "#e5484d"
+       },
+       {
+        "shape": "caixa",
+        "p": [
+         0,
+         0.03,
+         0
+        ],
+        "s": [
+         0.56,
+         0.06,
+         0.56
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": "#2b2f3a"
+       }
+      ],
+      "x": -0.7,
+      "y": 0,
+      "z": 0,
+      "size": 0.42,
+      "yaw": 0,
+      "color": "",
+      "enter": "crescer",
+      "at": 0.1,
+      "motion": "parado"
+     },
+     {
+      "id": "azul",
+      "kind": "modelo",
+      "name": "barra azul",
+      "parts": [
+       {
+        "shape": "caixa",
+        "p": [
+         0,
+         0.8,
+         0
+        ],
+        "s": [
+         0.42,
+         1.6,
+         0.42
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": "#3b82f6"
+       },
+       {
+        "shape": "caixa",
+        "p": [
+         0,
+         0.03,
+         0
+        ],
+        "s": [
+         0.56,
+         0.06,
+         0.56
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": "#2b2f3a"
+       }
+      ],
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "size": 0.9,
+      "yaw": 0,
+      "color": "",
+      "enter": "crescer",
+      "at": 0.3,
+      "motion": "parado"
+     },
+     {
+      "id": "violeta",
+      "kind": "modelo",
+      "name": "barra violeta",
+      "parts": [
+       {
+        "shape": "caixa",
+        "p": [
+         0,
+         1.15,
+         0
+        ],
+        "s": [
+         0.42,
+         2.3,
+         0.42
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": "#8b3dff"
+       },
+       {
+        "shape": "caixa",
+        "p": [
+         0,
+         0.03,
+         0
+        ],
+        "s": [
+         0.56,
+         0.06,
+         0.56
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": "#2b2f3a"
+       }
+      ],
+      "x": 0.7,
+      "y": 0,
+      "z": 0,
+      "size": 1.25,
+      "yaw": 0,
+      "color": "",
+      "enter": "crescer",
+      "at": 1.15,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [
+     {
+      "target": "azul",
+      "text": "Azul",
+      "at": 0.7
+     },
+     {
+      "target": "violeta",
+      "text": "Violeta",
+      "at": 1.6
+     }
+    ],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [
+     {
+      "kind": "brilhos",
+      "from": "violeta",
+      "to": "",
+      "color": "#b48cff",
+      "at": 1.7,
+      "force": 0.6
+     }
+    ],
+    "transition": "corte"
+   },
+   {
+    "start": 26.54,
+    "end": 28.68,
+    "title": "Cadê o violeta?",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "#a98bff",
+    "camera": "aproximar",
+    "focus": "olho",
+    "objects": [
+     {
+      "id": "olho",
+      "kind": "prop",
+      "name": "olho",
+      "parts": [],
+      "x": 0,
+      "y": 0.45,
+      "z": 0,
+      "size": 1,
+      "yaw": 0,
+      "color": "#8b5cf6",
+      "enter": "surgir",
+      "at": 0.05,
+      "motion": "pulsar"
+     },
+     {
+      "id": "duvida",
+      "kind": "figura",
+      "name": "❓",
+      "parts": [],
+      "x": 0.85,
+      "y": 1.05,
+      "z": 0.03,
+      "size": 0.45,
+      "yaw": 0,
+      "color": "",
+      "enter": "cair",
+      "at": 0.55,
+      "motion": "balancar"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   },
+   {
+    "start": 28.68,
+    "end": 33.8,
+    "title": "Dois motivos",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "",
+    "camera": "lateral",
+    "focus": "",
+    "objects": [
+     {
+      "id": "sol",
+      "kind": "prop",
+      "name": "sol",
+      "parts": [],
+      "x": -0.85,
+      "y": 0.75,
+      "z": 0,
+      "size": 0.75,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.1,
+      "motion": "pulsar"
+     },
+     {
+      "id": "olho",
+      "kind": "prop",
+      "name": "olho",
+      "parts": [],
+      "x": 0.85,
+      "y": 0.75,
+      "z": 0,
+      "size": 0.7,
+      "yaw": 0,
+      "color": "#3b82f6",
+      "enter": "surgir",
+      "at": 1.9,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [
+     {
+      "target": "sol",
+      "text": "Pouco violeta",
+      "at": 0.8
+     },
+     {
+      "target": "olho",
+      "text": "Prefere o azul",
+      "at": 3.2
+     }
+    ],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [
+     {
+      "kind": "fluxo",
+      "from": "sol",
+      "to": "olho",
+      "color": "#3b82f6",
+      "at": 2.3,
+      "force": 0.85
+     },
+     {
+      "kind": "ondas",
+      "from": "sol",
+      "to": "",
+      "color": "#8b3dff",
+      "at": 0.4,
+      "force": 0.25
+     }
+    ],
+    "transition": "deslizar"
+   },
+   {
+    "start": 33.8,
+    "end": 38.64,
+    "title": "Em Marte é o contrário",
+    "stage": "deserto",
+    "ground": "#c1440e",
+    "sky": "#e9a45f",
+    "camera": "orbita",
+    "focus": "",
+    "objects": [
+     {
+      "id": "foguete",
+      "kind": "prop",
+      "name": "foguete",
+      "parts": [],
+      "x": -0.45,
+      "y": 0,
+      "z": -0.1,
+      "size": 0.9,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "montanha",
+      "kind": "prop",
+      "name": "montanha",
+      "parts": [],
+      "x": 0.65,
+      "y": 0,
+      "z": -0.65,
+      "size": 0.95,
+      "yaw": 0,
+      "color": "#a8401a",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "pedra",
+      "kind": "prop",
+      "name": "pedra",
+      "parts": [],
+      "x": 0.55,
+      "y": 0,
+      "z": 0.55,
+      "size": 0.3,
+      "yaw": 0,
+      "color": "#8f3a1a",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "pedra-2",
+      "kind": "prop",
+      "name": "pedra",
+      "parts": [],
+      "x": -0.9,
+      "y": 0,
+      "z": 0.7,
+      "size": 0.22,
+      "yaw": 0,
+      "color": "#8f3a1a",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "sol",
+      "kind": "prop",
+      "name": "sol",
+      "parts": [],
+      "x": 0.2,
+      "y": 1.15,
+      "z": -1,
+      "size": 0.42,
+      "yaw": 0,
+      "color": "#6fc2ff",
+      "enter": "subir",
+      "at": 2.6,
+      "motion": "pulsar"
+     }
+    ],
+    "callouts": [
+     {
+      "target": "sol",
+      "text": "Pôr do sol azul",
+      "at": 3.1
+     }
+    ],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [
+     {
+      "kind": "particulas",
+      "from": "",
+      "to": "",
+      "color": "#ffb469",
+      "at": 0,
+      "force": 0.5
+     }
+    ],
+    "transition": "subir"
+   },
+   {
+    "start": 38.64,
+    "end": 43,
+    "title": "Na Lua, céu preto",
+    "stage": "deserto",
+    "ground": "#a3a6ad",
+    "sky": "#07080f",
+    "camera": "afastar",
+    "focus": "bandeira",
+    "objects": [
+     {
+      "id": "bandeira",
+      "kind": "modelo",
+      "name": "bandeira",
+      "parts": [
+       {
+        "shape": "cilindro",
+        "p": [
+         0,
+         0.5,
+         0
+        ],
+        "s": [
+         0.05,
+         1,
+         0.05
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": "#d9dce3"
+       },
+       {
+        "shape": "caixa",
+        "p": [
+         0.26,
+         0.82,
+         0
+        ],
+        "s": [
+         0.5,
+         0.32,
+         0.03
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": ""
+       },
+       {
+        "shape": "esfera",
+        "p": [
+         0,
+         1.02,
+         0
+        ],
+        "s": [
+         0.09,
+         0.09,
+         0.09
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": "#ffc93c"
+       }
+      ],
+      "x": -0.15,
+      "y": 0,
+      "z": 0.2,
+      "size": 0.75,
+      "yaw": 0,
+      "color": "#e5484d",
+      "enter": "crescer",
+      "at": 0.2,
+      "motion": "parado"
+     },
+     {
+      "id": "pedra",
+      "kind": "prop",
+      "name": "pedra",
+      "parts": [],
+      "x": 0.75,
+      "y": 0,
+      "z": 0.5,
+      "size": 0.36,
+      "yaw": 0,
+      "color": "#8b8e96",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "pedra-2",
+      "kind": "prop",
+      "name": "pedra",
+      "parts": [],
+      "x": -0.85,
+      "y": 0,
+      "z": -0.5,
+      "size": 0.5,
+      "yaw": 0,
+      "color": "#8b8e96",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "parado"
+     },
+     {
+      "id": "terra",
+      "kind": "prop",
+      "name": "terra",
+      "parts": [],
+      "x": 0.75,
+      "y": 1.1,
+      "z": -0.75,
+      "size": 0.5,
+      "yaw": 0,
+      "color": "",
+      "enter": "nenhuma",
+      "at": 0,
+      "motion": "girar"
+     },
+     {
+      "id": "estrela",
+      "kind": "prop",
+      "name": "estrela",
+      "parts": [],
+      "x": -0.75,
+      "y": 1.3,
+      "z": -0.55,
+      "size": 0.2,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 2.6,
+      "motion": "pulsar"
+     }
+    ],
+    "callouts": [
+     {
+      "target": "terra",
+      "text": "Céu preto",
+      "at": 2.9
+     }
+    ],
+    "stat": {
+     "value": "0",
+     "unit": "ar",
+     "label": "nada espalha a luz",
+     "at": 0.95
+    },
+    "effects": [],
+    "transition": "girar"
+   },
+   {
+    "start": 43,
+    "end": 45.48,
+    "title": "Qual céu você escolhe?",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "",
+    "camera": "orbita",
+    "focus": "",
+    "objects": [
+     {
+      "id": "terra",
+      "kind": "prop",
+      "name": "terra",
+      "parts": [],
+      "x": -0.9,
+      "y": 0.5,
+      "z": 0,
+      "size": 0.62,
+      "yaw": 0,
+      "color": "#2f7fd6",
+      "enter": "surgir",
+      "at": 0.05,
+      "motion": "girar"
+     },
+     {
+      "id": "marte",
+      "kind": "prop",
+      "name": "planeta",
+      "parts": [],
+      "x": 0,
+      "y": 0.5,
+      "z": 0,
+      "size": 0.56,
+      "yaw": 0,
+      "color": "#c1440e",
+      "enter": "surgir",
+      "at": 0.2,
+      "motion": "girar"
+     },
+     {
+      "id": "lua",
+      "kind": "prop",
+      "name": "lua",
+      "parts": [],
+      "x": 0.9,
+      "y": 0.5,
+      "z": 0,
+      "size": 0.5,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.35,
+      "motion": "girar"
+     }
+    ],
+    "callouts": [
+     {
+      "target": "terra",
+      "text": "Azul",
+      "at": 0.5
+     },
+     {
+      "target": "marte",
+      "text": "Laranja",
+      "at": 0.65
+     },
+     {
+      "target": "lua",
+      "text": "Preto",
+      "at": 0.8
+     }
+    ],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   }
+  ]
+ }
+}

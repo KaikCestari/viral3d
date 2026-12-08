@@ -1,0 +1,8 @@
+node_modules
+.next
+dados
+.env*
+!.env.example
+.git
+.next-desktop
+dist-desktop
