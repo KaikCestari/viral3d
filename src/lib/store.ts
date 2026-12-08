@@ -1,6 +1,7 @@
 import "server-only";
 import { all, get, getSetting, json, now, run, setSetting, uuid } from "@/lib/db";
 import { ENGINES, SKILLS, aiOf, nextSkill, skippedSkills, type EngineId, type SkillSlug } from "@/lib/content";
+import { elevenKey } from "@/lib/elevenlabs";
 import { mediaUrl } from "@/lib/media";
 import type { Channel, FailedStep, JobProgress, JobState, StepRow, VideoRow } from "@/lib/panel-types";
 import { LEGACY_JOB_ERROR, LEGACY_SCENES_ERROR, isLegacyScenes, isLegacyScenesSchema } from "@/lib/scene-graph";
@@ -305,7 +306,7 @@ export function logEvent(skill: string | null, level: string, message: string) {
 }
 export const recentEvents = (limit = 60) => all<AgentEvent>("select * from agent_events order by id desc limit ?", limit).reverse();
 
-const ENGINE_LABEL: Record<string, string> = { codex: "ChatGPT (Codex)", claude: "Claude Code", piper: "gerador de voz", whisper: "Whisper local", remotion: "renderizador" };
+const ENGINE_LABEL: Record<string, string> = { codex: "ChatGPT (Codex)", claude: "Claude Code", piper: "gerador de voz", elevenlabs: "ElevenLabs", whisper: "Whisper local", remotion: "renderizador" };
 
 /** Recado inicial de cada etapa, mostrado assim que o agente pega a tarefa (ele troca conforme avança). */
 const FIRST_NOTE: Record<string, string> = {
@@ -324,14 +325,16 @@ const FIRST_NOTE: Record<string, string> = {
  * Versão do agente que acompanha este painel (a constante VERSION de public/agent.mjs). O sinal de vida
  * devolve este número: um agente mais antigo, instalado em outro computador, se atualiza ao recebê-lo.
  * 8 = renderizador novo (direção de cena v2, public/agent-render/run.mjs) e capa do vídeo (poster_path).
+ * 9 = narração pela ElevenLabs (schema.provider = "elevenlabs").
  */
-export const AGENT_VERSION = 8;
+export const AGENT_VERSION = 9;
 /**
  * Versão mínima do agente para cada tipo de tarefa (programas antigos não sabem fazer as novas).
  * Render: só o agente 8 roda o renderizador da direção de cena v2; o 7 desenharia cenas vazias com o antigo.
  */
 const MIN_VERSION: Record<string, number> = { llm: 1, tts: 2, stt: 2, render: 8 };
 export const RENDER_AGENT_VERSION = MIN_VERSION.render;
+const ELEVEN_AGENT_VERSION = 9;
 /** A partir desta versão o agente obedece ao modelo escolhido para a tarefa; os anteriores rodavam sempre o padrão do programa. */
 export const MODEL_AGENT_VERSION = 7;
 let warnedOldAgent = 0;
@@ -430,7 +433,8 @@ export function claimJob(seen: ClaimInfo = {}): Job | null {
       logEvent(j.skill, "error", LEGACY_JOB_ERROR);
       continue;
     }
-    const needs = MIN_VERSION[j.kind] ?? 1;
+    // narração na ElevenLabs: só o agente 9 sabe gravar; um mais antigo gravaria com outra voz
+    const needs = Math.max(MIN_VERSION[j.kind] ?? 1, j.kind === "tts" && json<{ provider?: string }>(j.schema, {}).provider === "elevenlabs" ? ELEVEN_AGENT_VERSION : 0);
     if (state.version < needs) {
       held ??= { job: j, needs, choice: null };
       continue;
@@ -461,7 +465,8 @@ export function claimJob(seen: ClaimInfo = {}): Job | null {
     return { id: b.id, video_id: "", skill: "publicar", kind: b.kind, prompt: "", schema: json(b.payload, {}), web: false, status: "running", error: null, engine: poster.engine, ai: poster.ai, model: poster.model, effort: null, model_used: null, progress: null, note: null };
   }
 
-  let used = { engine: next.kind === "tts" ? "piper" : next.kind === "stt" ? "whisper" : "remotion", ai: null as string | null, model: null as string | null, effort: null as string | null };
+  const eleven = next.kind === "tts" && json<{ provider?: string }>(next.schema, {}).provider === "elevenlabs";
+  let used = { engine: next.kind === "tts" ? (eleven ? "elevenlabs" : "piper") : next.kind === "stt" ? "whisper" : "remotion", ai: null as string | null, model: null as string | null, effort: null as string | null };
   let label = ENGINE_LABEL[used.engine] ?? used.engine;
   if (who) {
     if (who.warn) logEvent(next.skill, "warn", who.warn);
@@ -475,7 +480,19 @@ export function claimJob(seen: ClaimInfo = {}): Job | null {
     now(), used.engine, used.ai, used.model, used.effort, note, next.id,
   );
   logEvent(next.skill, "info", `Começou a rodar no ${label}`);
-  return toJob({ ...next, ...used, status: "running", model_used: null, progress: null, note });
+  const job = toJob({ ...next, ...used, status: "running", model_used: null, progress: null, note });
+  // a chave da ElevenLabs vai só na entrega ao agente: não fica gravada na fila
+  if (eleven) {
+    const key = elevenKey();
+    if (!key) {
+      const error = "A voz escolhida é da ElevenLabs, mas a conta não está conectada. Conecte em Voz ou escolha outra voz.";
+      run("update skill_jobs set status = 'error', error = ?, finished_at = ? where id = ?", error, now(), job.id);
+      logEvent(job.skill, "error", error);
+      return null;
+    }
+    job.schema = { ...job.schema, api_key: key };
+  }
+  return job;
 }
 
 /** Nome de modelo informado pelo agente ("claude-sonnet-5-5"): só o que tem cara de nome de modelo é guardado. */

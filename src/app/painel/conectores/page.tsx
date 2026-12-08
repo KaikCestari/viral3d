@@ -6,6 +6,7 @@ import { ENGINES, aiOf, type EngineId } from "@/lib/content";
 import { isDesktop } from "@/lib/desktop";
 import { aiStatus, panelSession } from "@/lib/panel-data";
 import { postVia, profile, socialAccounts } from "@/lib/store";
+import { elevenStatus, elevenVoices } from "@/lib/elevenlabs";
 import { LANGUAGES, voiceOf } from "@/lib/voices";
 import { disconnectSocial } from "../actions";
 
@@ -97,7 +98,8 @@ async function Conectores({ searchParams }: { searchParams: Promise<Record<strin
   const choice = aiOf(ai.ai_default);
   const engineName = ai.engine && ai.engine in ENGINES ? ENGINES[ai.engine as EngineId].short : null;
   const aiLabel = choice ? choice.name : engineName ? `Automático (${engineName})` : "Automático";
-  const voice = voiceOf(profile().voice);
+  const voice = voiceOf(profile().voice, elevenVoices());
+  const eleven = elevenStatus();
 
   const rede = { meta: "Meta", tiktok: "TikTok", youtube: "YouTube" }[String(params.rede ?? "")] ?? "a rede";
   const notice: { tone: Tone; title: string; text?: string } | null = params.ok
@@ -151,11 +153,15 @@ async function Conectores({ searchParams }: { searchParams: Promise<Record<strin
             icon="waveform"
             name="Narração"
             status={<StatusPill tone="ok">Pronta</StatusPill>}
-            description="Vozes neurais em vários idiomas, femininas e masculinas."
+            description="Vozes neurais em vários idiomas, femininas e masculinas. Também pode usar as vozes da sua conta da ElevenLabs."
             detail={
-              <span>
-                Voz padrão: <span className="text-fg2">{voice.name}</span>, {LANGUAGES[voice.lang]?.label ?? voice.lang}
-              </span>
+              <>
+                <span>
+                  Voz padrão: <span className="text-fg2">{voice.name}</span>, {LANGUAGES[voice.lang]?.label ?? voice.lang}
+                  {voice.provider === "elevenlabs" && " (ElevenLabs)"}
+                </span>
+                <span>ElevenLabs: <span className="text-fg2">{eleven.connected ? `conectada, ${eleven.voices} vozes` : "não conectada"}</span></span>
+              </>
             }
             actions={<LinkButton href="/painel/voz" size="sm" iconRight="chevron-right">Trocar voz</LinkButton>}
           />

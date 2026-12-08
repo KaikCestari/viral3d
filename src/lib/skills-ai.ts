@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { elevenVoices } from "@/lib/elevenlabs";
 import { LANGUAGES, voiceOf, voiceSpec } from "@/lib/voices";
 import { aiOf, formatOf, type SkillSlug } from "@/lib/content";
 import { LEGACY_OUTPUT_ERROR, LEGACY_SCENES_ERROR, isLegacyScenes } from "@/lib/scene-graph";
@@ -508,7 +509,7 @@ export function buildJob(skill: AiSkill, ctx: VideoContext): { kind: "llm" | "tt
   // voz: o "prompt" é o próprio texto a ser falado, cena a cena
   if (skill === "narracao") {
     const scenes = (ctx.steps.roteiro as SkillOutput<"roteiro"> | undefined)?.scenes ?? [];
-    return { kind: "tts", web: false, schema: voiceSpec(ctx.voice ?? NARRATION_VOICE), prompt: scenes.map((s) => s.narration.replace(/\s+/g, " ").trim()).join("\n") };
+    return { kind: "tts", web: false, schema: voiceSpec(ctx.voice ?? NARRATION_VOICE, elevenVoices()), prompt: scenes.map((s) => s.narration.replace(/\s+/g, " ").trim()).join("\n") };
   }
   // legendas: o "prompt" é o caminho do áudio da narração; o idioma vem da voz
   if (skill === "sincronia") {

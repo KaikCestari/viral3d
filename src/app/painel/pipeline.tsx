@@ -10,6 +10,7 @@ import { ENGINE_ICON, Icon, SKILL_ICON, type IconName } from "@/components/panel
 import { stepLabel, stepStateOf, type StepState } from "@/components/panel/steps";
 import { Badge, Button, Card, LinkButton, Notice, ProgressBar, Spinner, cx } from "@/components/panel/ui";
 import { deleteVideo } from "./actions";
+import type { Voice } from "@/lib/voices";
 import { NewVideoForm, newVideoDraft, type VideoDraft } from "./forms";
 import { jobStatus, runSkillAction, type RunResult } from "./video/[id]/actions";
 import type { AgentState } from "./views/pipeline";
@@ -34,12 +35,14 @@ export function NewVideoPanel({
   inline,
   channels,
   defaultVoice,
+  voices,
   ai,
   agent,
 }: {
   inline: boolean;
   channels: { id: string; handle: string }[];
   defaultVoice?: string | null;
+  voices?: Voice[];
   ai: AiStatus;
   agent: AgentState;
 }) {
@@ -70,7 +73,7 @@ export function NewVideoPanel({
   };
 
   const form = (variant: "inline" | "dialog") => (
-    <NewVideoForm variant={variant} channels={channels} defaultVoice={defaultVoice} ai={ai} draft={draft} onDraftChange={setDraft} onCreated={onCreated} topicRef={topicRef} />
+    <NewVideoForm variant={variant} channels={channels} defaultVoice={defaultVoice} voices={voices} ai={ai} draft={draft} onDraftChange={setDraft} onCreated={onCreated} topicRef={topicRef} />
   );
 
   if (inline) {

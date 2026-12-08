@@ -30,7 +30,7 @@ export const FEATURES = [
 
 export const FAQ: [string, string][] = [
   ["É grátis mesmo?", "Sim. O app é grátis e não tem limite de vídeos. A IA roda na sua própria assinatura do Claude ou do ChatGPT."],
-  ["Tem narração?", "Tem. A voz neural narra em português, com catorze vozes para escolher, e o Whisper marca cada palavra para a legenda acompanhar a fala."],
+  ["Tem narração?", "Tem. São 14 vozes neurais em português, grátis. Se você tem conta na ElevenLabs, cole a chave da API em Voz e use as vozes dela, inclusive as clonadas (gasta os créditos da sua conta). O Whisper marca cada palavra para a legenda acompanhar a fala."],
   ["Preciso de alguma conta de IA?", "Sim, do Claude Code ou do Codex (ChatGPT) instalado e logado no seu computador. As skills rodam com a sua conta; nada passa pelos nossos servidores."],
   ["Funciona em qual computador?", "Windows, Mac (Apple Silicon ou Intel) ou Linux. Você baixa o app e instala como qualquer programa."],
   ["Preciso criar conta? Onde ficam meus vídeos?", "Não precisa de conta. Cada pessoa tem o próprio banco, que o app cria e guarda no seu computador junto com os vídeos. Nada fica num servidor nosso."],
