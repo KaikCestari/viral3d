@@ -701,7 +701,7 @@ function showWindow() {
 let asking = false;
 
 /** Antes de fechar, avisa se há trabalho em andamento: fechar o app interrompe o agente. */
-async function requestQuit() {
+async function requestQuit({ restart = false } = {}) {
   if (quitting || asking) return;
   asking = true;
   try {
@@ -726,6 +726,7 @@ async function requestQuit() {
       await session.defaultSession.cookies.flushStore();
     } catch {}
     await stopServer();
+    applyUpdate(restart);
     app.exit(0);
   } finally {
     asking = false;
@@ -743,13 +744,111 @@ function isNewer(a, b) {
   return false;
 }
 
+const UPDATES = path.join(HOME, "atualizacao");
+let updating = false;
+/** Atualização baixada e conferida, aplicada quando o app fecha: { kind: "appimage" | "nsis", file, version }. */
+let pendingUpdate = null;
+
 /**
- * Procura versão nova nos Releases do GitHub e oferece o download. Não baixa nem instala sozinho:
- * os instaladores ainda não são assinados, e no macOS atualização automática exige assinatura.
+ * Onde o app consegue se atualizar sozinho: o instalador do Windows e o AppImage do Linux. No macOS isso
+ * exige app assinado pela Apple, e .deb/.rpm/.tar.gz são atualizados pelo sistema ou à mão: lá fica o aviso.
+ */
+function autoUpdateAsset(version) {
+  if (!app.isPackaged || process.arch !== "x64") return null;
+  if (WIN) return { kind: "nsis", name: `Viral3D-${version}-win-x64.exe` };
+  if (process.platform === "linux" && process.env.APPIMAGE) return { kind: "appimage", name: `Viral3D-${version}-linux-x86_64.AppImage` };
+  return null;
+}
+
+/** Baixa para `file` calculando o SHA-256 no caminho. */
+async function downloadFile(url, file, onProgress) {
+  const res = await enet.fetch(url, { headers: { "user-agent": "Viral3D-desktop" }, signal: AbortSignal.timeout(60 * 60_000) });
+  if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+  const total = Number(res.headers.get("content-length")) || 0;
+  const hash = crypto.createHash("sha256");
+  const out = fs.createWriteStream(file, { mode: 0o755 });
+  let failed = null;
+  out.on("error", (e) => { failed = e; });
+  let got = 0;
+  const reader = res.body.getReader();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (failed) throw failed;
+      hash.update(value);
+      got += value.length;
+      if (!out.write(value)) await new Promise((r) => out.once("drain", r));
+      if (total) onProgress(got / total);
+    }
+  } finally {
+    await new Promise((resolve) => out.end(resolve));
+  }
+  if (failed) throw failed;
+  return { sha256: hash.digest("hex"), size: got };
+}
+
+/** Baixa a versão nova, confere tamanho e SHA-256 (arquivo SHA256SUMS da Release) e deixa pronta. */
+async function downloadUpdate(latest, target, version) {
+  const asset = (latest.assets ?? []).find((a) => a.name === target.name);
+  const sums = (latest.assets ?? []).find((a) => a.name === "SHA256SUMS");
+  if (!asset || !sums) throw new Error("a Release não tem o arquivo deste sistema ou o SHA256SUMS");
+  const sumsRes = await enet.fetch(sums.browser_download_url, { headers: { "user-agent": "Viral3D-desktop" }, signal: AbortSignal.timeout(30_000) });
+  if (!sumsRes.ok) throw new Error(`SHA256SUMS: HTTP ${sumsRes.status}`);
+  const expected = (await sumsRes.text()).split(/\r?\n/).map((l) => l.trim().split(/\s+\*?/)).find(([, name]) => name === target.name)?.[0]?.toLowerCase();
+  if (!expected || !/^[0-9a-f]{64}$/.test(expected)) throw new Error(`o SHA256SUMS não lista ${target.name}`);
+
+  // AppImage: baixa ao lado do arquivo atual, para trocar com um rename (mesma pasta, troca atômica)
+  const file = target.kind === "appimage" ? `${process.env.APPIMAGE}.atualizando` : path.join(UPDATES, target.name);
+  if (target.kind === "nsis") {
+    fs.rmSync(UPDATES, { recursive: true, force: true });
+    fs.mkdirSync(UPDATES, { recursive: true });
+  }
+  const bar = (p) => { if (win && !win.isDestroyed()) win.setProgressBar(p); };
+  try {
+    const got = await downloadFile(asset.browser_download_url, file, bar);
+    if (got.size !== asset.size) throw new Error(`tamanho errado (${got.size} de ${asset.size} bytes)`);
+    if (got.sha256 !== expected) throw new Error("o SHA-256 não confere");
+  } catch (e) {
+    fs.rmSync(file, { force: true });
+    throw e;
+  } finally {
+    bar(-1);
+  }
+  pendingUpdate = { kind: target.kind, file, version };
+  log(`atualização ${version} baixada e conferida: ${file}`);
+}
+
+/** Troca o programa pela versão baixada. Roda no fim de requestQuit, com o servidor já parado. */
+function applyUpdate(restart) {
+  const u = pendingUpdate;
+  if (!u) return;
+  pendingUpdate = null;
+  try {
+    if (u.kind === "appimage") {
+      // o AppImage aberto continua montado; o arquivo novo assume o mesmo nome
+      fs.renameSync(u.file, process.env.APPIMAGE);
+      if (restart) app.relaunch({ execPath: process.env.APPIMAGE });
+    } else {
+      // instalador NSIS em modo silencioso; --force-run abre o app no fim
+      spawn(u.file, ["/S", ...(restart ? ["--force-run"] : [])], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+    }
+    log(`atualização ${u.version} aplicada${restart ? ", reiniciando" : ""}`);
+  } catch (e) {
+    log("não apliquei a atualização:", e);
+  }
+}
+
+/**
+ * Procura versão nova nos Releases do GitHub. No Windows e no AppImage, baixa, confere o SHA-256 e reinicia
+ * na versão nova (seus vídeos e configurações ficam na pasta de dados, fora do programa). Nos outros
+ * formatos, oferece a página de download.
  */
 async function checkForUpdate(manual = false) {
   const say = (message, detail) => manual && dialog.showMessageBox({ type: "info", message, detail, buttons: ["OK"] });
   if (!REPO || process.env.VIRAL3D_NO_UPDATE) return say("Verificação de atualização desligada.");
+  if (updating) return say("A atualização já está sendo baixada.");
+  if (pendingUpdate) return askRestart(pendingUpdate.version);
   try {
     const res = await enet.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
       headers: { accept: "application/vnd.github+json", "user-agent": "Viral3D-desktop" },
@@ -759,27 +858,57 @@ async function checkForUpdate(manual = false) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const latest = await res.json();
     const tag = String(latest.tag_name ?? "");
+    const version = tag.replace(/^v/i, "");
     if (!isNewer(tag, app.getVersion())) return say("Você já está na versão mais recente.", `Viral3D ${app.getVersion()}`);
     if (!manual && readState().skippedVersion === tag) return;
+    const page = String(latest.html_url ?? "");
+    const openPage = () => openExternal(page.startsWith(`https://github.com/${REPO}/releases/`) ? page : `https://github.com/${REPO}/releases/latest`);
+    const target = autoUpdateAsset(version);
+    const auto = target && (latest.assets ?? []).some((a) => a.name === target.name);
     const { response } = await dialog.showMessageBox({
       type: "info",
-      message: `Saiu o Viral3D ${tag.replace(/^v/i, "")}`,
-      detail: `Você está na versão ${app.getVersion()}. Baixe o instalador novo e instale por cima: seus vídeos e configurações continuam.`,
-      buttons: ["Baixar", "Agora não", "Pular esta versão"],
+      message: `Saiu o Viral3D ${version}`,
+      detail: auto
+        ? `Você está na versão ${app.getVersion()}. O app baixa a versão nova, confere e reinicia. Seus vídeos e configurações continuam.`
+        : `Você está na versão ${app.getVersion()}. Baixe o instalador novo e instale por cima: seus vídeos e configurações continuam.`,
+      buttons: [auto ? "Atualizar" : "Baixar", "Agora não", "Pular esta versão"],
       defaultId: 0,
       cancelId: 1,
       noLink: true,
     });
-    const page = String(latest.html_url ?? "");
-    if (response === 0) openExternal(page.startsWith(`https://github.com/${REPO}/releases/`) ? page : `https://github.com/${REPO}/releases/latest`);
     if (response === 2) writeState({ skippedVersion: tag });
+    if (response !== 0) return;
+    if (!auto) return openPage();
+    updating = true;
+    try {
+      await downloadUpdate(latest, target, version);
+    } catch (e) {
+      log("não baixei a atualização:", e);
+      const { response: r } = await dialog.showMessageBox({ type: "warning", message: "Não consegui atualizar.", detail: `${e.message || e}. Você pode baixar o instalador pela página da versão.`, buttons: ["Abrir a página", "Fechar"], defaultId: 0, cancelId: 1, noLink: true });
+      if (r === 0) openPage();
+      return;
+    } finally {
+      updating = false;
+    }
+    await askRestart(version);
   } catch (e) {
     log("não verifiquei atualização:", e);
     say("Não consegui verificar agora.", "Confira sua conexão e tente de novo.");
   }
 }
 
-/* ------------------------------------------------------------------ menu */
+async function askRestart(version) {
+  const { response } = await dialog.showMessageBox({
+    type: "info",
+    message: `O Viral3D ${version} está pronto.`,
+    detail: "Reinicie para usar a versão nova. Se preferir depois, ela entra quando você fechar o app.",
+    buttons: ["Reiniciar agora", "Depois"],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  });
+  if (response === 0) requestQuit({ restart: true });
+}
 
 function about() {
   dialog.showMessageBox({
