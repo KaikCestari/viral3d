@@ -86,14 +86,16 @@ function ajuda() {
 }
 
 function slug(texto) {
-  return texto
+  const inteiro = texto
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40)
-    .replace(/-+$/, "");
+    .replace(/^-+|-+$/g, "");
+  if (inteiro.length <= 40) return inteiro;
+  // Corta no fim de uma palavra, não no meio.
+  const corte = inteiro.slice(0, 41);
+  return corte.slice(0, Math.max(corte.lastIndexOf("-"), 12));
 }
 
 function branchLivre(nome) {
