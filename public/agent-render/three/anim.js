@@ -3,6 +3,10 @@
 // Usado pela maquete (three/Objeto.jsx) e pelas etiquetas (overlay/), que precisam saber onde o objeto está.
 import { RAD, easeIn, easeOut, easeOutBack, prog, rnd, springAt } from "../lib/util.js";
 
+/** O que o boneco faz sozinho; nos outros objetos, o movimento parecido. */
+const PERSONAGEM_FAZ = new Set(["falar", "acenar", "apontar", "andar", "comemorar", "pensar", "dancar", "parado"]);
+const PARECIDO = { acenar: "balancar", apontar: "parado", andar: "balancar", comemorar: "quicar", pensar: "parado", dancar: "quicar" };
+
 const SUMIDO = { visivel: false, pos: [0, 0, 0], rot: [0, 0, 0], esc: [0.001, 0.001, 0.001], k: 0 };
 
 /**
@@ -73,7 +77,14 @@ export function animar(o, t, ctx = {}) {
 
   const ti = entrada === "nenhuma" ? t + 20 : Math.max(0, te);
   const fase = rnd(ctx.semente ?? o.id, 7) * Math.PI * 2;
-  switch (o.motion) {
+  // movimentos de personagem: o boneco (three/Boneco.jsx) mexe os membros; num objeto qualquer viram algo parecido
+  const mov = o.kind === "personagem" && PERSONAGEM_FAZ.has(o.motion) ? "personagem" : (PARECIDO[o.motion] ?? o.motion);
+  switch (mov) {
+    case "personagem":
+      break;
+    case "falar":
+      py += Math.sin(ti * 2.1 + fase) * 0.012;
+      break;
     case "flutuar":
       py += Math.sin(ti * 1.7 + fase) * 0.03 * (0.7 + o.size);
       rz += Math.sin(ti * 1.1 + fase) * 0.025;

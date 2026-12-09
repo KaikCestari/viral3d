@@ -123,6 +123,20 @@ const FORMAT_BRIEF: Record<string, { name: string; script: string; scenes: strin
     scenes: "",
     visual: "Maquetes 3D no estilo escolhido: cada cena é um pequeno diorama com um objeto principal.",
   },
+  falante: {
+    name: "Falante 3D (\"Eu sou o seu...\")",
+    script:
+      "O assunto fala em primeira pessoa com quem assiste, como nos vídeos \"Eu sou o seu fígado\": abre se apresentando com uma frase que prende (\"Eu sou o seu celular e você me trata muito mal.\"), conta o que faz, o que ninguém sabe sobre ele e o que acontece quando é maltratado, e fecha com um pedido ou uma revelação. Tom de personagem: tem opinião, humor e um pouco de drama, mas todo fato é verdadeiro.",
+    scenes: "Cada cena é um assunto que ele conta; o falante aparece em todas.",
+    visual: "O próprio assunto em 3D, grande no centro, com olhos e uma boca que mexe com a narração; objetos menores ilustram o que ele conta.",
+  },
+  vlog: {
+    name: "Vlog 3D (um dia na vida)",
+    script:
+      "Vlog de \"um dia na vida\" em primeira pessoa: um personagem (quem vive o tema: um astronauta, um chef, uma criança no Japão) mostra a rotina e os lugares por onde passa, comentando o que é curioso. Abra com um cumprimento de vlogueiro que já entrega o gancho (\"Bom dia! Hoje eu vou te mostrar como é dormir no espaço.\"), siga a ordem do dia e feche com uma despedida de vlogueiro que liga de volta ao gancho (é a única despedida permitida).",
+    scenes: "Cada cena é um momento ou um lugar do dia; o protagonista aparece em todas.",
+    visual: "Um bonequinho 3D no estilo escolhido, falando com a câmera em cada lugar, com os objetos do lugar em volta.",
+  },
   edit: {
     name: "Edit / motion (tipografia cinética)",
     script:
@@ -161,7 +175,7 @@ function scriptSize(ctx: VideoContext) {
   return { min, max, rate, scenes, words: [five(min * rate), five(max * rate)] as const };
 }
 
-const SYSTEM = `Você faz parte da equipe de criação do Viral3D, um estúdio que transforma um tema em um vídeo vertical curto (Reels, TikTok, Shorts), narrado e todo animado. Não há apresentador nem filmagem: o que aparece é animação, com a narração e a legenda da fala por cima.
+const SYSTEM = `Você faz parte da equipe de criação do Viral3D, um estúdio que transforma um tema em um vídeo vertical curto (Reels, TikTok, Shorts), narrado e todo animado. Não há filmagem: o que aparece é animação (às vezes com um bonequinho 3D ou o próprio assunto falando), com a narração e a legenda da fala por cima.
 
 Quem assiste está rolando o feed com o polegar. Decide em um ou dois segundos se fica e vai embora na primeira frase morna. Cada etapa do trabalho existe para segurar essa pessoa até o fim com informação verdadeira, contada de um jeito que dê vontade de mostrar para alguém.
 
@@ -288,7 +302,7 @@ Sua etapa: roteiro. Escreva a narração completa do vídeo, cena por cena. O qu
 
 Tamanho: de ${size.min} a ${size.max} segundos, em ${size.scenes} cenas. A voz fala cerca de ${String(size.rate).replace(".", ",")} palavras por segundo já contando as pausas, então o roteiro inteiro tem de ${size.words[0]} a ${size.words[1]} palavras. Conte as palavras antes de entregar: roteiro comprido é o erro mais comum, e o vídeo que passa do tempo perde gente no fim.${fmt.scenes ? ` ${fmt.scenes}` : ""}${ctx.format === "edit" ? "" : " Cada cena tem de 3 a 7 segundos de fala (umas 8 a 18 palavras): mais longa que isso, a imagem fica parada tempo demais e a atenção cai; mais curta, não dá tempo de ler a tela. A exceção é a cena do gancho, que dura só o que o gancho dura."}
 
-Estrutura, pensada para a pessoa ficar até o fim${ctx.format === "lista" || ctx.format === "historinha" ? " (adapte ao formato descrito acima, que manda na ordem das cenas)" : ""}:
+Estrutura, pensada para a pessoa ficar até o fim${["lista", "historinha", "falante", "vlog"].includes(ctx.format ?? "") ? " (adapte ao formato descrito acima, que manda na ordem das cenas)" : ""}:
 1. Gancho (cena 1): o gancho escolhido, palavra por palavra, e só ele.
 2. Promessa (cena 2): uma frase que diz o que a pessoa ganha se ficar, sem entregar a resposta. É ela que transforma curiosidade em compromisso ("E o motivo está dentro do seu olho.").
 3. Desenvolvimento: uma ideia por cena, cada cena puxando a seguinte. Comece pelo que a pessoa já conhece e leve até o que ela não sabe.
@@ -488,7 +502,7 @@ const jsonOnly = (schema: object) =>
 export type RenderSpec = {
   /** um dos 16 estilos de vocab.js (STYLE_NOTES) */
   style: string;
-  /** "explicativo" (3D) | "edit" | "historinha" | "lista" (2D) */
+  /** "explicativo" | "falante" | "vlog" (3D) | "edit" | "historinha" | "lista" (2D) */
   format: string;
   topic: string;
   /** direção de cena v2 já normalizada (null só se a etapa não existir, o que o painel não deixa acontecer) */
@@ -499,6 +513,8 @@ export type RenderSpec = {
   words: TimedWord[];
   /** duração da narração em segundos */
   duration: number;
+  /** clima da trilha escrito no texto do post: o renderizador escolhe a trilha por ele ("" = a do formato) */
+  music_mood: string;
 };
 
 /**
@@ -531,6 +547,7 @@ export function buildJob(skill: AiSkill, ctx: VideoContext): { kind: "llm" | "tt
       audio_path: voice?.audio_path ?? "",
       words: sync?.words ?? [],
       duration: narrationSeconds(ctx),
+      music_mood: (ctx.steps.legenda as SkillOutput<"legenda"> | undefined)?.music_mood ?? "",
     };
     return { kind: "render", web: false, prompt: "", schema };
   }

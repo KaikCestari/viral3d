@@ -7,7 +7,8 @@
 import * as THREE from "three";
 import { findProp } from "../props/index.js";
 import { fit } from "../props/pecas.js";
-import { FLOATING_STAGES, INDOOR_STAGES, TRANSITION_MAX_SHARE, TRANSITION_WINDOW } from "../vocab.js";
+import { FLOATING_STAGES, INDOOR_STAGES, TRANSITION_MAX_SHARE, TRANSITION_WINDOW, castDe } from "../vocab.js";
+import { DIMS_PERSONAGEM } from "./boneco-pecas.js";
 import { RAD, add3, clamp, cleanHex, easeIn, easeInOut, easeOut, easeOutBack, lerp, lerp3, lerpAng, luma, prog, smooth } from "../lib/util.js";
 
 export const TELA = { w: 1080, h: 1920 };
@@ -55,6 +56,10 @@ export function infoDoObjeto(o, tema) {
   if (o.kind === "figura") return { tipo: "figura", emoji: o.name, pecas: null, dims: [0.9, 1, 0.08], main: cor, explicit: !!cor, custom: false, frente: true };
   // marcador invisível: só um brilho enquanto uma etiqueta ou um efeito o usa (three/Objeto.jsx)
   if (o.kind === "ponto") return { tipo: "ponto", pecas: null, dims: [1, 1, 1], main: cor || tema.destaque, explicit: !!cor, custom: false, frente: true };
+  if (o.kind === "personagem") {
+    const c = castDe(o.name);
+    return { tipo: "personagem", cast: c, pecas: null, dims: DIMS_PERSONAGEM, main: cor || c.roupa, explicit: !!cor, custom: false, frente: true };
+  }
   if (o.kind === "modelo" && Array.isArray(o.parts) && o.parts.length) {
     return { tipo: "modelo", pecas: o.parts, dims: fit(o.parts).dims, main: cor || tema.neutro, explicit: !!cor, custom: true, frente: false };
   }

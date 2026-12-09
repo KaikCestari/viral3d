@@ -2,8 +2,9 @@
 //
 // Uso (o agente chama assim, com a pasta do runtime como diretório atual):
 //   node renderer/run.mjs <props.json> <saida.mp4> [--poster <capa.jpg>]
-// props.json: { style, format, topic, graph, words: [{ start, end, text }], audio: "narracao.mp3" | null, durationInFrames, fps: 30 }
-// A narração fica em renderer/public/<audio>.
+// props.json: { style, format, topic, graph, words: [{ start, end, text }], audio: "narracao.mp3" | null, durationInFrames, fps: 30,
+//               mood?: clima da trilha (texto livre), trilha?: id de TRILHAS (vocab.js) ou false para vídeo sem trilha }
+// A narração fica em renderer/public/<audio>. Trilhas e efeitos sonoros vêm em renderer/sons/ (do manifest).
 //
 // Opções:
 //   --poster <capa.jpg>  depois do vídeo, grava também a capa: um JPEG de um quadro da primeira cena, depois de
@@ -220,7 +221,7 @@ async function main() {
   etapa("Preparando o renderizador");
   progresso(0);
   const semPacotes = (e) => { throw new Falha(`Os pacotes do renderizador não estão instalados nesta pasta (${String(e?.message ?? e).split("\n")[0].slice(0, 120)}).`); };
-  const [renderer, { normalizar }, { emojisDoGrafo, codigoDoEmoji }, { FLAT_FORMATS }] = await Promise.all([
+  const [renderer, { normalizar }, { emojisDoGrafo, codigoDoEmoji }, { FLAT_FORMATS, SFX, TRILHAS, escolherTrilha }] = await Promise.all([
     import("@remotion/renderer"), import("./lib/normalizar.js"), import("./lib/emoji.js"), import("./vocab.js"),
   ]).catch(semPacotes);
   // o empacotador (webpack) é pesado de carregar: só quando o pacote guardado não serve
@@ -262,7 +263,19 @@ async function main() {
     fs.copyFileSync(path.join(AQUI, "public", narracao), destino);
     aoSair.push(async () => fs.rmSync(destino, { force: true }));
   }
-  const inputProps = { style: String(props.style ?? ""), format, topic: String(props.topic ?? ""), graph, words: Array.isArray(props.words) ? props.words : [], audio, emojis, durationInFrames, fps };
+  // trilha e efeitos sonoros: os mesmos arquivos em todo vídeo, copiados uma vez para o public do pacote (e lá ficam)
+  const sons = { trilha: null, sfx: {} };
+  const levar = (nome) => {
+    const origem = path.join(AQUI, "sons", nome);
+    if (!fs.existsSync(origem)) return null;
+    const destino = path.join(serveUrl, "public", nome);
+    if (!fs.existsSync(destino)) { fs.mkdirSync(path.dirname(destino), { recursive: true }); fs.copyFileSync(origem, destino); }
+    return nome;
+  };
+  const pedida = typeof props.trilha === "string" && TRILHAS.some((t) => t.id === props.trilha) ? props.trilha : props.trilha === false ? null : escolherTrilha(props.mood, format);
+  if (pedida) sons.trilha = levar(`trilha-${pedida}.mp3`);
+  for (const id of SFX) { const f = levar(`sfx-${id}.mp3`); if (f) sons.sfx[id] = f; }
+  const inputProps = { style: String(props.style ?? ""), format, topic: String(props.topic ?? ""), graph, words: Array.isArray(props.words) ? props.words : [], audio, sons, emojis, durationInFrames, fps };
   progresso(6);
 
   const concurrency = Math.max(1, Math.min(8, Math.round(Number(process.env.RENDER_CONCURRENCY) || 2)));

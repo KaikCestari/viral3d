@@ -1,7 +1,8 @@
 // Renderizador v2 do Viral3D: ponto de entrada (composição "Viral3D", 1080x1920, 30 fps).
 //
 // Recebe SÓ DADOS (nada do que a IA gera roda como programa):
-//   { style, format, topic, graph, words: [{ start, end, text }], audio, durationInFrames, fps, emojis, capa }
+//   { style, format, topic, graph, words: [{ start, end, text }], audio, sons, durationInFrames, fps, emojis, capa }
+// `sons` = { trilha: arquivo | null, sfx: { id: arquivo } }, montado pelo run.mjs (overlay/Som.jsx decide onde tocam).
 // `capa: true` desenha a capa (o run.mjs grava um quadro com ela): sem legenda, etiquetas e barra de progresso,
 // que numa imagem parada viram meia frase (às vezes dizendo o contrário) e caixas apagadas.
 // `graph` é o SceneGraph v2 (src/lib/scene-v2.ts). `emojis` é montado pelo run.mjs (imagens prontas).
@@ -24,6 +25,7 @@ import { clamp, prog } from "./lib/util.js";
 import { Cortina, Fundo } from "./overlay/Fundo.jsx";
 import { Legendas } from "./overlay/Legendas.jsx";
 import { Rotulos } from "./overlay/Rotulos.jsx";
+import { Som } from "./overlay/Som.jsx";
 import { Progresso, Stat, Titulo } from "./overlay/Titulo.jsx";
 import { temaDe } from "./styles/temas.js";
 import { Maquete } from "./three/Maquete.jsx";
@@ -63,7 +65,7 @@ function Video3D({ graph, tema, words, tempo, duracao, capa }) {
   return (
     <>
       <Fundo tema={tema} fundo={fundoEm(mundo, tempo)} topo={cena.zona.topo} />
-      <Maquete mundo={mundo} tempo={tempo} />
+      <Maquete mundo={mundo} tempo={tempo} words={words} />
       {capa ? null : <Rotulos mundo={mundo} indice={i} tempo={tempo} escuro={escuro} some={some} />}
       {/* a primeira cena já abre com o título assentado: o quadro 0 é a capa do vídeo no feed */}
       <Titulo cena={cena} t={i === 0 ? t + 0.8 : t} resta={resta} tema={tema} escuro={escuro} continua={!!anterior && anterior.title === cena.title} some={!!proxima && proxima.title !== cena.title} />
@@ -75,7 +77,7 @@ function Video3D({ graph, tema, words, tempo, duracao, capa }) {
   );
 }
 
-function Video({ style, format = "explicativo", graph, words, audio, emojis, capa = false }) {
+function Video({ style, format = "explicativo", graph, words, audio, sons, emojis, capa = false }) {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const tempo = frame / fps, duracao = durationInFrames / fps;
@@ -91,6 +93,7 @@ function Video({ style, format = "explicativo", graph, words, audio, emojis, cap
         ? <Plano format={format} graph={cenas} words={falas} tempo={tempo} duracao={duracao} tema={tema} emojis={emojis} capa={!!capa} />
         : <Video3D graph={cenas} tema={tema} words={falas} tempo={tempo} duracao={duracao} capa={!!capa} />}
       {audio && !capa ? <Html5Audio src={staticFile(audio)} /> : null}
+      {pronto && !capa ? <Som sons={sons} graph={cenas} words={falas} duracao={duracao} /> : null}
     </AbsoluteFill>
   );
 }
@@ -99,7 +102,7 @@ function Root() {
   return (
     <Composition
       id="Viral3D" component={Video} fps={FPS} width={1080} height={1920} durationInFrames={300}
-      defaultProps={{ style: "Isométrico", format: "explicativo", topic: "", graph: { scenes: [] }, words: [], audio: null, emojis: {}, durationInFrames: 300, fps: FPS, capa: false }}
+      defaultProps={{ style: "Isométrico", format: "explicativo", topic: "", graph: { scenes: [] }, words: [], audio: null, sons: null, emojis: {}, durationInFrames: 300, fps: FPS, capa: false }}
       calculateMetadata={({ props }) => ({ durationInFrames: Math.max(30, Math.round(Number(props.durationInFrames) || 300)) })}
     />
   );
