@@ -1,0 +1,436 @@
+{
+ "topic": "Um dia na vida de um astronauta",
+ "style": "Massinha",
+ "format": "vlog",
+ "duration": 20.36,
+ "words": [
+  {
+   "start": 0.3,
+   "end": 0.58,
+   "text": "Bom"
+  },
+  {
+   "start": 0.65,
+   "end": 0.98,
+   "text": "dia!"
+  },
+  {
+   "start": 1.28,
+   "end": 1.63,
+   "text": "Hoje"
+  },
+  {
+   "start": 1.68,
+   "end": 1.91,
+   "text": "eu"
+  },
+  {
+   "start": 1.97,
+   "end": 2.26,
+   "text": "vou"
+  },
+  {
+   "start": 2.32,
+   "end": 2.55,
+   "text": "te"
+  },
+  {
+   "start": 2.61,
+   "end": 3.11,
+   "text": "mostrar"
+  },
+  {
+   "start": 3.17,
+   "end": 3.51,
+   "text": "como"
+  },
+  {
+   "start": 3.57,
+   "end": 3.75,
+   "text": "é"
+  },
+  {
+   "start": 3.81,
+   "end": 3.98,
+   "text": "o"
+  },
+  {
+   "start": 4.04,
+   "end": 4.33,
+   "text": "dia"
+  },
+  {
+   "start": 4.39,
+   "end": 4.62,
+   "text": "de"
+  },
+  {
+   "start": 4.68,
+   "end": 4.91,
+   "text": "um"
+  },
+  {
+   "start": 4.97,
+   "end": 5.69,
+   "text": "astronauta."
+  },
+  {
+   "start": 5.99,
+   "end": 6.61,
+   "text": "Primeiro,"
+  },
+  {
+   "start": 6.91,
+   "end": 7.08,
+   "text": "o"
+  },
+  {
+   "start": 7.14,
+   "end": 7.48,
+   "text": "café"
+  },
+  {
+   "start": 7.54,
+   "end": 7.78,
+   "text": "da"
+  },
+  {
+   "start": 7.83,
+   "end": 8.23,
+   "text": "manhã"
+  },
+  {
+   "start": 8.29,
+   "end": 8.74,
+   "text": "flutua"
+  },
+  {
+   "start": 8.8,
+   "end": 9.03,
+   "text": "na"
+  },
+  {
+   "start": 9.09,
+   "end": 9.65,
+   "text": "cozinha."
+  },
+  {
+   "start": 9.95,
+   "end": 10.4,
+   "text": "Depois"
+  },
+  {
+   "start": 10.46,
+   "end": 10.69,
+   "text": "eu"
+  },
+  {
+   "start": 10.75,
+   "end": 11.03,
+   "text": "vou"
+  },
+  {
+   "start": 11.09,
+   "end": 11.71,
+   "text": "trabalhar"
+  },
+  {
+   "start": 11.77,
+   "end": 11.94,
+   "text": "e"
+  },
+  {
+   "start": 12,
+   "end": 12.34,
+   "text": "olha"
+  },
+  {
+   "start": 12.4,
+   "end": 12.63,
+   "text": "só"
+  },
+  {
+   "start": 12.69,
+   "end": 13.03,
+   "text": "esse"
+  },
+  {
+   "start": 13.09,
+   "end": 13.65,
+   "text": "foguete."
+  },
+  {
+   "start": 13.95,
+   "end": 14.18,
+   "text": "No"
+  },
+  {
+   "start": 14.24,
+   "end": 14.53,
+   "text": "fim"
+  },
+  {
+   "start": 14.59,
+   "end": 14.82,
+   "text": "do"
+  },
+  {
+   "start": 14.88,
+   "end": 15.22,
+   "text": "dia,"
+  },
+  {
+   "start": 15.52,
+   "end": 15.69,
+   "text": "a"
+  },
+  {
+   "start": 15.75,
+   "end": 16.15,
+   "text": "gente"
+  },
+  {
+   "start": 16.21,
+   "end": 16.77,
+   "text": "comemora"
+  },
+  {
+   "start": 16.83,
+   "end": 17.11,
+   "text": "com"
+  },
+  {
+   "start": 17.17,
+   "end": 17.35,
+   "text": "a"
+  },
+  {
+   "start": 17.41,
+   "end": 17.8,
+   "text": "Terra"
+  },
+  {
+   "start": 17.86,
+   "end": 18.09,
+   "text": "lá"
+  },
+  {
+   "start": 18.15,
+   "end": 18.71,
+   "text": "embaixo."
+  },
+  {
+   "start": 19.01,
+   "end": 19.46,
+   "text": "Tchau!"
+  }
+ ],
+ "graph": {
+  "scenes": [
+   {
+    "start": 0,
+    "end": 4.2,
+    "title": "Bom dia, espaço",
+    "stage": "sala",
+    "ground": "",
+    "sky": "",
+    "camera": "frente",
+    "focus": "eu",
+    "objects": [
+     {
+      "id": "eu",
+      "kind": "personagem",
+      "name": "astronauta",
+      "parts": [],
+      "x": 0,
+      "y": 0,
+      "z": 0.3,
+      "size": 1.1,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.3,
+      "motion": "acenar"
+     },
+     {
+      "id": "cama",
+      "kind": "prop",
+      "name": "cama",
+      "parts": [],
+      "x": -0.7,
+      "y": 0,
+      "z": -0.5,
+      "size": 0.7,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.3,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "deslizar"
+   },
+   {
+    "start": 4.2,
+    "end": 7.6,
+    "title": "Café flutuante",
+    "stage": "cozinha",
+    "ground": "",
+    "sky": "",
+    "camera": "frente",
+    "focus": "eu",
+    "objects": [
+     {
+      "id": "xicara",
+      "kind": "prop",
+      "name": "xicara",
+      "parts": [],
+      "x": 0.6,
+      "y": 0.9,
+      "z": 0,
+      "size": 0.35,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.3,
+      "motion": "flutuar"
+     },
+     {
+      "id": "geladeira",
+      "kind": "prop",
+      "name": "geladeira",
+      "parts": [],
+      "x": -0.8,
+      "y": 0,
+      "z": -0.4,
+      "size": 0.8,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.3,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "deslizar"
+   },
+   {
+    "start": 7.6,
+    "end": 11,
+    "title": "Hora do trabalho",
+    "stage": "terra",
+    "ground": "",
+    "sky": "",
+    "camera": "orbita",
+    "focus": "eu",
+    "objects": [
+     {
+      "id": "eu",
+      "kind": "personagem",
+      "name": "astronauta",
+      "parts": [],
+      "x": -0.3,
+      "y": 0,
+      "z": 0.3,
+      "size": 1,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.3,
+      "motion": "apontar"
+     },
+     {
+      "id": "foguete",
+      "kind": "prop",
+      "name": "foguete",
+      "parts": [],
+      "x": 0.7,
+      "y": 0,
+      "z": -0.2,
+      "size": 1,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.3,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "deslizar"
+   },
+   {
+    "start": 11,
+    "end": 20.36,
+    "title": "Tchau, Terra",
+    "stage": "espaco",
+    "ground": "",
+    "sky": "",
+    "camera": "frente",
+    "focus": "eu",
+    "objects": [
+     {
+      "id": "eu",
+      "kind": "personagem",
+      "name": "astronauta",
+      "parts": [],
+      "x": 0,
+      "y": 0.3,
+      "z": 0.3,
+      "size": 1,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.3,
+      "motion": "comemorar"
+     },
+     {
+      "id": "terra",
+      "kind": "prop",
+      "name": "terra",
+      "parts": [],
+      "x": 0.7,
+      "y": 0.6,
+      "z": -0.5,
+      "size": 0.6,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.3,
+      "motion": "girar"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "deslizar"
+   }
+  ]
+ }
+}

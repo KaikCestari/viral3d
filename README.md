@@ -221,11 +221,23 @@ no estúdio; a troca vale para as etapas que ainda não começaram.
 | Formato | Como fica | Render |
 |---|---|---|
 | Explicativo 3D | Maquetes 3D no estilo escolhido, cena a cena | 3D (mais lento) |
+| Falante 3D | O próprio assunto ganha olhos e boca e fala com você ("Eu sou o seu fígado...") | 3D |
+| Vlog 3D | Um bonequinho 3D vive o tema num "um dia na vida", falando com a câmera | 3D |
 | Edit / motion | Tipografia cinética no ritmo da fala, cortes de cor | 2D (rápido) |
 | Historinha | O tema vira história com personagem, em páginas de livro | 2D |
 | Top lista | Contagem de 5 itens, um número gigante por cena | 2D |
 
 O formato muda o roteiro, o storyboard e as cenas que a IA descreve; os formatos 2D não precisam de WebGL.
+
+Nos formatos 3D a IA também pode usar **personagens** (`kind: "personagem"`): bonequinhos montados com as
+peças do estilo (menino, menina, adulto, vovó, cientista, chef, astronauta, robô, dino) que acenam, apontam,
+andam, comemoram, pensam, dançam e falam. A boca abre e fecha com os tempos de cada palavra da narração
+(`three/fala.js`), sem análise de áudio. Qualquer prop ou modelo com `motion: "falar"` ganha olhos e boca.
+
+**Som:** todo vídeo sai com trilha e efeitos sonoros gerados por síntese (`scripts/gerar-sons.mjs`, sem licença
+de terceiros). A trilha é escolhida pelo clima que a etapa do post sugere, abaixa sozinha sob a narração e os
+efeitos (whoosh, pop, ding...) caem nos cortes e nas entradas. Para trocar uma trilha, substitua o mp3 em
+`public/agent-render/sons/` e rode `node scripts/render-preview.mjs manifest`.
 
 ### Painel
 

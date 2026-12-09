@@ -85,7 +85,7 @@ const FEATURES = [
   { title: "Narração", text: "14 vozes neurais em português e 9 idiomas, ou as vozes da sua conta ElevenLabs." },
   { title: "Legenda sincronizada", text: "O Whisper marca cada palavra; a legenda segue a fala." },
   { title: "Animação 3D", text: "1080 × 1920, no tempo da narração, em mais de dez estilos." },
-  { title: "Quatro formatos", text: "Explicativo 3D, edit com tipografia, historinha e top lista." },
+  { title: "Seis formatos", text: "Explicativo 3D, falante, vlog com bonequinho 3D, edit, historinha e top lista." },
   { title: "Escolha a IA", text: "Claude Code ou Codex, com o modelo que quiser por vídeo." },
   { title: "Posta e agenda", text: "Instagram, TikTok, YouTube e Facebook, com legenda e hashtags." },
 ];

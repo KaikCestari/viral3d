@@ -8,6 +8,7 @@ import { RAD, clamp, easeInOut, mix } from "../lib/util.js";
 import { cilindro } from "../props/pecas.js";
 import { telaDaFigura } from "../lib/emoji.js";
 import { animar } from "./anim.js";
+import { Boneco, Rosto } from "./Boneco.jsx";
 import { montarModelo } from "./geometria.js";
 
 /** Segmentos de linha grossa. `progresso` < 1 mostra só o começo: o traço "se desenha". */
@@ -67,7 +68,7 @@ function BaseDaFigura({ tema, mats, cor }) {
   );
 }
 
-export function Objeto({ o, t, tema, mats, camYaw }) {
+export function Objeto({ o, t, tema, mats, camYaw, fala = 0 }) {
   const info = o.info;
   const st = estadoDoObjeto(o, t, tema, camYaw);
   const modelo = useMemo(
@@ -77,7 +78,10 @@ export function Objeto({ o, t, tema, mats, camYaw }) {
   const noChao = info.tipo === "figura" && o.y < 0.05;
   if (!st.visivel) return null;
   if (info.tipo === "ponto") return <Brilho o={o} t={t} tema={tema} mats={mats} pos={st.pos} />;
-  const esc = [o.size * st.esc[0], o.size * st.esc[1], o.size * st.esc[2]];
+  const falando = o.motion === "falar" && info.tipo !== "personagem";
+  // quem fala estica um pouco a cada sílaba, como boneco de desenho animado
+  const voz = falando ? fala : 0;
+  const esc = [o.size * st.esc[0] * (1 - 0.035 * voz), o.size * st.esc[1] * (1 + 0.085 * voz), o.size * st.esc[2] * (1 - 0.035 * voz)];
   const ct = tema.contorno;
   const sombraFalsa = tema.sombraFalsa > 0 && o.y < 0.02;
 
@@ -90,6 +94,14 @@ export function Objeto({ o, t, tema, mats, camYaw }) {
         {noChao && <BaseDaFigura tema={tema} mats={mats} cor={corBase} />}
         <mesh geometry={PLANO} material={tx.mat} customDepthMaterial={tx.fundo} position={[0, noChao ? 0.58 : 0.55, 0]} scale={1.25} castShadow />
         {sombraFalsa && <mesh geometry={DISCO} material={mats.chapado("#000000", tema.sombraFalsa * 0.6)} position={[0, 0.006, 0]} scale={[0.8, 1, 0.3]} />}
+      </group>
+    );
+  }
+  if (info.tipo === "personagem") {
+    return (
+      <group position={st.pos} rotation={st.rot} scale={esc}>
+        <Boneco o={o} t={t} tema={tema} mats={mats} fala={fala} />
+        {sombraFalsa && <mesh geometry={DISCO} material={mats.chapado("#000000", tema.sombraFalsa)} position={[0, 0.004, 0]} scale={[0.42, 1, 0.3]} />}
       </group>
     );
   }
@@ -106,8 +118,15 @@ export function Objeto({ o, t, tema, mats, camYaw }) {
         <Tracos pontos={modelo.vincos} material={mats.linha(modelo.linha, ct.vincos, ct.tracejado ? { dashed: true, dashSize: ct.tracejado[0], gapSize: ct.tracejado[1] } : {})} progresso={sempre ? 1 : desenho} tracejado={!!ct.tracejado} />
       )}
       {sombraFalsa && <mesh geometry={DISCO} material={mats.chapado("#000000", tema.sombraFalsa)} position={[0, 0.004, 0]} scale={[info.dims[0] * 1.1, 1, info.dims[2] * 1.1]} />}
+      {falando && <RostoNoObjeto dims={info.dims} t={t} fala={fala} semente={o.id} mats={mats} />}
     </group>
   );
+}
+
+/** Olhos e boca na frente (+z) de um prop ou modelo que fala: "eu sou o seu fígado". */
+function RostoNoObjeto({ dims, t, fala, semente, mats }) {
+  const tam = Math.min(dims[0], dims[1]) * 0.3;
+  return <Rosto centro={[0, dims[1] * 0.56, dims[2] / 2 + tam * 0.1]} tam={tam} t={t} fala={fala} falando semente={semente} mats={mats} />;
 }
 
 /**

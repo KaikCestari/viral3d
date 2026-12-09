@@ -914,7 +914,7 @@ async function upload(storage, rel, file, type) {
 }
 
 /**
- * Renderiza o vídeo. O painel manda em job.schema: { style, format, topic, graph, audio_path, words, duration },
+ * Renderiza o vídeo. O painel manda em job.schema: { style, format, topic, graph, audio_path, words, duration, music_mood? },
  * com `graph` já normalizado no formato v2 (scenes[].title/objects/stage...). O renderizador roda num processo
  * próprio (node renderer/run.mjs, na pasta do runtime) e só lê esses dados: nada do grafo é executado.
  */
@@ -954,7 +954,7 @@ async function runRender(cfg, job, storage, cwd) {
   const fps = 30;
   fs.writeFileSync(props, JSON.stringify({
     style: spec.style, format: spec.format ?? "explicativo", topic: spec.topic ?? "", graph: spec.graph, words: Array.isArray(spec.words) ? spec.words : [],
-    audio, durationInFrames: Math.ceil((duration + 0.4) * fps), fps,
+    audio, durationInFrames: Math.ceil((duration + 0.4) * fps), fps, mood: typeof spec.music_mood === "string" ? spec.music_mood.slice(0, 300) : "",
   }));
   const env = { RENDER_CONCURRENCY: String(renderConcurrency()), VIRAL3D_LONG: "1" };
   const gl = forcedGl(cfg);

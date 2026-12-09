@@ -2,7 +2,7 @@ import { z } from "zod";
 import { normalizar } from "../../public/agent-render/lib/normalizar.js";
 import { CATEGORIAS } from "../../public/agent-render/props/index.js";
 import {
-  CALLOUT_READ, CAMERAS, EFFECTS, ENTRANCES, FLAT_FORMATS, KINDS, LIMITS, MOTIONS, SHAPES, STAGES, STYLE_NOTES, TRANSITIONS,
+  CALLOUT_READ, CAMERAS, CAST, EFFECTS, ENTRANCES, FLAT_FORMATS, KINDS, LIMITS, MOTIONS, SHAPES, STAGES, STYLE_NOTES, TRANSITIONS,
 } from "../../public/agent-render/vocab.js";
 
 /**
@@ -138,6 +138,29 @@ const EXEMPLO_TERMOMETRO =
 
 const EXEMPLO_CENA = `{"start":2.7,"end":7.78,"title":"Branca só parece","stage":"bancada","ground":"","sky":"","camera":"orbita","focus":"prisma","objects":[{"id":"sol","kind":"prop","name":"sol","parts":[],"x":-1,"y":0.95,"z":-0.2,"size":0.6,"yaw":0,"color":"","enter":"surgir","at":0.2,"motion":"pulsar"},{"id":"prisma","kind":"prop","name":"prisma","parts":[],"x":0,"y":0.28,"z":0,"size":0.6,"yaw":0,"color":"#7cc4ff","enter":"cair","at":0.1,"motion":"parado"},${EXEMPLO_LEQUE}],"callouts":[{"target":"sol","text":"Luz branca","at":1.2},{"target":"cores","text":"Todas as cores","at":3.45}],"stat":{"value":"","unit":"","label":"","at":0},"effects":[{"kind":"feixe","from":"sol","to":"prisma","color":"#ffffff","at":0.95,"force":0.6}],"transition":"subir"}`;
 
+/** Regras extras dos formatos 3D com personagem (o explicativo não tem). */
+const FORMATO_3D: Record<string, { nome: string; regras: string }> = {
+  falante: {
+    nome: "FALANTE 3D (\"EU SOU O SEU...\")",
+    regras: [
+      "FORMATO FALANTE",
+      "O próprio assunto fala com quem assiste, em primeira pessoa (\"Eu sou o seu fígado e...\"). Em TODA cena o objeto que fala é o protagonista: grande (size de 1 a 1.3), no centro (x 0, z 0), com `motion` \"falar\". Ele ganha olhos e uma boca que mexe com a narração, então tem de ser o assunto em si: um prop do catálogo, um `modelo` montado com a frente (+z) lisa onde cabe o rosto, ou um `personagem` quando quem fala é uma pessoa ou um bicho. Nunca use figura (emoji) para quem fala: emoji não ganha boca.",
+      "- O falante continua o MESMO em todas as cenas (mesmo `id`, `name`, `color` e posição, `enter` \"nenhuma\" a partir da segunda): o que muda à volta dele são os objetos que ilustram o que ele conta, menores e nas bordas, entrando quando a fala os cita.",
+      "- Câmera alternando `frente` e `aproximar` com `focus` no falante; palco simples (`nenhum`, `mesa` ou o lugar natural dele).",
+    ].join("\n"),
+  },
+  vlog: {
+    nome: "VLOG 3D (UM DIA NA VIDA)",
+    regras: [
+      "FORMATO VLOG",
+      "Um personagem vive o tema como num vlog de \"um dia na vida\": acorda, vai aos lugares, mostra as coisas, comenta. Escolha UM `personagem` protagonista (id \"eu\") e ponha ele em TODA cena, com o mesmo `name` e `color`, de 1 a 1.2 de tamanho, perto do centro e um pouco à frente (z 0.2 a 0.4).",
+      "- Cada cena é um LUGAR diferente da rotina (`sala`, `cozinha`, `cidade`, `terra`...), com 2 a 4 objetos do lugar atrás e ao lado dele.",
+      "- O `motion` do protagonista segue a fala: \"falar\" quando ele comenta (a maioria das cenas), \"acenar\" na abertura e no fim, \"apontar\" quando mostra algo (o objeto fica à direita dele), \"andar\" quando vai de um lugar a outro, \"comemorar\" no momento bom, \"pensar\" na dúvida.",
+      "- Câmera: `frente` ou `aproximar` com `focus` \"eu\" (como quem filma a si mesmo); de vez em quando `orbita` para mostrar o lugar. Transições `deslizar` entre lugares.",
+    ].join("\n"),
+  },
+};
+
 /** Manual de direção de arte para a IA: o que existe, como compor e por quê. Feito sob medida para o formato e o estilo. */
 export function sceneGuide(input: SceneGuideInput): string {
   if ((FLAT_FORMATS as string[]).includes(input.format)) return guia2d(input);
@@ -156,10 +179,12 @@ export function sceneGuide(input: SceneGuideInput): string {
     : `ESTILO DESTE VÍDEO: ${input.style}`;
 
   return [
-    "DIREÇÃO DE CENA · EXPLICATIVO 3D",
+    `DIREÇÃO DE CENA · ${FORMATO_3D[input.format]?.nome ?? "EXPLICATIVO 3D"}`,
     `Cada cena é uma maquete: um pequeno palco com poucos objetos em cima, filmado por uma câmera que se move. Você decide o palco, os objetos (onde ficam, de que tamanho, quando entram e como se mexem), as etiquetas, o número de destaque, os efeitos, a câmera e a transição. O renderizador cuida do resto sozinho: iluminação, sombras, materiais do estilo, tipografia, legenda da fala e enquadramento (a câmera sempre ajusta a distância para a maquete inteira caber entre o título e a legenda). Você nunca posiciona nada em pixels.`,
 
     estilo,
+
+    ...(FORMATO_3D[input.format] ? [FORMATO_3D[input.format].regras] : []),
 
     [
       "O ESPAÇO DA MAQUETE",
@@ -186,7 +211,7 @@ export function sceneGuide(input: SceneGuideInput): string {
 
     [
       "OBJETOS",
-      "Cada objeto tem um `id` curto e único na cena (minúsculas, sem espaço: \"sol\", \"casa-2\"); é por ele que etiquetas, efeitos e `focus` apontam para o objeto. Há quatro tipos (`kind`):",
+      "Cada objeto tem um `id` curto e único na cena (minúsculas, sem espaço: \"sol\", \"casa-2\"); é por ele que etiquetas, efeitos e `focus` apontam para o objeto. Há cinco tipos (`kind`):",
       lista(KINDS),
       "",
       "1) PROP: escreva em `name` um nome do catálogo, exatamente como está aqui. `parts` fica []. `color` troca a cor principal (\"\" = a cor natural do prop).",
@@ -205,6 +230,8 @@ export function sceneGuide(input: SceneGuideInput): string {
       "- Bicho: antes de tudo veja se há um prop dele no catálogo. Se for figura, use o emoji de CORPO INTEIRO (🐈 🐕 🐄 🐖 🐁 🐇 🐒), nunca o de rosto (🐱 🐶 🐮 🐷 🐭 🐰 😺): um rosto em pé no chão parece uma cabeça cortada.",
       "- O mesmo personagem usa sempre o mesmo emoji (ou o mesmo prop) no vídeo inteiro; filhote é o mesmo emoji, menor. Prefira objetos e símbolos a rostos amarelos, e a expressão combina com a cena.",
       "- Figura pequena some na tela: `size` de 0.45 para cima.",
+      "",
+      `5) PERSONAGEM: um bonequinho 3D animado, no estilo do vídeo, que olha para a câmera. \`name\` é um destes (exatamente assim), \`parts\` [], \`size\` de 0.7 a 1.1 (sozinho na cena, 1 a 1.2), \`color\` troca a cor da roupa (\"\" = a dele):\n${CAST.map((c) => `- ${c.id}: ${c.desc}`).join("\n")}\nO \`motion\` diz o que ele faz: \"falar\" (mexe a boca com a narração e gesticula: use em quem está falando), \"acenar\", \"apontar\" (aponta para o lado de x maior: ponha o que ele mostra à direita dele), \"andar\", \"comemorar\", \"pensar\", \"dancar\", ou \"parado\". Só UM personagem fala por cena. O mesmo personagem repete o mesmo \`name\`, \`id\` e \`color\` no vídeo inteiro: é o que faz dele alguém. Personagem e prop combinam bem: o menino ao lado da geladeira, o cientista apontando para o planeta.`,
       "",
       "4) PONTO: um marcador invisível. `name` é uma palavra que diz o que ele marca (\"garganta\"), `parts` [], `size` 0.15, `motion` \"parado\". Ele não aparece na maquete: só brilha de leve quando uma etiqueta ou um efeito aponta para ele, e a câmera usa o objeto em volta para enquadrar.",
       "DENTRO DO CORPO (laringe, coração, pulmão, estômago, ossos por dentro): não tente modelar o órgão, porque peças soltas viram formas sem sentido. Mostre o bicho ou a pessoa INTEIRA e marque o lugar com um `ponto` no lugar exato (na garganta, no peito), um pouco à frente do corpo e na altura certa (`y` é a altura do ponto). O ponto é o alvo da etiqueta e do efeito (`ondas`, `brilhos`, `aneis`), com `camera` \"aproximar\" e `focus` nele: a câmera fecha no corpo em volta. Nunca marque com uma esfera colorida: bola solta no corpo parece outra coisa. O mesmo vale para o que fica dentro de uma máquina: mostre a máquina inteira e ponha um `ponto` na peça.",
