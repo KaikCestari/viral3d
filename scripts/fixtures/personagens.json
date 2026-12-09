@@ -1,0 +1,391 @@
+{
+ "topic": "Personagens do Viral3D",
+ "style": "Isométrico",
+ "format": "explicativo",
+ "duration": 18.14,
+ "words": [
+  {
+   "start": 0.3,
+   "end": 0.58,
+   "text": "Oi!"
+  },
+  {
+   "start": 0.89,
+   "end": 1.11,
+   "text": "Eu"
+  },
+  {
+   "start": 1.18,
+   "end": 1.46,
+   "text": "sou"
+  },
+  {
+   "start": 1.52,
+   "end": 1.7,
+   "text": "o"
+  },
+  {
+   "start": 1.75,
+   "end": 2.04,
+   "text": "seu"
+  },
+  {
+   "start": 2.1,
+   "end": 2.6,
+   "text": "celular"
+  },
+  {
+   "start": 2.67,
+   "end": 2.84,
+   "text": "e"
+  },
+  {
+   "start": 2.9,
+   "end": 3.24,
+   "text": "hoje"
+  },
+  {
+   "start": 3.3,
+   "end": 3.58,
+   "text": "vou"
+  },
+  {
+   "start": 3.65,
+   "end": 3.88,
+   "text": "te"
+  },
+  {
+   "start": 3.94,
+   "end": 4.38,
+   "text": "contar"
+  },
+  {
+   "start": 4.45,
+   "end": 4.68,
+   "text": "um"
+  },
+  {
+   "start": 4.74,
+   "end": 5.24,
+   "text": "segredo"
+  },
+  {
+   "start": 5.3,
+   "end": 5.59,
+   "text": "que"
+  },
+  {
+   "start": 5.65,
+   "end": 6.15,
+   "text": "ninguém"
+  },
+  {
+   "start": 6.21,
+   "end": 6.44,
+   "text": "te"
+  },
+  {
+   "start": 6.5,
+   "end": 6.9,
+   "text": "conta"
+  },
+  {
+   "start": 6.96,
+   "end": 7.35,
+   "text": "sobre"
+  },
+  {
+   "start": 7.41,
+   "end": 7.59,
+   "text": "a"
+  },
+  {
+   "start": 7.65,
+   "end": 8.04,
+   "text": "minha"
+  },
+  {
+   "start": 8.1,
+   "end": 8.66,
+   "text": "bateria."
+  },
+  {
+   "start": 8.96,
+   "end": 9.36,
+   "text": "Pensa"
+  },
+  {
+   "start": 9.42,
+   "end": 9.92,
+   "text": "comigo:"
+  },
+  {
+   "start": 10.22,
+   "end": 10.67,
+   "text": "quanto"
+  },
+  {
+   "start": 10.73,
+   "end": 11.13,
+   "text": "tempo"
+  },
+  {
+   "start": 11.19,
+   "end": 11.53,
+   "text": "você"
+  },
+  {
+   "start": 11.59,
+   "end": 11.98,
+   "text": "passa"
+  },
+  {
+   "start": 12.04,
+   "end": 12.55,
+   "text": "olhando"
+  },
+  {
+   "start": 12.61,
+   "end": 12.95,
+   "text": "para"
+  },
+  {
+   "start": 13.01,
+   "end": 13.35,
+   "text": "mim?"
+  },
+  {
+   "start": 13.65,
+   "end": 14.04,
+   "text": "Agora"
+  },
+  {
+   "start": 14.1,
+   "end": 14.39,
+   "text": "vem"
+  },
+  {
+   "start": 14.45,
+   "end": 14.62,
+   "text": "a"
+  },
+  {
+   "start": 14.68,
+   "end": 15.08,
+   "text": "parte"
+  },
+  {
+   "start": 15.14,
+   "end": 15.48,
+   "text": "boa,"
+  },
+  {
+   "start": 15.78,
+   "end": 16.12,
+   "text": "todo"
+  },
+  {
+   "start": 16.18,
+   "end": 16.57,
+   "text": "mundo"
+  },
+  {
+   "start": 16.63,
+   "end": 17.24,
+   "text": "comemora."
+  }
+ ],
+ "graph": {
+  "scenes": [
+   {
+    "start": 0,
+    "end": 4,
+    "title": "Oi, eu sou o Leo",
+    "stage": "sala",
+    "ground": "",
+    "sky": "",
+    "camera": "fixa",
+    "focus": "leo",
+    "objects": [
+     {
+      "id": "leo",
+      "kind": "personagem",
+      "name": "menino",
+      "parts": [],
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "size": 0.9,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.2,
+      "motion": "falar"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   },
+   {
+    "start": 4,
+    "end": 9,
+    "title": "Eu sou seu celular",
+    "stage": "mesa",
+    "ground": "",
+    "sky": "",
+    "camera": "fixa",
+    "focus": "celular",
+    "objects": [
+     {
+      "id": "celular",
+      "kind": "prop",
+      "name": "celular",
+      "parts": [],
+      "x": -0.35,
+      "y": 0,
+      "z": 0,
+      "size": 0.75,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.2,
+      "motion": "falar"
+     },
+     {
+      "id": "robo",
+      "kind": "personagem",
+      "name": "robo",
+      "parts": [],
+      "x": 0.6,
+      "y": 0,
+      "z": 0.1,
+      "size": 0.7,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.2,
+      "motion": "apontar"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   },
+   {
+    "start": 9,
+    "end": 18.14,
+    "title": "A turma toda",
+    "stage": "terra",
+    "ground": "",
+    "sky": "",
+    "camera": "fixa",
+    "focus": "",
+    "objects": [
+     {
+      "id": "vovo",
+      "kind": "personagem",
+      "name": "vovó",
+      "parts": [],
+      "x": -0.9,
+      "y": 0,
+      "z": -0.3,
+      "size": 0.6,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.2,
+      "motion": "pensar"
+     },
+     {
+      "id": "dino",
+      "kind": "personagem",
+      "name": "dinossauro",
+      "parts": [],
+      "x": -0.3,
+      "y": 0,
+      "z": 0.2,
+      "size": 0.6,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.2,
+      "motion": "dancar"
+     },
+     {
+      "id": "astro",
+      "kind": "personagem",
+      "name": "astronauta",
+      "parts": [],
+      "x": 0.3,
+      "y": 0,
+      "z": -0.3,
+      "size": 0.6,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.2,
+      "motion": "comemorar"
+     },
+     {
+      "id": "chef",
+      "kind": "personagem",
+      "name": "chef",
+      "parts": [],
+      "x": 0.9,
+      "y": 0,
+      "z": 0.2,
+      "size": 0.6,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.2,
+      "motion": "andar"
+     },
+     {
+      "id": "menina",
+      "kind": "personagem",
+      "name": "menina",
+      "parts": [],
+      "x": 0,
+      "y": 0,
+      "z": -0.9,
+      "size": 0.6,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.2,
+      "motion": "acenar"
+     }
+    ],
+    "callouts": [
+     {
+      "target": "dino",
+      "text": "Dino dançando",
+      "at": 0.8
+     }
+    ],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   }
+  ]
+ }
+}

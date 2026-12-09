@@ -28,7 +28,9 @@ const LINHA = { karaoke: 19, pecas: 18, frase: 24, caixa: 22 };
  */
 export function agrupar(words, variante) {
   const porLinha = LINHA[variante] ?? LINHA.frase;
-  const max = porLinha * 2;
+  // trechos curtos (3 a 5 palavras, uma linha e pouco), como nos vídeos que viralizam: a letra fica grande e
+  // o olho lê de uma vez. Antes cabiam duas linhas cheias e a legenda virava parágrafo.
+  const max = Math.round(porLinha * 1.3);
   const lista = (Array.isArray(words) ? words : []).filter((w) => w && Number.isFinite(w.start) && String(w.text ?? "").trim())
     .map((w) => ({ start: w.start, end: Number.isFinite(w.end) ? w.end : w.start + 0.3, texto: String(w.text).trim() }));
   // 1) frases
@@ -89,6 +91,8 @@ export function quebraDeLinha(textos, porLinha) {
 }
 
 const limpar = (s) => s.replace(/[.,;:]+$/, "");
+/** Quanto a legenda pode crescer além do corpo do estilo, agora que os trechos são curtos. */
+const ESCALA = 1.18;
 
 export function Legendas({ words, tempo, tema, escuro }) {
   const L = tema.legenda;
@@ -103,7 +107,7 @@ export function Legendas({ words, tempo, tema, escuro }) {
   const tam = Math.round(Math.min(...linhas.map(([a, b]) => {
     const chars = textos.slice(a, b).join(" ").length;
     const extra = L.variante === "pecas" ? (b - a) * 44 : L.variante === "caixa" ? 100 : 0;
-    return clamp((880 - extra) / (chars * k), 44, L.tam);
+    return clamp((880 - extra) / (chars * k), 44, Math.round(L.tam * ESCALA));
   })));
   const entra = springAt(tempo - g.ini, { freq: 3, damp: 0.7 });
   let ativa = -1;

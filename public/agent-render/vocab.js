@@ -33,6 +33,7 @@ export const KINDS = [
   { id: "prop", desc: "objeto pronto da biblioteca; `name` é o nome dele no catálogo" },
   { id: "modelo", desc: "objeto montado por você com peças em `parts`; `name` é um apelido curto" },
   { id: "figura", desc: "emoji recortado em pé sobre uma base, para o que nem o catálogo nem peças expressam (bicho sem prop, comida, símbolo); `name` é o emoji" },
+  { id: "personagem", desc: "bonequinho 3D animado do elenco (lista CAST): anda, acena, aponta, comemora e FALA mexendo a boca com a narração; `name` é o id do elenco (\"menino\", \"robo\"...), `color` troca a roupa e `motion` diz o que ele faz" },
   { id: "ponto", desc: "marcador invisível de um lugar dentro ou na superfície de outro objeto (a garganta do gato, o coração no peito, a peça dentro da máquina): não aparece na maquete, só brilha de leve enquanto uma etiqueta ou um efeito o usa; é alvo de `callouts`, `effects` e `focus`; `name` é um apelido curto e `size` o tamanho do brilho (0.1 a 0.25)" },
 ];
 
@@ -125,6 +126,32 @@ export const MOTIONS = [
   { id: "quicar", desc: "dá pulinhos (personagens animados)" },
   { id: "orbitar", desc: "dá voltas em torno do centro do palco (lua, satélite, elétron)" },
   { id: "tremer", desc: "treme (motor, alarme, frio)" },
+  { id: "falar", desc: "fala com a narração: personagem mexe a boca e gesticula; prop ou modelo ganha olhos e boca e pula no ritmo da voz (o objeto que se apresenta: \"eu sou o seu fígado\")" },
+  { id: "acenar", desc: "personagem dá tchau com a mão (cumprimento, abertura, despedida)" },
+  { id: "apontar", desc: "personagem aponta para o lado de `x` maior (mostrar algo que está ao lado dele)" },
+  { id: "andar", desc: "personagem caminha sem sair do lugar (indo a algum lugar, rotina)" },
+  { id: "comemorar", desc: "personagem pula com os braços para cima (vitória, final feliz)" },
+  { id: "pensar", desc: "personagem com a mão no queixo, cabeça inclinada (dúvida, pergunta)" },
+  { id: "dancar", desc: "personagem dança balançando braços e quadril (festa, trend)" },
+];
+
+/** Movimentos que só um personagem faz por inteiro; em outro objeto viram um quique ou um balanço. */
+export const CHARACTER_MOTIONS = ["falar", "acenar", "apontar", "andar", "comemorar", "pensar", "dancar"];
+
+/**
+ * Elenco de personagens 3D (kind "personagem"). Cores em hex; `roupa` é trocada pelo \`color\` do objeto.
+ * `cabelo` = penteado (curto, comprido, coque, careca, capacete, antena), `extra` = acessório.
+ */
+export const CAST = [
+  { id: "menino", desc: "garoto de camiseta (protagonista padrão, quem vive o vlog)", emoji: "👦", pele: "#f2c29b", cabelo: ["curto", "#3b2416"], roupa: "#3b82f6", calca: "#2d3a5a", extra: null },
+  { id: "menina", desc: "garota de rabo de cavalo", emoji: "👧", pele: "#e9b48c", cabelo: ["comprido", "#5a2e14"], roupa: "#ec4899", calca: "#3a2d5a", extra: null },
+  { id: "adulto", desc: "adulto de camisa (pai, professor, trabalhador)", emoji: "🧑", pele: "#c98d63", cabelo: ["curto", "#1d1410"], roupa: "#16a34a", calca: "#33302c", extra: null },
+  { id: "vovo", desc: "vovó de óculos e coque", emoji: "👵", pele: "#f0c6a4", cabelo: ["coque", "#e7e5e4"], roupa: "#a855f7", calca: "#4a3f55", extra: "oculos" },
+  { id: "cientista", desc: "cientista de jaleco e óculos", emoji: "🧑‍🔬", pele: "#d9a07a", cabelo: ["curto", "#6b6b6b"], roupa: "#f5f5f4", calca: "#3f3f46", extra: "oculos" },
+  { id: "chef", desc: "cozinheiro de chapéu", emoji: "🧑‍🍳", pele: "#e8b48f", cabelo: ["careca", "#2a1a10"], roupa: "#fafafa", calca: "#27272a", extra: "chapeu-chef" },
+  { id: "astronauta", desc: "astronauta de capacete", emoji: "🧑‍🚀", pele: "#f2c29b", cabelo: ["capacete", "#e5e7eb"], roupa: "#e5e7eb", calca: "#d1d5db", extra: "mochila" },
+  { id: "robo", desc: "robozinho de metal com antena", emoji: "🤖", pele: "#9ca3af", cabelo: ["antena", "#ef4444"], roupa: "#64748b", calca: "#475569", extra: "visor" },
+  { id: "dino", desc: "dinossauro verde fofo (mascote, criança)", emoji: "🦖", pele: "#4ade80", cabelo: ["careca", "#22c55e"], roupa: "#4ade80", calca: "#22c55e", extra: "cauda" },
 ];
 
 /** Efeitos. `from` e `to` são ids de objetos da cena ("" quando não se aplica). */
@@ -161,7 +188,7 @@ export const SHAPES = [
 
 /** Sinônimos aceitos (a IA às vezes responde em inglês ou com acento): viram o id oficial. */
 export const ALIASES = {
-  kind: { model: "modelo", custom: "modelo", figure: "figura", emoji: "figura", standee: "figura", objeto: "prop", object: "prop", marcador: "ponto", marker: "ponto", anchor: "ponto", ancora: "ponto", point: "ponto", alvo: "ponto" },
+  kind: { model: "modelo", custom: "modelo", figure: "figura", emoji: "figura", standee: "figura", objeto: "prop", object: "prop", marcador: "ponto", marker: "ponto", anchor: "ponto", ancora: "ponto", point: "ponto", alvo: "ponto", character: "personagem", boneco: "personagem", pessoa: "personagem", avatar: "personagem", mascote: "personagem", person: "personagem" },
   stage: {
     grama: "terra", bloco: "terra", solo: "terra", terreno: "terra", grass: "terra", ground: "chao", areia: "deserto", praia: "deserto", sand: "deserto", desert: "deserto",
     marte: "deserto", lua: "deserto", gelo: "neve", snow: "neve", ice: "neve", mar: "agua", oceano: "agua", water: "agua", lago: "agua", asfalto: "cidade", rua: "cidade",
@@ -185,6 +212,8 @@ export const ALIASES = {
   motion: {
     none: "parado", idle: "parado", parada: "parado", fixo: "parado", float: "flutuar", bob: "flutuar", spin: "girar", rotate: "girar", rodar: "girar", sway: "balancar",
     balanco: "balancar", pulse: "pulsar", bounce: "quicar", pular: "quicar", orbit: "orbitar", orbita: "orbitar", shake: "tremer", vibrar: "tremer",
+    talk: "falar", speak: "falar", fala: "falar", conversar: "falar", explicar: "falar", wave: "acenar", tchau: "acenar", oi: "acenar", point: "apontar", mostrar: "apontar",
+    walk: "andar", caminhar: "andar", correr: "andar", celebrate: "comemorar", festa: "dancar", cheer: "comemorar", think: "pensar", duvida: "pensar", dance: "dancar", dancar: "dancar", danca: "dancar",
   },
   effect: {
     particles: "particulas", poeira: "particulas", flow: "fluxo", vento: "fluxo", linhas: "fluxo", rays: "raios", raio: "raios", luz: "raios", waves: "ondas", onda: "ondas",
@@ -198,6 +227,19 @@ export const ALIASES = {
 };
 
 /** Nomes de cor que a IA às vezes escreve no lugar do #rrggbb. */
+/** O personagem do elenco pelo nome (aceita apelidos: "garoto", "robô", "avó"...). Desconhecido = o protagonista padrão. */
+const APELIDOS_CAST = { garoto: "menino", crianca: "menino", boy: "menino", kid: "menino", eu: "menino", narrador: "menino", garota: "menina", girl: "menina", mulher: "menina", moca: "menina",
+  homem: "adulto", pai: "adulto", mae: "menina", professor: "adulto", professora: "menina", man: "adulto", avo: "vovo", vovozinha: "vovo", idosa: "vovo", vovô: "vovo", grandma: "vovo",
+  cientista: "cientista", scientist: "cientista", medico: "cientista", medica: "cientista", doutor: "cientista", cozinheiro: "chef", cook: "chef", astronaut: "astronauta", robot: "robo", robozinho: "robo", ia: "robo", dinossauro: "dino", dinosaur: "dino", trex: "dino" };
+export function castDe(nome) {
+  const k = String(nome ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  for (const w of [k, ...k.split("-")]) {
+    const c = CAST.find((x) => x.id === w) ?? CAST.find((x) => x.id === APELIDOS_CAST[w]);
+    if (c) return c;
+  }
+  return CAST[0];
+}
+
 export const COLOR_NAMES = {
   azul: "#3b82f6", blue: "#3b82f6", "azul-claro": "#7cc4ff", "azul-escuro": "#1e3a8a", ciano: "#22c1dc", cyan: "#22c1dc", vermelho: "#e5484d", red: "#e5484d",
   verde: "#3fb96b", green: "#3fb96b", amarelo: "#ffc93c", yellow: "#ffc93c", laranja: "#ff8a3d", orange: "#ff8a3d", roxo: "#8b5cf6", purple: "#8b5cf6",
@@ -230,3 +272,32 @@ export const STYLE_NOTES = {
   "Museu": { mono: true, look: "peças de bronze sobre pedestal numa galeria escura, iluminadas por um foco", tips: "Sempre palco `mesa` (o pedestal) com UM objeto herói e, no máximo, um coadjuvante. Câmera `orbita` ou `aproximar`. `callouts` viram plaquinhas. Dê `color` só ao que deve acender." },
   "Contorno": { mono: true, look: "desenho técnico de linha preta sobre fundo branco, com linhas de chamada pontilhadas", tips: "Objetos grandes e limpos, de 1 a 3 por cena, palco `nenhum` ou `bancada`. `callouts` em toda cena. Dê `color` só ao detalhe em destaque (vira o traço colorido). Câmeras `orbita`, `topo` e `frente`." },
 };
+
+/**
+ * Trilhas: laços em sons/trilha-<id>.mp3, sintetizados por scripts/gerar-sons.mjs (sem licença de terceiros).
+ * `chaves`: pedaços de palavra procurados no clima da trilha que a IA escreve no texto do post (`music_mood`).
+ */
+export const TRILHAS = [
+  { id: "curioso", desc: "lo-fi calmo de piano elétrico", chaves: ["lo-fi", "lofi", "calm", "curios", "leve", "piano", "relax", "suave", "chill", "tranquil", "reflex", "aconcheg"] },
+  { id: "energico", desc: "pop animado e acelerado", chaves: ["energ", "animad", "pop", "upbeat", "rápid", "rapid", "danç", "danc", "eletr", "agit", "alegre", "feliz", "motiva", "vibrant"] },
+  { id: "epico", desc: "cinematográfico grandioso, com tambores", chaves: ["épic", "epic", "cinemat", "orquest", "grandi", "tambor", "drama", "heroic", "heróic", "intens", "batalha", "imponent", "trailer"] },
+  { id: "fofo", desc: "brincalhão, com marimba e ukulele", chaves: ["fofo", "fofa", "infantil", "brincal", "divert", "ukulele", "marimba", "engraç", "cômic", "comic", "playful", "criança", "bobo", "humor"] },
+  { id: "misterio", desc: "suspense escuro e lento", chaves: ["mistér", "myster", "suspens", "sombri", "escur", "tens", "dark", "assust", "terror", "enigm", "sinistr", "noturn"] },
+];
+/** Trilha de cada formato quando o clima pedido não casa com nenhuma. */
+export const TRILHA_DO_FORMATO = { explicativo: "curioso", edit: "energico", historinha: "fofo", lista: "energico", falante: "fofo", vlog: "curioso" };
+
+/** Escolhe a trilha pelo clima escrito ("sem trilha" desliga) e, sem pista nenhuma, pelo formato. Devolve o id ou null. */
+export function escolherTrilha(clima, formato) {
+  const txt = String(clima ?? "").toLowerCase();
+  if (/^\s*(sem|nenhuma|desligad|off|none)\b/.test(txt)) return null;
+  let melhor = null, pontos = 0;
+  for (const t of TRILHAS) {
+    const p = t.chaves.filter((c) => txt.includes(c)).length;
+    if (p > pontos) { pontos = p; melhor = t.id; }
+  }
+  return melhor ?? TRILHA_DO_FORMATO[formato] ?? "curioso";
+}
+
+/** Efeitos sonoros em sons/sfx-<id>.mp3 (o renderizador decide onde tocam: overlay/Som.jsx). */
+export const SFX = ["whoosh", "subida", "pop", "baque", "ding", "tique"];

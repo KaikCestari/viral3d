@@ -11,6 +11,7 @@ import { montarModelo } from "./geometria.js";
 import { criarMateriais } from "./materiais.js";
 import { TELA, aplicarCamera, cameraEm, cenasMontadas, transicaoEm } from "./mundo.js";
 import { Objeto } from "./Objeto.jsx";
+import { aberturaEm, prepararFalas } from "./fala.js";
 import { Palco } from "./Palco.jsx";
 
 function Luzes({ tema, alvo, largo }) {
@@ -41,13 +42,13 @@ function Luzes({ tema, alvo, largo }) {
   );
 }
 
-function Cena({ cena, t, escala, giro, dy, tema, mats, camYaw }) {
+function Cena({ cena, t, escala, giro, dy, tema, mats, camYaw, fala }) {
   const o = cena.origem;
   return (
     <group position={[o[0], o[1] + dy, o[2]]} rotation={[0, giro, 0]} scale={escala}>
       <Palco cena={cena} tema={tema} mats={mats} t={t} />
       {cena.stage === "espaco" && <Estrelas cena={cena} t={t} mats={mats} tema={tema} />}
-      {cena.objetos.map((ob, i) => <Objeto key={`${ob.id}-${i}`} o={ob} t={t} tema={tema} mats={mats} camYaw={camYaw} />)}
+      {cena.objetos.map((ob, i) => <Objeto key={`${ob.id}-${i}`} o={ob} t={t} tema={tema} mats={mats} camYaw={camYaw} fala={fala} />)}
       {(cena.effects ?? []).map((ef, i) => <Efeito key={i} ef={ef} i={i} cena={cena} t={t} tema={tema} mats={mats} camYaw={camYaw} />)}
     </group>
   );
@@ -81,7 +82,7 @@ function Chao({ y, cor, tema, mats }) {
   return <mesh geometry={m.base} material={mats.base} position={[0, y, 0]} receiveShadow />;
 }
 
-function Conteudo({ mundo, tempo }) {
+function Conteudo({ mundo, tempo, falas }) {
   const { tema } = mundo;
   const mats = useMemo(() => criarMateriais(tema), [tema]);
   const camera = useThree((s) => s.camera);
@@ -91,17 +92,19 @@ function Conteudo({ mundo, tempo }) {
   });
   const montadas = cenasMontadas(mundo, tempo);
   const tr = transicaoEm(mundo, tempo);
+  const fala = aberturaEm(falas, tempo);
   return (
     <>
       <Luzes tema={tema} alvo={cam.origem} largo={!!tr && montadas.length > 1 && tr.tipo !== "girar"} />
       {tema.palco === "aberto" && <ChaoDoMundo montadas={montadas} tr={tr} tema={tema} mats={mats} />}
-      {montadas.map((s) => <Cena key={s.cena.i} {...s} tema={tema} mats={mats} camYaw={cam.yaw} />)}
+      {montadas.map((s) => <Cena key={s.cena.i} {...s} tema={tema} mats={mats} camYaw={cam.yaw} fala={fala} />)}
     </>
   );
 }
 
 /** A maquete 3D do vídeo no instante `tempo` (segundos). O fundo é transparente: quem pinta é o DOM. */
-export function Maquete({ mundo, tempo }) {
+export function Maquete({ mundo, tempo, words }) {
+  const falas = useMemo(() => prepararFalas(words), [words]);
   const sombras = mundo.tema.luz?.sombra ? { type: THREE.PCFSoftShadowMap } : false;
   return (
     <ThreeCanvas
@@ -110,7 +113,7 @@ export function Maquete({ mundo, tempo }) {
       camera={{ fov: mundo.tema.cam.fov, position: [0, 3, 12], near: 0.1, far: 300 }}
       gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }}
     >
-      <Conteudo mundo={mundo} tempo={tempo} />
+      <Conteudo mundo={mundo} tempo={tempo} falas={falas} />
     </ThreeCanvas>
   );
 }

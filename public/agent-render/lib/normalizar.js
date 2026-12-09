@@ -19,8 +19,9 @@ import { fit } from "../props/pecas.js";
 import { findProp } from "../props/index.js";
 import {
   ALIASES, CALLOUT_READ, CAMERAS, COLOR_NAMES, EFFECTS, EFFECTS_NEED_FROM, EFFECTS_NEED_TO, ENTRANCES, FLAT_FORMATS, INDOOR_STAGES, KINDS, LIMITS, MOTIONS, SHAPES, STAGES, TRANSITIONS,
-  calloutDeadline, ids,
+  CHARACTER_MOTIONS, calloutDeadline, castDe, ids,
 } from "../vocab.js";
+import { DIMS_PERSONAGEM } from "../three/boneco-pecas.js";
 import { clamp, cleanHex, firstEmoji, slug } from "./util.js";
 
 const ID = { kind: ids(KINDS), stage: ids(STAGES), camera: ids(CAMERAS), transition: ids(TRANSITIONS), enter: ids(ENTRANCES), motion: ids(MOTIONS), effect: ids(EFFECTS), shape: ids(SHAPES) };
@@ -135,6 +136,7 @@ function daVersao1(c) {
 function medidas(o) {
   if (o.kind === "figura") return [0.9, 1, 0.08];
   if (o.kind === "ponto") return [1, 1, 1];
+  if (o.kind === "personagem") return DIMS_PERSONAGEM;
   if (o.kind === "modelo") return fit(o.parts).dims;
   return findProp(o.name)?.fit?.dims ?? [1, 1, 1];
 }
@@ -267,7 +269,7 @@ function esconde(a, b, yaw) {
  */
 function desocultar(objetos, focus) {
   const corpos = objetos.map(corpo);
-  const herois = corpos.filter((c) => (c.o.id === focus && c.o.kind !== "ponto") || (c.o.kind === "figura" && c.o.size >= FIGURA_MIN));
+  const herois = corpos.filter((c) => (c.o.id === focus && c.o.kind !== "ponto") || (c.o.kind === "figura" && c.o.size >= FIGURA_MIN) || c.o.kind === "personagem");
   const contido = (c) => corpos.some((g) => g !== c && dentro(c, g));
   const conteudo = (g) => corpos.filter((c) => c !== g && dentro(c, g));
   // pior ocultação causada pelo grupo (objeto + o que está dentro dele) se ele andar (dx, dz)
@@ -314,11 +316,15 @@ function objeto(bruto, plano, ultimaEntrada) {
   let nome = typeof q.name === "string" ? q.name.trim() : "";
   let kind = escolher("kind", q.kind, "prop");
   let parts = lista(q.parts).slice(0, LIMITS.parts).map(peca);
-  const emoji = firstEmoji(nome) || firstEmoji(q.emoji);
+  let emoji = firstEmoji(nome) || firstEmoji(q.emoji);
   let def = null;
 
   if (kind === "figura" && !emoji) kind = parts.length ? "modelo" : "prop";
   if (kind === "modelo" && !parts.length) kind = "prop";
+  if (kind === "personagem") {
+    const c = castDe(nome || q.name);
+    if (plano) { nome = emoji = c.emoji; kind = "figura"; parts = []; } else { nome = c.id; parts = []; }
+  }
   if (kind === "ponto" && plano) return null; // os formatos 2D não têm maquete para marcar
   if (kind === "prop") {
     def = findProp(nome);
@@ -336,7 +342,7 @@ function objeto(bruto, plano, ultimaEntrada) {
       nome = d.emoji; kind = "figura";
     } else nome = emoji;
     parts = [];
-  } else if (kind === "figura") { nome = corpoDe(emoji); parts = []; } else if (kind === "prop") { nome = def.nome; parts = []; } else if (kind === "ponto") { nome = texto(nome, 3, 24) || "ponto"; parts = []; } else nome = texto(nome, 3, 24) || "modelo";
+  } else if (kind === "figura") { nome = corpoDe(emoji); parts = []; } else if (kind === "prop") { nome = def.nome; parts = []; } else if (kind === "ponto") { nome = texto(nome, 3, 24) || "ponto"; parts = []; } else if (kind === "personagem") { parts = []; } else nome = texto(nome, 3, 24) || "modelo";
 
   let y = clamp(n(q.y), LIMITS.height[0], LIMITS.height[1]);
   // objetos do ar (sol, nuvem, avião) esquecidos no chão sobem para a altura natural deles
@@ -347,7 +353,7 @@ function objeto(bruto, plano, ultimaEntrada) {
     id: idBruto.slice(0, ID_MAX).replace(/-+$/, "") || "objeto",
     kind, name: nome, parts,
     x: arred(clamp(n(q.x), -ALCANCE, ALCANCE)), y: arred(y), z: plano ? 0 : arred(clamp(n(q.z), -ALCANCE, ALCANCE)),
-    size: arred(kind === "ponto" ? clamp(tam > 0 ? tam : 0.15, 0.08, 0.3) : clamp(tam > 0 ? tam : 0.5, plano ? 0.2 : kind === "figura" ? FIGURA_MIN : LIMITS.size[0], plano ? 1 : LIMITS.size[1])),
+    size: arred(kind === "ponto" ? clamp(tam > 0 ? tam : 0.15, 0.08, 0.3) : clamp(tam > 0 ? tam : kind === "personagem" ? 0.75 : 0.5, plano ? 0.2 : kind === "figura" ? FIGURA_MIN : LIMITS.size[0], plano ? 1 : LIMITS.size[1])),
     yaw: arred(((n(q.yaw) % 360) + 360) % 360, 1),
     color: cor(q.color),
     enter: escolher("enter", q.enter, "surgir"),
@@ -557,9 +563,39 @@ function garantirLeitura(scenes) {
 }
 
 /**
+ * Quem fala. Só um objeto por cena mexe a boca (dois falando ao mesmo tempo com a mesma voz parece erro).
+ * No "falante" toda cena tem um objeto falando; no "vlog" o protagonista (um personagem) está em toda cena.
+ */
+function elenco(scenes, format) {
+  const falavel = (o) => o.kind !== "figura" && o.kind !== "ponto";
+  let protagonista = null;
+  if (format === "vlog") {
+    for (const c of scenes) { protagonista = c.objects.find((o) => o.kind === "personagem") ?? null; if (protagonista) break; }
+  }
+  scenes.forEach((c, i) => {
+    if (format === "vlog" && protagonista && !c.objects.some((o) => o.kind === "personagem") && c.objects.length < LIMITS.objects) {
+      const antes = i > 0 && scenes[i - 1].objects.some((o) => o.id === protagonista.id);
+      const id = c.objects.some((o) => o.id === protagonista.id) ? `${protagonista.id}-2` : protagonista.id;
+      c.objects.push({ ...protagonista, id, x: 0, z: 0.35, y: 0, enter: antes ? "nenhuma" : "surgir", at: 0, motion: "falar" });
+    }
+    const falando = c.objects.filter((o) => o.motion === "falar");
+    if (falando.length > 1) {
+      const fica = falando.find((o) => o.id === c.focus) ?? falando.find((o) => o.kind === "personagem") ?? falando[0];
+      for (const o of falando) if (o !== fica) o.motion = "parado";
+    } else if (!falando.length && (format === "falante" || format === "vlog")) {
+      const cands = c.objects.filter(format === "vlog" ? (o) => o.kind === "personagem" : falavel);
+      const alvo = cands.find((o) => o.id === c.focus) ?? cands.sort((a, b) => b.size - a.size)[0];
+      // personagem que acena, aponta ou comemora continua no gesto e mexe a boca junto (`voz`)
+      if (alvo && alvo.kind === "personagem" && CHARACTER_MOTIONS.includes(alvo.motion)) alvo.voz = true;
+      else if (alvo) alvo.motion = "falar";
+    }
+  });
+}
+
+/**
  * Normaliza um grafo de cenas.
  *   graph  o que a IA devolveu: { scenes: [...] } (ou qualquer coisa)
- *   opts   { duration: segundos da narração, format: "explicativo" | "edit" | "historinha" | "lista" }
+ *   opts   { duration: segundos da narração, format: "explicativo" | "falante" | "vlog" | "edit" | "historinha" | "lista" }
  * Devolve sempre { scenes: [ao menos uma] } no formato exato do esquema.
  */
 export function normalizar(graph, opts) {
@@ -589,6 +625,7 @@ export function normalizar(graph, opts) {
       // o mesmo marcador (mesmo id) numa cena em que ninguém o usa também vira `ponto`: senão a bola reaparece ali
       const pontos = new Set(scenes.flatMap((c) => c.objects.filter((o) => o.kind === "ponto").map((o) => o.id)));
       if (pontos.size) for (const c of scenes) marcadores(c.objects, pontos);
+      elenco(scenes, obj(opts).format);
       capaComHeroi(scenes[0]);
     }
     return { scenes };

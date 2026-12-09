@@ -1,0 +1,392 @@
+{
+ "topic": "Eu sou o seu fígado",
+ "style": "Inflável",
+ "format": "falante",
+ "duration": 14.31,
+ "words": [
+  {
+   "start": 0.3,
+   "end": 0.53,
+   "text": "Eu"
+  },
+  {
+   "start": 0.59,
+   "end": 0.88,
+   "text": "sou"
+  },
+  {
+   "start": 0.94,
+   "end": 1.11,
+   "text": "o"
+  },
+  {
+   "start": 1.17,
+   "end": 1.46,
+   "text": "seu"
+  },
+  {
+   "start": 1.51,
+   "end": 1.96,
+   "text": "fígado"
+  },
+  {
+   "start": 2.02,
+   "end": 2.2,
+   "text": "e"
+  },
+  {
+   "start": 2.26,
+   "end": 2.82,
+   "text": "trabalho"
+  },
+  {
+   "start": 2.88,
+   "end": 3.17,
+   "text": "sem"
+  },
+  {
+   "start": 3.23,
+   "end": 3.68,
+   "text": "parar,"
+  },
+  {
+   "start": 3.98,
+   "end": 4.32,
+   "text": "todo"
+  },
+  {
+   "start": 4.38,
+   "end": 4.71,
+   "text": "dia."
+  },
+  {
+   "start": 5.01,
+   "end": 5.24,
+   "text": "Eu"
+  },
+  {
+   "start": 5.3,
+   "end": 5.7,
+   "text": "limpo"
+  },
+  {
+   "start": 5.76,
+   "end": 5.93,
+   "text": "o"
+  },
+  {
+   "start": 6,
+   "end": 6.28,
+   "text": "seu"
+  },
+  {
+   "start": 6.34,
+   "end": 6.84,
+   "text": "sangue,"
+  },
+  {
+   "start": 7.14,
+   "end": 7.59,
+   "text": "guardo"
+  },
+  {
+   "start": 7.65,
+   "end": 8.16,
+   "text": "energia"
+  },
+  {
+   "start": 8.22,
+   "end": 8.39,
+   "text": "e"
+  },
+  {
+   "start": 8.45,
+   "end": 8.85,
+   "text": "ainda"
+  },
+  {
+   "start": 8.91,
+   "end": 9.14,
+   "text": "me"
+  },
+  {
+   "start": 9.2,
+   "end": 9.76,
+   "text": "regenero"
+  },
+  {
+   "start": 9.82,
+   "end": 10.38,
+   "text": "sozinho."
+  },
+  {
+   "start": 10.68,
+   "end": 11.07,
+   "text": "Então"
+  },
+  {
+   "start": 11.13,
+   "end": 11.47,
+   "text": "pega"
+  },
+  {
+   "start": 11.53,
+   "end": 11.87,
+   "text": "leve"
+  },
+  {
+   "start": 11.93,
+   "end": 12.44,
+   "text": "comigo,"
+  },
+  {
+   "start": 12.74,
+   "end": 13.41,
+   "text": "combinado?"
+  }
+ ],
+ "graph": {
+  "scenes": [
+   {
+    "start": 0,
+    "end": 4.5,
+    "title": "Seu fígado",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "",
+    "camera": "frente",
+    "focus": "figado",
+    "objects": [
+     {
+      "id": "figado",
+      "kind": "modelo",
+      "name": "fígado",
+      "parts": [
+       {
+        "shape": "esfera",
+        "p": [
+         0,
+         0.4,
+         0
+        ],
+        "s": [
+         1.4,
+         0.8,
+         0.7
+        ],
+        "r": [
+         0,
+         0,
+         -8
+        ],
+        "color": ""
+       },
+       {
+        "shape": "esfera",
+        "p": [
+         -0.45,
+         0.5,
+         0
+        ],
+        "s": [
+         0.7,
+         0.6,
+         0.6
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": ""
+       }
+      ],
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "size": 1.2,
+      "yaw": 0,
+      "color": "#9b3b2f",
+      "enter": "surgir",
+      "at": 0.1,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   },
+   {
+    "start": 4.5,
+    "end": 8.6,
+    "title": "Filtro do sangue",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "",
+    "camera": "frente",
+    "focus": "figado",
+    "objects": [
+     {
+      "id": "figado",
+      "kind": "modelo",
+      "name": "fígado",
+      "parts": [
+       {
+        "shape": "esfera",
+        "p": [
+         0,
+         0.4,
+         0
+        ],
+        "s": [
+         1.4,
+         0.8,
+         0.7
+        ],
+        "r": [
+         0,
+         0,
+         -8
+        ],
+        "color": ""
+       },
+       {
+        "shape": "esfera",
+        "p": [
+         -0.45,
+         0.5,
+         0
+        ],
+        "s": [
+         0.7,
+         0.6,
+         0.6
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": ""
+       }
+      ],
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "size": 1.2,
+      "yaw": 0,
+      "color": "#9b3b2f",
+      "enter": "nenhuma",
+      "at": 0.1,
+      "motion": "parado"
+     },
+     {
+      "id": "gota",
+      "kind": "figura",
+      "name": "🩸",
+      "parts": [],
+      "x": 0.9,
+      "y": 0.9,
+      "z": 0,
+      "size": 0.45,
+      "yaw": 0,
+      "color": "",
+      "enter": "surgir",
+      "at": 0.5,
+      "motion": "flutuar"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "500",
+     "unit": "",
+     "label": "funções",
+     "at": 0.5
+    },
+    "effects": [],
+    "transition": "corte"
+   },
+   {
+    "start": 8.6,
+    "end": 14.31,
+    "title": "Pega leve",
+    "stage": "nenhum",
+    "ground": "",
+    "sky": "",
+    "camera": "frente",
+    "focus": "figado",
+    "objects": [
+     {
+      "id": "figado",
+      "kind": "modelo",
+      "name": "fígado",
+      "parts": [
+       {
+        "shape": "esfera",
+        "p": [
+         0,
+         0.4,
+         0
+        ],
+        "s": [
+         1.4,
+         0.8,
+         0.7
+        ],
+        "r": [
+         0,
+         0,
+         -8
+        ],
+        "color": ""
+       },
+       {
+        "shape": "esfera",
+        "p": [
+         -0.45,
+         0.5,
+         0
+        ],
+        "s": [
+         0.7,
+         0.6,
+         0.6
+        ],
+        "r": [
+         0,
+         0,
+         0
+        ],
+        "color": ""
+       }
+      ],
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "size": 1.2,
+      "yaw": 0,
+      "color": "#9b3b2f",
+      "enter": "nenhuma",
+      "at": 0.1,
+      "motion": "parado"
+     }
+    ],
+    "callouts": [],
+    "stat": {
+     "value": "",
+     "unit": "",
+     "label": "",
+     "at": 0
+    },
+    "effects": [],
+    "transition": "corte"
+   }
+  ]
+ }
+}

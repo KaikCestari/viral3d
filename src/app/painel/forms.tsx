@@ -58,7 +58,7 @@ const IDEAS = [
   "Por que bocejar é contagioso?",
 ];
 
-const FORMAT_ICON: Record<FormatId, IconName> = { explicativo: "cube", edit: "type", historinha: "image", lista: "list" };
+const FORMAT_ICON: Record<FormatId, IconName> = { explicativo: "cube", falante: "mic", vlog: "camera", edit: "type", historinha: "image", lista: "list" };
 
 /** Nome da IA que o "Automático" vai usar agora (o padrão do painel). */
 export function autoAiLabel(status?: AiStatus | null) {
