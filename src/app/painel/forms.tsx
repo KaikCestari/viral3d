@@ -3,7 +3,8 @@
 import { useActionState, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createVideo, type FormState } from "./actions";
 import { AI_CHOICES, AI_CUSTOM_MODEL, ENGINES, FORMATS, VIDEOS, aiOf, formatOf, type EngineId, type FormatId } from "@/lib/content";
-import type { AiStatus } from "@/lib/panel-types";
+import Link from "next/link";
+import type { AiStatus, Modelo } from "@/lib/panel-types";
 import { DEFAULT_VOICE, voiceOf, type Voice } from "@/lib/voices";
 import { StylePicker } from "@/components/style-picker";
 import { VoiceField } from "@/components/voice-picker";
@@ -18,6 +19,8 @@ import { Badge, Button, LinkButton, Notice, cx } from "@/components/panel/ui";
 export type VideoDraft = {
   topic: string;
   format: FormatId;
+  /** id de um modelo próprio ("" = formato pronto); o `format` fica sendo o visual de base dele */
+  modelo: string;
   style: string;
   voice: string;
   /** "" = automático; id do catálogo (AI_CHOICES); "custom" = modelo digitado */
@@ -33,6 +36,7 @@ export type VideoDraft = {
 export const newVideoDraft = (voice?: string | null): VideoDraft => ({
   topic: "",
   format: "explicativo",
+  modelo: "",
   style: VIDEOS[0].style,
   voice: voice || DEFAULT_VOICE,
   ai: "",
@@ -74,6 +78,7 @@ export function NewVideoForm({
   defaultVoice,
   voices = [],
   ai,
+  modelos = [],
   variant = "inline",
   draft: outer,
   onDraftChange,
@@ -84,6 +89,7 @@ export function NewVideoForm({
   disabled?: boolean;
   defaultVoice?: string | null;
   voices?: Voice[];
+  modelos?: Modelo[];
   ai?: AiStatus | null;
   /** inline: dentro de um cartão na página; dialog: dentro do <Dialog> (a barra de baixo gruda no pé da folha) */
   variant?: "inline" | "dialog";
@@ -152,7 +158,8 @@ export function NewVideoForm({
 
   const choice = draft.ai === "custom" ? null : aiOf(draft.ai);
   const aiShort = draft.ai === "" ? "IA automática" : draft.ai === "custom" ? draft.customModel.trim() || "outro modelo" : (choice?.short ?? "IA automática");
-  const summary = [formatOf(draft.format).name, draft.style, voiceOf(draft.voice, voices).name, aiShort, draft.mode === "caprichado" ? "caprichado" : "rápido", draft.review ? "com revisão" : "sem perguntas"];
+  const custom = modelos.find((m) => m.id === draft.modelo) ?? null;
+  const summary = [custom?.name ?? formatOf(draft.format).name, draft.style, voiceOf(draft.voice, voices).name, aiShort, draft.mode === "caprichado" ? "caprichado" : "rápido", draft.review ? "com revisão" : "sem perguntas"];
   const agent = !ai ? null : !ai.engines.length && !ai.online ? "none" : !ai.online ? "offline" : null;
   // o erro do tema já aparece embaixo do campo; o resto vai num aviso perto do botão
   const serverError = state.error && !errors.topic ? state.error : null;
@@ -160,6 +167,7 @@ export function NewVideoForm({
   return (
     <form action={action} onSubmit={onSubmit} noValidate className="grid min-w-0">
       <input type="hidden" name="style" value={draft.style} />
+      <input type="hidden" name="modelo" value={custom?.id ?? ""} />
       <input type="hidden" name="voice" value={draft.voice} />
       <input type="hidden" name="ai" value={aiValue(draft)} />
       {!draft.review && <input type="hidden" name="autopilot" value="on" />}
@@ -246,10 +254,10 @@ export function NewVideoForm({
           )}
         </div>
 
-        <Row label="Formato">
-          <div role="radiogroup" aria-label="Formato" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Row label="Modelo">
+          <div role="radiogroup" aria-label="Modelo" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {FORMATS.map((f) => {
-              const on = f.id === draft.format;
+              const on = !custom && f.id === draft.format;
               return (
                 <label
                   key={f.id}
@@ -259,7 +267,7 @@ export function NewVideoForm({
                     on ? "border-fg/45 bg-s3" : "border-edge2 bg-s2/50 hover:border-edge3",
                   )}
                 >
-                  <input type="radio" name="format" value={f.id} checked={on} onChange={() => set({ format: f.id })} className="sr-only" />
+                  <input type="radio" name="format" value={f.id} checked={on} onChange={() => set({ format: f.id, modelo: "" })} className="sr-only" />
                   <span className="flex min-w-0 items-center gap-1.5 text-ui font-medium text-fg">
                     <Icon name={FORMAT_ICON[f.id]} size={14} className={on ? "text-fg" : "text-fg3"} />
                     <span className="truncate">{f.name}</span>
@@ -268,8 +276,38 @@ export function NewVideoForm({
                 </label>
               );
             })}
+            {modelos.map((m) => {
+              const on = custom?.id === m.id;
+              return (
+                <label
+                  key={m.id}
+                  className={cx(
+                    "relative flex min-h-[52px] min-w-0 cursor-pointer flex-col justify-center gap-0.5 rounded-lg border px-3 py-2 transition-colors duration-150",
+                    "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-fg",
+                    on ? "border-fg/45 bg-s3" : "border-edge2 bg-s2/50 hover:border-edge3",
+                  )}
+                >
+                  <input type="radio" name="format" value={m.base} checked={on} onChange={() => set({ format: m.base, modelo: m.id })} className="sr-only" />
+                  <span className="flex min-w-0 items-center gap-1.5 text-ui font-medium text-fg">
+                    <span aria-hidden className="text-[13px] leading-none">{m.emoji}</span>
+                    <span className="truncate">{m.name}</span>
+                  </span>
+                  <span className="text-cap text-fg3">Seu modelo</span>
+                </label>
+              );
+            })}
+            <Link
+              href="/painel/modelos/criar"
+              className="flex min-h-[52px] min-w-0 flex-col justify-center gap-0.5 rounded-lg border border-dashed border-edge3 px-3 py-2 transition-colors duration-150 hover:border-fg/45 hover:bg-s2/50"
+            >
+              <span className="flex min-w-0 items-center gap-1.5 text-ui font-medium text-fg">
+                <Icon name="sparkles" size={14} className="text-accent" />
+                <span className="truncate">Crie seu modelo</span>
+              </span>
+              <span className="text-cap text-fg3">Conversando com a IA</span>
+            </Link>
           </div>
-          <p className="mt-2 text-cap text-fg3">{formatOf(draft.format).desc}</p>
+          <p className="mt-2 text-cap text-fg3">{custom ? custom.desc || `Seu modelo, com o visual de ${formatOf(custom.base).name}.` : formatOf(draft.format).desc}</p>
         </Row>
 
         <Row label="Estilo">

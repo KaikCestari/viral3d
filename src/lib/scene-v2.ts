@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizar } from "../../public/agent-render/lib/normalizar.js";
+import { ICONES } from "../../public/agent-render/icones/nomes.js";
 import { CATEGORIAS } from "../../public/agent-render/props/index.js";
 import {
   CALLOUT_READ, CAMERAS, CAST, EFFECTS, ENTRANCES, FLAT_FORMATS, KINDS, LIMITS, MOTIONS, SHAPES, STAGES, STYLE_NOTES, TRANSITIONS,
@@ -77,12 +78,19 @@ function catalogo(): string {
 
 const VAZIOS = 'Todos os campos são obrigatórios. O que não se aplica vai vazio: texto "", lista [], número 0. `stat.value` "" quer dizer cena sem número.';
 
+/** Nomes de ícone que servem para ilustrar um assunto (ficam de fora setas, alinhamentos e controles de editor). */
+const ICONES_UTEIS = (ICONES as string[]).filter((n) => !/^(arrow|arrows|align|caret|corners|text-|list-|columns|rows|selection|flip-|split-|square-split|number-|dots-|grid-|subtract|unite|intersect|exclude|bounding|placeholder|rectangle|square|circle|diamond|hexagon|octagon|pentagon|triangle|line-|wave-|math-|table|tabs|sidebar|layout|kanban|stack-|text[a-z-]*$|paragraph|option|control|command|backspace|cursor-text|gradient|path|polygon|notches|minus|plus|x$|equals|percent|radical|tilde|parallelogram|subset|superset|member|not-|pi$|sigma|function|infinity|empty|approximate|less-than|greater-than|divide|angle|user-(circle|square|rectangle|focus|list|switch|sound)|device-(mobile-(slash|speaker)|tablet-(speaker)))/.test(n));
+
+/** Como pedir um ícone (formatos edit, cards e lista). */
+const GUIA_ICONE = `Ícone: um objeto com \`kind\` "icone" e, em \`name\`, o nome de um ícone da biblioteca abaixo (em inglês, exatamente como está na lista). Escolha o que alguém reconhece em meio segundo como o assunto da cena: o objeto de que a fala trata, não uma metáfora distante. Marcas e apps usam o ícone "-logo" quando existir (\"whatsapp-logo\", \"apple-logo\"). Não use emoji. Nos outros campos do objeto: \`id\` curto e único na cena, \`parts\` [], \`z\` 0, \`yaw\` 0, \`color\` "", \`enter\` "surgir", \`motion\` "parado", e \`at\` = segundos depois do começo da cena em que o ícone aparece (use o instante em que a fala cita aquilo).\nBiblioteca de ícones: ${ICONES_UTEIS.join(", ")}.`;
+
 /** Formatos 2D: o renderizador desenha só título, figuras e número. */
 function guia2d(input: SceneGuideInput): string {
   const fim = input.duration.toFixed(2);
+  const comIcone = input.format !== "historinha";
   const base = [
-    `Neste formato não há maquete 3D. De cada cena o renderizador usa só três coisas: \`title\` (a manchete), as figuras em \`objects\` (emojis) e \`stat\` (um número de destaque). O resto do esquema existe para os vídeos 3D e aqui vai sempre igual: \`stage\` "nenhum", \`camera\` "fixa", \`transition\` "corte", \`ground\`, \`sky\` e \`focus\` "", \`callouts\` [] e \`effects\` [].`,
-    `Figura: um objeto com \`kind\` "figura" e o emoji em \`name\` (um emoji só, de leitura imediata; prefira objetos, bichos e símbolos a rostos amarelos). Nos outros campos do objeto: \`id\` curto e único na cena, \`parts\` [], \`z\` 0, \`yaw\` 0, \`color\` "", \`enter\` "surgir", \`motion\` "parado", e \`at\` = segundos depois do começo da cena em que a figura aparece (use o instante em que a fala cita aquilo).`,
+    `Neste formato não há maquete 3D. De cada cena o renderizador usa só três coisas: \`title\` (a manchete), as figuras em \`objects\` (${comIcone ? "ícones" : "emojis"}) e \`stat\` (um número de destaque). O resto do esquema existe para os vídeos 3D e aqui vai sempre igual: \`stage\` "nenhum", \`camera\` "fixa", \`transition\` "corte", \`ground\`, \`sky\` e \`focus\` "", \`callouts\` [] e \`effects\` [].`,
+    comIcone ? GUIA_ICONE : `Figura: um objeto com \`kind\` "figura" e o emoji em \`name\` (um emoji só, de leitura imediata; prefira objetos, bichos e símbolos a rostos amarelos). Nos outros campos do objeto: \`id\` curto e único na cena, \`parts\` [], \`z\` 0, \`yaw\` 0, \`color\` "", \`enter\` "surgir", \`motion\` "parado", e \`at\` = segundos depois do começo da cena em que a figura aparece (use o instante em que a fala cita aquilo).`,
     `Tempo: \`start\` e \`end\` em segundos do vídeo, seguindo os tempos medidos da narração. As cenas cobrem de 0 a ${fim} s sem buracos nem sobreposição: cada cena começa onde a anterior termina.`,
     `Texto na tela sempre em ${input.language}.`,
     VAZIOS,
@@ -92,17 +100,17 @@ function guia2d(input: SceneGuideInput): string {
       "DIREÇÃO DE CENA · EDIT / MOTION (tipografia cinética)",
       "O que o renderizador faz: as palavras da própria fala batem na tela, gigantes, no instante em que são ditas, sobre um campo de cor chapada que troca a cada corte. Você não escreve essas palavras: elas vêm da narração. O seu trabalho é dar a cada cena o reforço certo.",
       ...base,
-      `- \`title\`: de 2 a 4 palavras que resumem a frase. Aparece enquanto ninguém fala (antes da primeira palavra e nas pausas), então precisa fazer sentido sozinho.\n- Um destaque por cena, nunca os dois brigando: OU uma figura (\`objects\` com 1 figura, \`x\` 0, \`y\` 0, \`size\` 0.6) OU um número (\`stat.value\`, com \`unit\` curto se precisar, como "Hz" ou "%"). Número só quando a fala diz um número; nas outras cenas, a figura que traduz a ideia. Cena de pura ênfase pode ir sem nenhum dos dois.\n- \`stat.at\` é o instante (em segundos depois do começo da cena) em que a fala diz o número; \`stat.label\` fica "".`,
+      `- \`title\`: de 2 a 4 palavras que resumem a frase. Aparece enquanto ninguém fala (antes da primeira palavra e nas pausas), então precisa fazer sentido sozinho.\n- Um destaque por cena, nunca os dois brigando: OU um ícone (\`objects\` com 1 ícone, \`x\` 0, \`y\` 0, \`size\` 0.6) OU um número (\`stat.value\`, com \`unit\` curto se precisar, como "Hz" ou "%"). Número só quando a fala diz um número; nas outras cenas, o ícone que traduz a ideia. Cena de pura ênfase pode ir sem nenhum dos dois.\n- \`stat.at\` é o instante (em segundos depois do começo da cena) em que a fala diz o número; \`stat.label\` fica "".`,
       'Exemplo de cena: {"start":11.86,"end":15.64,"title":"Grave e constante","stage":"nenhum","ground":"","sky":"","camera":"fixa","focus":"","objects":[],"callouts":[],"stat":{"value":"25","unit":"Hz","label":"","at":1.2},"effects":[],"transition":"corte"}',
     ].join("\n\n");
   }
   if (input.format === "cards") {
     return [
       "DIREÇÃO DE CENA · LISTA EM CARDS (estilo interface)",
-      "O que o renderizador faz: fundo escuro com brilho, uma barra de capítulos no alto (um segmento por cena) com o rótulo \"● 03 · NOME\", a própria fala escrita no alto palavra por palavra (as palavras do `title` e os números ganham destaque em itálico colorido), e no centro um cartão: o ícone do item num ladrilho de app brilhante, um mostrador contando o número, ou uma janela de app quando a cena não tem figura nem número. O `title` também aparece gigante e apagado atrás do cartão.",
+      "O que o renderizador faz: fundo escuro com brilho, uma barra de capítulos no alto (um segmento por cena) com o rótulo \"● 03 · NOME\", a própria fala escrita no alto palavra por palavra (as palavras do `title` e os números ganham destaque em itálico colorido), e no centro uma peça 3D brilhante que gira e flutua com o ícone do item em relevo (ou, quando a cena tem número, um anel 3D contando até ele), com outras peças do vídeo flutuando desfocadas ao fundo. O `title` também aparece gigante e apagado atrás da peça. Toda cena precisa de um ícone ou de um número: cena sem nenhum dos dois fica com um desenho genérico.",
       ...base,
-      `- Uma cena por item da lista, mais a abertura e o fecho. \`title\` é o NOME do item (1 a 3 palavras, como \"Hallmark\" ou \"Modo avião\"): vira o rótulo do capítulo e a palavra gigante do fundo. Use no \`title\` palavras que a fala diz, para elas acenderem no texto.\n- \`objects\`: 1 figura que seja o ícone do item (\`x\` 0, \`y\` 0, \`size\` 0.6); uma 2ª figura opcional vira um selo pequeno no canto do ícone.\n- \`stat\`: quando a fala diz um número forte (quantidade, estrelas, preço, tempo), ponha em \`stat.value\` e um rótulo curto em \`stat.label\` (até 4 palavras): o centro vira um mostrador contando até ele. Uma cena com número não precisa de figura.\n- Abertura: \`title\` com o tema em 2 palavras (\"7 skills\") e, se a fala disser quantos itens são, esse número em \`stat.value\`. Fecho: \`title\` curto com o pedido (\"Os 7 links\").`,
-      'Exemplo de cena: {"start":8.28,"end":17.26,"title":"Hallmark","stage":"nenhum","ground":"","sky":"","camera":"fixa","focus":"","objects":[{"id":"icone","kind":"figura","name":"🎨","parts":[],"x":0,"y":0,"z":0,"size":0.6,"yaw":0,"color":"","enter":"surgir","at":0.2,"motion":"parado"}],"callouts":[],"stat":{"value":"","unit":"","label":"","at":0},"effects":[],"transition":"corte"}',
+      `- Uma cena por item da lista, mais a abertura e o fecho. \`title\` é o NOME do item (1 a 3 palavras, como \"Hallmark\" ou \"Modo avião\"): vira o rótulo do capítulo e a palavra gigante do fundo. Use no \`title\` palavras que a fala diz, para elas acenderem no texto.\n- \`objects\`: 1 ícone que seja o item (\`x\` 0, \`y\` 0, \`size\` 0.6); um 2º ícone opcional vira um selo pequeno no canto da peça (a marca, a plataforma ou um "check").\n- \`stat\`: quando a fala diz um número forte (quantidade, estrelas, preço, tempo), ponha em \`stat.value\` e um rótulo curto em \`stat.label\` (até 4 palavras): o centro vira um mostrador contando até ele. Uma cena com número não precisa de ícone.\n- Abertura: \`title\` com o tema em 2 palavras (\"7 skills\") e, se a fala disser quantos itens são, esse número em \`stat.value\`. Fecho: \`title\` curto com o pedido (\"Os 7 links\").`,
+      'Exemplo de cena: {"start":8.28,"end":17.26,"title":"Hallmark","stage":"nenhum","ground":"","sky":"","camera":"fixa","focus":"","objects":[{"id":"icone","kind":"icone","name":"palette","parts":[],"x":0,"y":0,"z":0,"size":0.6,"yaw":0,"color":"","enter":"surgir","at":0.2,"motion":"parado"}],"callouts":[],"stat":{"value":"","unit":"","label":"","at":0},"effects":[],"transition":"corte"}',
     ].join("\n\n");
   }
   if (input.format === "lista") {
@@ -110,8 +118,8 @@ function guia2d(input: SceneGuideInput): string {
       "DIREÇÃO DE CENA · TOP LISTA (contagem regressiva)",
       "O que o renderizador faz: um número gigante por cena (5, 4, 3, 2, 1), o nome do item em letras grandes e um ícone. A abertura e o fecho não têm número.",
       ...base,
-      `- Cenas de item: \`stat.value\` é a posição na lista ("5", "4"... só o algarismo), \`title\` é o nome do item (de 1 a 4 palavras) e \`objects\` tem 1 figura que o represente (\`x\` 0, \`y\` 0, \`size\` 0.6). \`stat.label\`, se usar, é um dado curto do item (até 4 palavras); \`stat.unit\` fica "".\n- Abertura e fecho: \`stat.value\` "", \`title\` com o gancho ou a pergunta final (até 5 palavras) e uma figura.`,
-      'Exemplo de cena: {"start":8.2,"end":14.9,"title":"Polvo","stage":"nenhum","ground":"","sky":"","camera":"fixa","focus":"","objects":[{"id":"polvo","kind":"figura","name":"🐙","parts":[],"x":0,"y":0,"z":0,"size":0.6,"yaw":0,"color":"","enter":"surgir","at":0.4,"motion":"parado"}],"callouts":[],"stat":{"value":"4","unit":"","label":"três corações","at":0},"effects":[],"transition":"corte"}',
+      `- Cenas de item: \`stat.value\` é a posição na lista ("5", "4"... só o algarismo), \`title\` é o nome do item (de 1 a 4 palavras) e \`objects\` tem 1 ícone que o represente (\`x\` 0, \`y\` 0, \`size\` 0.6). \`stat.label\`, se usar, é um dado curto do item (até 4 palavras); \`stat.unit\` fica "".\n- Abertura e fecho: \`stat.value\` "", \`title\` com o gancho ou a pergunta final (até 5 palavras) e um ícone.`,
+      'Exemplo de cena: {"start":8.2,"end":14.9,"title":"Polvo","stage":"nenhum","ground":"","sky":"","camera":"fixa","focus":"","objects":[{"id":"polvo","kind":"icone","name":"fish","parts":[],"x":0,"y":0,"z":0,"size":0.6,"yaw":0,"color":"","enter":"surgir","at":0.4,"motion":"parado"}],"callouts":[],"stat":{"value":"4","unit":"","label":"três corações","at":0},"effects":[],"transition":"corte"}',
     ].join("\n\n");
   }
   return [

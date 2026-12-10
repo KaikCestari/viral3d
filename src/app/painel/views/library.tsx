@@ -74,7 +74,7 @@ function ReadyCard({ v, duration }: { v: VideoRow; duration?: number }) {
       </Link>
       <div className="mt-auto flex items-center gap-1 pt-1 pr-1.5 pb-1.5 pl-3">
         <p className="flex min-w-0 flex-1 flex-col text-cap whitespace-nowrap text-fg3 sm:flex-row">
-          <span className="truncate">{format.name}</span>
+          <span className="truncate">{v.modelo ?? format.name}</span>
           <span className="flex-none" suppressHydrationWarning>
             {date && <span className="max-sm:hidden">{"\u00a0· "}</span>}
             {date}

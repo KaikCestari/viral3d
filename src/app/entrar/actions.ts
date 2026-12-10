@@ -2,7 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { COOKIE, accessToken, checkPassword, passwordRequired } from "@/lib/access";
+import { COOKIE, SESSION_DAYS, accessToken, checkPassword, passwordRequired } from "@/lib/access";
 import { isHttps } from "@/lib/origin";
 
 // tentativas erradas de todo mundo juntas: depois de 5, cada nova espera o dobro (até 15 min)
@@ -21,7 +21,7 @@ export async function login(_: { error?: string }, form: FormData): Promise<{ er
   falhas.n = 0;
   // por https (domínio ou túnel, via X-Forwarded-Proto) o cookie só viaja cifrado
   const secure = process.env.NODE_ENV === "production" && (isHttps(await headers()) || (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https"));
-  (await cookies()).set(COOKIE, accessToken(), { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * 30 });
+  (await cookies()).set(COOKIE, accessToken(), { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * SESSION_DAYS });
   const next = String(form.get("next") ?? "/painel");
   // só caminhos deste site: "//x" e "/\\x" levariam para outro domínio
   redirect(/^\/(?![/\\])/.test(next) ? next : "/painel");

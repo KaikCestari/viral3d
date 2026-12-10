@@ -8,6 +8,10 @@ call npm install --no-fund --no-audit || (pause & exit /b 1)
 if not exist .env.local copy .env.example .env.local >nul
 echo Montando o app...
 call npm run build || (pause & exit /b 1)
+echo Preparando o estudio de video (alguns minutos, so desta vez)...
+if "%VIRAL3D_DATA%"=="" (set "VIRAL3D_HOME=%CD%\dados\agente") else (set "VIRAL3D_HOME=%VIRAL3D_DATA%\agente")
+call node --no-warnings public\agent.mjs preparar || echo Nao deu para preparar tudo agora; o app termina sozinho quando abrir.
+set "VIRAL3D_HOME="
 where claude >nul 2>nul || where codex >nul 2>nul || (
   echo.
   echo Nenhuma IA encontrada. Instale e faca login no Claude Code ou no Codex:

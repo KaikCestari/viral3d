@@ -29,7 +29,7 @@ export default function Entrar({ searchParams }: PageProps<"/entrar">) {
         <p className="flex items-start gap-2 px-1 text-cap text-fg3">
           <Icon name="key" size={14} className="mt-px flex-none" />
           <span>
-            É a senha de <code className="ui-num text-fg2">VIRAL3D_SENHA</code>, na configuração do computador onde o Viral3D roda. O acesso fica guardado neste navegador por 30 dias.
+            É a senha definida em Conta › Acesso (ou em <code className="ui-num text-fg2">VIRAL3D_SENHA</code>, num servidor). O acesso fica guardado neste navegador por 30 dias.
           </span>
         </p>
       </div>

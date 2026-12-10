@@ -79,7 +79,7 @@ export const FORMATS: { id: FormatId; name: string; desc: string; render: "3d" |
   { id: "explicativo", name: "Explicativo 3D", desc: "Maquetes 3D no estilo escolhido explicam o tema, cena a cena.", render: "3d" },
   { id: "falante", name: "Falante 3D", desc: "O próprio assunto ganha olhos e boca e conta a história dele: \"Eu sou o seu fígado...\".", render: "3d" },
   { id: "vlog", name: "Vlog 3D", desc: "Um bonequinho 3D vive o tema num \"um dia na vida\", falando com a câmera.", render: "3d" },
-  { id: "cards", name: "Lista em cards", desc: "Lista narrada em ritmo rápido, com cartões de interface, contadores e a fala escrita na tela.", render: "2d" },
+  { id: "cards", name: "Lista em cards", desc: "Lista narrada em ritmo rápido, com ícones em peças 3D, contadores e a fala escrita na tela.", render: "2d" },
   { id: "edit", name: "Edit / motion", desc: "Tipografia cinética: frases curtas batendo na tela no ritmo da fala.", render: "2d" },
   { id: "historinha", name: "Historinha", desc: "O tema vira uma história com personagem, em páginas de livro ilustrado.", render: "2d" },
   { id: "lista", name: "Top lista", desc: "Contagem regressiva de 5 itens, um número gigante por cena.", render: "2d" },

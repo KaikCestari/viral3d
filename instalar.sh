@@ -18,6 +18,12 @@ npm install --no-fund --no-audit
 echo "› Montando o app…"
 npm run build
 
+# voz, legendas e renderizador (Remotion, Three.js, ícones e o navegador que desenha os quadros): instalados
+# agora, para o primeiro vídeo não esperar por eles
+echo "› Preparando o estúdio de vídeo (alguns minutos, só desta vez)…"
+VIRAL3D_HOME="${VIRAL3D_DATA:-$PWD/dados}/agente" node --no-warnings public/agent.mjs preparar \
+  || echo "! Não deu para preparar tudo agora; o app termina sozinho quando abrir."
+
 if ! need claude && ! need codex; then
   echo
   echo "! Nenhuma IA encontrada. Instale e faça login em uma delas:"

@@ -32,6 +32,8 @@ export type VideoRow = {
   topic: string;
   style: string;
   format: string;
+  /** nome do modelo próprio, se o vídeo usa um */
+  modelo: string | null;
   mode: string;
   autopilot: boolean;
   handle: string | null;
@@ -70,6 +72,8 @@ export type StudioData = {
     topic: string;
     style: string;
     format: string;
+    /** nome do modelo próprio, se o vídeo usa um */
+    modelo: string | null;
     mode: "rapido" | "caprichado";
     autopilot: boolean;
     voice: string | null;
@@ -99,4 +103,33 @@ export type AiStatus = {
   version: number;
   /** Agente mais antigo que o painel: etapas com modelo escolhido esperam na fila até ele se atualizar (reiniciar o Viral3D resolve). */
   outdated: boolean;
+};
+
+/* ------------------------------------------------ modelos próprios */
+/** Receita de um modelo: muda o roteiro e a direção em cima do visual de um formato pronto (`base`). */
+export type ModeloDraft = {
+  name: string;
+  desc: string;
+  base: import("@/lib/content").FormatId;
+  emoji: string;
+  script: string;
+  scenes: string;
+  visual: string;
+  /** duração, em segundos */
+  min: number;
+  max: number;
+  example: string;
+};
+export type Modelo = ModeloDraft & { id: string };
+export type ChatMsg = { role: "user" | "ai"; text: string };
+export type ModeloChat = {
+  id: string;
+  messages: ChatMsg[];
+  draft: ModeloDraft | null;
+  status: "idle" | "queued" | "running" | "error";
+  error: string | null;
+  /** modelo que esta conversa já salvou (salvar de novo atualiza o mesmo) */
+  modelo_id: string | null;
+  /** o rascunho é igual ao modelo salvo */
+  saved: boolean;
 };

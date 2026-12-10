@@ -3,6 +3,7 @@
 import React from "react";
 import { AbsoluteFill, Img } from "remotion";
 import { urlDoEmoji } from "../lib/emoji.js";
+import { ICONE_RESERVA, desenhoDoIcone } from "../lib/icone.js";
 import { clamp, easeInOut, easeOut, mix, prog, rgb, springAt } from "../lib/util.js";
 import { Legendas } from "../overlay/Legendas.jsx";
 import { Progresso } from "../overlay/Titulo.jsx";
@@ -43,9 +44,23 @@ function camposDoEdit(tema) {
 }
 
 const semPonto = (s) => String(s ?? "").replace(/[.,!?;:]+$/, "");
-const figuras = (cena) => (Array.isArray(cena.objects) ? cena.objects : []).filter((o) => o && o.kind === "figura" && o.name);
+const figuras = (cena) => (Array.isArray(cena.objects) ? cena.objects : []).filter((o) => o && (o.kind === "figura" || o.kind === "icone") && o.name);
 
-function Emoji({ emoji, mapa, tam, style }) {
+/** Os desenhos dos ícones do vídeo (props.icones), para qualquer cena desenhar sem repassar a prop. */
+const Icones = React.createContext({});
+
+/** A figura da cena: um ícone vetorial numa cor só, ou um emoji. */
+function Emoji({ fig, mapa, tam, cor = "#ffffff", style }) {
+  const icones = React.useContext(Icones);
+  if (fig.kind === "icone") {
+    const desenho = desenhoDoIcone(icones, fig.name) ?? ICONE_RESERVA;
+    return (
+      <svg viewBox="0 0 256 256" width={tam} height={tam} style={{ position: "absolute", ...style }}>
+        {desenho.map((d, k) => <path key={k} d={d} fill={cor} />)}
+      </svg>
+    );
+  }
+  const emoji = fig.name;
   const url = urlDoEmoji(mapa, emoji);
   if (url) return <Img src={url} style={{ position: "absolute", width: tam, height: tam, ...style }} />;
   return <div style={{ position: "absolute", width: tam, height: tam, fontSize: tam * 0.8, lineHeight: `${tam}px`, textAlign: "center", fontFamily: "'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif", ...style }}>{emoji}</div>;
@@ -85,7 +100,7 @@ function CenaEdit({ cena, i, t, agora, words, tema, emojis, entra }) {
           {numero}{unidade ? <span style={{ fontSize: "0.42em", letterSpacing: "-0.02em", marginLeft: 10, color: fg }}>{unidade}</span> : null}
         </div>
       ) : null}
-      {fig && t >= (fig.at ?? 0) ? <Emoji emoji={fig.name} mapa={emojis} tam={300} style={{ right: 150, bottom: 420, transform: `scale(${springAt(t - (fig.at ?? 0) - 0.1, { freq: 2.4, damp: 0.45 })}) rotate(${Math.sin(t * 3) * 6}deg)` }} /> : null}
+      {fig && t >= (fig.at ?? 0) ? <Emoji fig={fig} cor={forte} mapa={emojis} tam={300} style={{ right: 150, bottom: 420, transform: `scale(${springAt(t - (fig.at ?? 0) - 0.1, { freq: 2.4, damp: 0.45 })}) rotate(${Math.sin(t * 3) * 6}deg)` }} /> : null}
     </AbsoluteFill>
   );
 }
@@ -124,7 +139,7 @@ function CenaPagina({ cena, i, t: tCena, tema, emojis, entra }) {
           return (
             <React.Fragment key={k}>
               {perto > 0.05 ? <div style={{ position: "absolute", left: x - tam * 0.34, top: 960 + tam * 0.44, width: tam * 0.68, height: tam * 0.1, borderRadius: "50%", background: "rgba(90,60,30,.2)", filter: "blur(10px)", opacity: perto, transform: `scale(${Math.min(1, e) * (0.55 + 0.45 * perto)})` }} /> : null}
-              <Emoji emoji={f.name} mapa={emojis} tam={tam} style={{ left: x - tam / 2, top: y - tam / 2, transform: `scale(${e}) rotate(${(1 - Math.min(1, e)) * (k % 2 ? 10 : -10)}deg)`, filter: "drop-shadow(0 18px 14px rgba(90,60,30,.22))" }} />
+              <Emoji fig={f} cor="#3a2a1c" mapa={emojis} tam={tam} style={{ left: x - tam / 2, top: y - tam / 2, transform: `scale(${e}) rotate(${(1 - Math.min(1, e)) * (k % 2 ? 10 : -10)}deg)`, filter: "drop-shadow(0 18px 14px rgba(90,60,30,.22))" }} />
             </React.Fragment>
           );
         })}
@@ -171,7 +186,7 @@ function CenaLista({ cena, i, t: tCena, tema, emojis, entra }) {
           {n}
         </div>
       ) : null}
-      {fig ? <Emoji emoji={fig.name} mapa={emojis} tam={icone} style={{ left: n ? DIREITA - icone : undefined, right: n ? undefined : 150, top: topoIcone, transform: `scale(${k2}) rotate(${Math.sin(t * 2.1) * 5}deg)` }} /> : null}
+      {fig ? <Emoji fig={fig} cor={fg} mapa={emojis} tam={icone} style={{ left: n ? DIREITA - icone : undefined, right: n ? undefined : 150, top: topoIcone, transform: `scale(${k2}) rotate(${Math.sin(t * 2.1) * 5}deg)` }} /> : null}
       <div style={{ position: "absolute", left: 80, right: 150, top: n ? 960 : fig ? 1010 : 520, fontFamily: FONTES.inter, fontWeight: 900, fontSize: corpo, lineHeight: 0.98, letterSpacing: "-0.035em", color: fg, transform: `translateY(${(1 - Math.min(1, k2)) * 80}px)`, opacity: clamp(k2 * 2, 0, 1) }}>
         {titulo}
         {cena.stat?.label ? <div style={{ fontWeight: 600, fontSize: 44, letterSpacing: "-0.01em", lineHeight: 1.15, marginTop: 22, opacity: 0.72 }}>{cena.stat.label}</div> : null}
@@ -184,11 +199,11 @@ function CenaLista({ cena, i, t: tCena, tema, emojis, entra }) {
 
 const CENAS = { edit: CenaEdit, historinha: CenaPagina, lista: CenaLista };
 
-export function Plano({ format, graph, words, tempo, duracao, tema, emojis, capa = false }) {
+export function Plano({ format, graph, words, tempo, duracao, tema, emojis, icones, capa = false }) {
   const cenas = graph.scenes;
   let i = 0;
   for (let k = 0; k < cenas.length; k++) if (tempo >= cenas[k].start) i = k;
-  if (format === "cards") return <PlanoCards graph={graph} words={words} tempo={tempo} tema={tema} emojis={emojis} capa={capa} />;
+  if (format === "cards") return <PlanoCards graph={graph} words={words} tempo={tempo} tema={tema} icones={icones} capa={capa} />;
   const Cena = CENAS[format] ?? CenaEdit;
   const atual = cenas[i], anterior = cenas[i - 1];
   const t = tempo - atual.start;
@@ -197,11 +212,13 @@ export function Plano({ format, graph, words, tempo, duracao, tema, emojis, capa
     ? { variante: "frase", fonte: FONTES.playfair, peso: 600, italico: true, tam: 58, cor: "#3a2a1c", apagada: 0.3, ativa: { cor: tema.destaque === "#ffffff" ? "#c8402f" : mix(tema.destaque, "#3a2a1c", 0.25) } }
     : { variante: "karaoke", fonte: FONTES.inter, peso: 900, tam: 80, caixa: "alta", espaco: -0.03, cor: "#ffffff", contorno: { cor: "#000000", larg: 12 }, sombra: "0 8px 0 rgba(0,0,0,.35)", ativa: { cor: isLight(tema.destaque) ? tema.destaque : mix(tema.destaque, "#ffffff", 0.35) }, apagada: 1 };
   return (
+    <Icones.Provider value={icones ?? {}}>
     <AbsoluteFill style={{ background: fundo, overflow: "hidden" }}>
       {anterior && t < ENTRADA ? <Cena cena={anterior} i={i - 1} t={anterior.end - anterior.start} agora={anterior.end - 0.001} words={words} tema={tema} emojis={emojis} entra={false} /> : null}
       <Cena cena={atual} i={i} t={t} agora={tempo} words={words} tema={tema} emojis={emojis} entra={!!anterior} />
       {format !== "edit" && !capa ? <Legendas words={words} tempo={tempo} tema={{ ...tema, legenda, fundo: { tipo: "papel" } }} escuro={false} /> : null}
       {capa ? null : <Progresso tema={tema} p={tempo / duracao} />}
     </AbsoluteFill>
+    </Icones.Provider>
   );
 }

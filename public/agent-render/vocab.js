@@ -27,6 +27,7 @@ export const KINDS = [
   { id: "prop", desc: "objeto pronto da biblioteca; `name` é o nome dele no catálogo" },
   { id: "modelo", desc: "objeto montado por você com peças em `parts`; `name` é um apelido curto" },
   { id: "figura", desc: "emoji recortado em pé sobre uma base, para o que nem o catálogo nem peças expressam (bicho sem prop, comida, símbolo); `name` é o emoji" },
+  { id: "icone", desc: "ícone vetorial da biblioteca (traço limpo, uma cor), para os formatos 2D; `name` é o nome dele em inglês (\"keyboard\", \"bell\", \"whatsapp-logo\")" },
   { id: "personagem", desc: "bonequinho 3D animado do elenco (lista CAST): anda, acena, aponta, comemora e FALA mexendo a boca com a narração; `name` é o id do elenco (\"menino\", \"robo\"...), `color` troca a roupa e `motion` diz o que ele faz" },
   { id: "ponto", desc: "marcador invisível de um lugar dentro ou na superfície de outro objeto (a garganta do gato, o coração no peito, a peça dentro da máquina): não aparece na maquete, só brilha de leve enquanto uma etiqueta ou um efeito o usa; é alvo de `callouts`, `effects` e `focus`; `name` é um apelido curto e `size` o tamanho do brilho (0.1 a 0.25)" },
 ];
@@ -162,7 +163,7 @@ export const SHAPES = [
 
 /** Sinônimos aceitos (a IA às vezes responde em inglês ou com acento). */
 export const ALIASES = {
-  kind: { model: "modelo", custom: "modelo", figure: "figura", emoji: "figura", standee: "figura", objeto: "prop", object: "prop", marcador: "ponto", marker: "ponto", anchor: "ponto", ancora: "ponto", point: "ponto", alvo: "ponto", character: "personagem", boneco: "personagem", pessoa: "personagem", avatar: "personagem", mascote: "personagem", person: "personagem" },
+  kind: { icon: "icone", icons: "icone", icono: "icone", glyph: "icone", symbol: "icone", model: "modelo", custom: "modelo", figure: "figura", emoji: "figura", standee: "figura", objeto: "prop", object: "prop", marcador: "ponto", marker: "ponto", anchor: "ponto", ancora: "ponto", point: "ponto", alvo: "ponto", character: "personagem", boneco: "personagem", pessoa: "personagem", avatar: "personagem", mascote: "personagem", person: "personagem" },
   stage: {
     grama: "terra", bloco: "terra", solo: "terra", terreno: "terra", grass: "terra", ground: "chao", areia: "deserto", praia: "deserto", sand: "deserto", desert: "deserto",
     marte: "deserto", lua: "deserto", gelo: "neve", snow: "neve", ice: "neve", mar: "agua", oceano: "agua", water: "agua", lago: "agua", asfalto: "cidade", rua: "cidade",

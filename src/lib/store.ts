@@ -3,6 +3,7 @@ import { all, get, getSetting, json, now, run, setSetting, uuid } from "@/lib/db
 import { ENGINES, SKILLS, aiOf, nextSkill, skippedSkills, type EngineId, type SkillSlug } from "@/lib/content";
 import { elevenKey } from "@/lib/elevenlabs";
 import { mediaUrl } from "@/lib/media";
+import { chatTurnRunning, claimChatTurn, expireChatTurns, modelos } from "@/lib/modelos";
 import type { Channel, FailedStep, JobProgress, JobState, StepRow, VideoRow } from "@/lib/panel-types";
 import { LEGACY_JOB_ERROR, LEGACY_SCENES_ERROR, isLegacyScenes, isLegacyScenesSchema } from "@/lib/scene-graph";
 
@@ -15,6 +16,8 @@ export type Video = {
   topic: string;
   style: string;
   format: string;
+  /** modelo próprio (id); null = formato pronto */
+  modelo: string | null;
   mode: "rapido" | "caprichado";
   autopilot: boolean;
   voice: string | null;
@@ -111,11 +114,11 @@ export function getVideo(id: string): Video | null {
   return v ? toVideo(v) : null;
 }
 
-export function createVideo(v: { topic: string; style: string; format: string; mode: string; channel_id: string | null; voice: string | null; autopilot: boolean; ai?: string | null }) {
+export function createVideo(v: { topic: string; style: string; format: string; modelo?: string | null; mode: string; channel_id: string | null; voice: string | null; autopilot: boolean; ai?: string | null }) {
   const id = uuid();
   run(
-    "insert into videos (id, channel_id, topic, style, format, mode, autopilot, voice, ai, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    id, v.channel_id, v.topic, v.style, v.format, v.mode, v.autopilot ? 1 : 0, v.voice, aiOf(v.ai)?.id ?? null, now(),
+    "insert into videos (id, channel_id, topic, style, format, modelo, mode, autopilot, voice, ai, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    id, v.channel_id, v.topic, v.style, v.format, v.modelo ?? null, v.mode, v.autopilot ? 1 : 0, v.voice, aiOf(v.ai)?.id ?? null, now(),
   );
   return id;
 }
@@ -195,6 +198,7 @@ export function videoRows(): VideoRow[] {
   const allSteps = all<{ video_id: string; skill: string; approved: number; output: string }>("select video_id, skill, approved, output from video_steps");
   const open = openJobs();
   const last = lastJobs();
+  const names = new Map(modelos().map((m) => [m.id, m.name]));
   return videos.map((raw) => {
     const v = toVideo(raw);
     const mine = allSteps.filter((s) => s.video_id === v.id);
@@ -209,6 +213,7 @@ export function videoRows(): VideoRow[] {
       topic: v.topic,
       style: v.style,
       format: v.format,
+      modelo: (v.modelo && names.get(v.modelo)) || null,
       mode: v.mode,
       autopilot: v.autopilot,
       handle: v.handle,
@@ -267,6 +272,7 @@ export function setJobProgress(id: string, patch: { progress?: number | null; no
   const note = typeof patch.note === "string" && patch.note.trim() ? patch.note.trim().slice(0, 200) : null;
   const r = run("update skill_jobs set progress = coalesce(?, progress), note = coalesce(?, note) where id = ? and status = 'running'", progress, note, id);
   if (Number(r.changes) > 0) return true;
+  if (chatTurnRunning(id)) return true;
   return Boolean(get("select id from browser_jobs where id = ? and status = 'running'", id));
 }
 
@@ -291,9 +297,9 @@ const FIRST_NOTE: Record<string, string> = {
 
 /**
  * Versão do agente deste painel (VERSION de public/agent.mjs); um agente mais antigo se atualiza ao recebê-la.
- * 8 = renderizador da direção de cena v2 e capa; 9 = narração pela ElevenLabs.
+ * 8 = renderizador da direção de cena v2 e capa; 9 = narração pela ElevenLabs; 10 = prepara o estúdio (voz, Whisper, renderizador) antes do primeiro vídeo.
  */
-export const AGENT_VERSION = 9;
+export const AGENT_VERSION = 10;
 /** Render: só o agente 8 roda a direção de cena v2; o 7 desenharia cenas vazias. */
 const MIN_VERSION: Record<string, number> = { llm: 1, tts: 2, stt: 2, render: 8 };
 export const RENDER_AGENT_VERSION = MIN_VERSION.render;
@@ -330,6 +336,7 @@ export function heartbeat(s: { client: string; engine: string; engines: string[]
     now(), ago(90), ago(40), ago(20),
   );
   run("update browser_jobs set status = 'error', error = 'O agente não respondeu a tempo.', finished_at = ? where status = 'running' and started_at < ?", now(), ago(45));
+  expireChatTurns();
   return currentEngine();
 }
 
@@ -366,6 +373,13 @@ export function claimJob(seen: ClaimInfo = {}): Job | null {
     version: typeof seen.version === "number" && Number.isInteger(seen.version) && seen.version > 0 ? seen.version : last.version,
     engines: seen.engines ?? last.engines,
   };
+  // a conversa de "crie seu modelo" passa na frente: tem alguém esperando a resposta na tela
+  const turn = claimChatTurn();
+  if (turn) {
+    const r = resolveAi(null, state);
+    const model = state.version >= MODEL_AGENT_VERSION ? r.model : null;
+    return { id: turn.id, video_id: "", skill: "modelo", kind: "llm", prompt: turn.prompt, schema: turn.schema, web: false, status: "running", error: null, engine: r.engine, ai: r.ai, model, effort: "low", model_used: null, progress: null, note: null };
+  }
   const queued = all<JobRaw>("select * from skill_jobs where status = 'queued' order by created_at");
   let next: JobRaw | null = null;
   let video: Video | null = null;

@@ -17,7 +17,54 @@ Whisper (transformers.js) · voz neural. Sem conta, sem nuvem, sem chave de API.
 
 ---
 
-## Começar
+## Instalar em 4 passos
+
+O jeito mais fácil é o app pronto. Não precisa de terminal, de conta nem de configurar nada.
+
+**1. Baixe o instalador do seu sistema** em [viral3d-ochre.vercel.app](https://viral3d-ochre.vercel.app/#instalar)
+ou na página de [Releases](https://github.com/KaikCestari/viral3d/releases).
+
+![Página de download com os instaladores para Windows, macOS e Linux](docs/readme/1-baixar.jpg)
+
+| Sistema | O que fazer com o arquivo |
+|---|---|
+| Windows | Dois cliques no `.exe`. Na tela azul do SmartScreen: **Mais informações › Executar assim mesmo** |
+| macOS | Abra o `.dmg` e arraste para Aplicativos. Na primeira vez: **Ajustes › Privacidade e Segurança › Abrir Mesmo Assim** |
+| Linux | `chmod +x Viral3D-*.AppImage` e dois cliques (ou use o `.deb` / `.rpm`) |
+
+**2. Tenha uma IA logada no computador.** O Viral3D usa a sua assinatura do Claude ou do ChatGPT; basta uma:
+
+```bash
+npm i -g @anthropic-ai/claude-code && claude     # Claude Code
+npm i -g @openai/codex && codex                  # ou o Codex (ChatGPT)
+```
+
+**3. Abra o app, escreva o tema e escolha o modelo.** Na primeira vez ele instala sozinho o estúdio de vídeo
+(voz, legendas, Three.js, ícones e renderizador); leva alguns minutos e não pede nada.
+
+![Tela de novo vídeo: tema, modelo, estilo e voz](docs/readme/3-tema.jpg)
+
+**4. Espere o vídeo ficar pronto** e baixe o MP4 ou mande postar. Cada etapa (pesquisa, ganchos, roteiro,
+narração, legendas, direção de cena e animação) aparece no estúdio e pode ser refeita.
+
+![Estúdio com todas as etapas aprovadas e o vídeo final](docs/readme/4-pronto.jpg)
+
+### Crie o seu próprio modelo
+
+Além dos modelos prontos, em **Modelos › Crie seu modelo** você conversa com a IA, conta como é o vídeo que
+quer fazer sempre (o nicho, o tom, uma referência) e ela monta o modelo. Ele fica salvo e aparece na hora de
+criar um vídeo.
+
+![Conversa que cria um modelo, com o cartão do modelo ao lado](docs/readme/5-modelo.jpg)
+
+### Senha (opcional)
+
+Sozinho no seu computador, o painel não precisa de senha. Para proteger, vá em **Conta › Acesso** e defina
+uma: ela fica guardada com hash na pasta de dados, sem editar arquivo nenhum.
+
+---
+
+## Começar pelo código
 
 Requisitos: **Node 22.13+** e o **Claude Code** ou o **Codex** instalado e logado neste computador.
 
@@ -28,7 +75,11 @@ cd viral3d
 npm start            # http://127.0.0.1:3000
 ```
 
-Pronto. Não tem login nem banco para configurar: o `npm start` sobe o painel **e o agente** juntos, e tudo
+O `instalar.sh` já deixa tudo pronto no seu terminal: dependências, o app montado e o estúdio de vídeo
+(voz neural, Whisper, Remotion, Three.js, a biblioteca de ícones e o navegador do render). Para refazer só
+essa última parte: `node public/agent.mjs preparar`.
+
+Não tem login nem banco para configurar: o `npm start` sobe o painel **e o agente** juntos, e tudo
 fica na pasta `dados/` (banco SQLite, narrações e vídeos). Para fazer backup, copie essa pasta.
 
 Desenvolvimento: `npm install && npm run dev`.
@@ -36,7 +87,9 @@ Desenvolvimento: `npm install && npm run dev`.
 ### Acesso
 
 - **Sem senha (padrão):** o app só escuta em `127.0.0.1`, então só este computador abre o painel.
-- **Servidor/VPS ou rede:** defina `VIRAL3D_SENHA` no `.env.local` e rode `npm run start:rede` (escuta em
+- **Com senha:** defina em **Conta › Acesso**, pelo próprio painel (ou `VIRAL3D_SENHA` no `.env.local`, que
+  tem prioridade).
+- **Servidor/VPS ou rede:** com a senha definida, rode `npm run start:rede` (escuta em
   `0.0.0.0` e pede a senha; ele se recusa a subir sem senha). Com Docker:
   ```bash
   docker build -t viral3d .
@@ -223,7 +276,7 @@ no estúdio; a troca vale para as etapas que ainda não começaram.
 | Explicativo 3D | Maquetes 3D no estilo escolhido, cena a cena | 3D (mais lento) |
 | Falante 3D | O próprio assunto ganha olhos e boca e fala com você ("Eu sou o seu fígado...") | 3D |
 | Vlog 3D | Um bonequinho 3D vive o tema num "um dia na vida", falando com a câmera | 3D |
-| Lista em cards | Lista narrada rápida com cartões de interface, contador e a fala escrita na tela | 2D (rápido) |
+| Lista em cards | Lista narrada rápida com ícones em peças 3D (Three.js), contador em anel e a fala escrita na tela | 3D leve |
 | Edit / motion | Tipografia cinética no ritmo da fala, cortes de cor | 2D (rápido) |
 | Historinha | O tema vira história com personagem, em páginas de livro | 2D |
 | Top lista | Contagem de 5 itens, um número gigante por cena | 2D |

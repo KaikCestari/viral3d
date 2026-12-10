@@ -410,6 +410,8 @@ export function useNewVideoRequest(open: () => void) {
     if (url.searchParams.has("novo")) {
       go();
       url.searchParams.delete("novo");
+      url.searchParams.delete("modelo");
+      url.searchParams.delete("formato");
       router.replace(url.pathname + url.search + url.hash, { scroll: false });
     }
     return () => window.removeEventListener(NEW_VIDEO_EVENT, go);

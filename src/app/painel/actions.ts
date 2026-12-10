@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { COOKIE, passwordRequired } from "@/lib/access";
+import { COOKIE, MIN_PASSWORD, SESSION_DAYS, accessToken, checkPassword, passwordFromEnv, passwordRequired, setPanelPassword } from "@/lib/access";
 import { enqueueSkill } from "@/lib/jobs";
+import { getModelo } from "@/lib/modelos";
+import { isHttps } from "@/lib/origin";
 import * as store from "@/lib/store";
 import { connectEleven, disconnectEleven, elevenVoices, refreshEleven } from "@/lib/elevenlabs";
 import { VOICES } from "@/lib/voices";
@@ -20,10 +22,12 @@ export async function createVideo(_: FormState, form: FormData): Promise<FormSta
   if (topic.length < 3) return { error: "Escreva um tema com pelo menos 3 letras." };
   const autopilot = form.get("autopilot") === "on";
   const channel = String(form.get("channel_id") ?? "");
+  const modelo = getModelo(String(form.get("modelo") ?? ""));
   const id = store.createVideo({
     topic: topic.slice(0, 300),
     style: String(form.get("style") ?? "Isométrico"),
-    format: FORMATS.some((f) => f.id === form.get("format")) ? String(form.get("format")) : "explicativo",
+    format: modelo ? modelo.base : FORMATS.some((f) => f.id === form.get("format")) ? String(form.get("format")) : "explicativo",
+    modelo: modelo?.id ?? null,
     mode: form.get("mode") === "caprichado" ? "caprichado" : "rapido",
     channel_id: store.channels().some((c) => c.id === channel) ? channel : null,
     voice: knownVoice(form.get("voice")) ? String(form.get("voice")) : null,
@@ -48,6 +52,32 @@ export async function createChannel(_: FormState, form: FormData): Promise<FormS
 export async function deleteVideo(form: FormData) {
   store.deleteVideo(String(form.get("id")));
   revalidatePath("/painel");
+}
+
+/** Define, troca ou remove a senha do painel (Conta › Acesso). Quem já tem senha precisa informar a atual. */
+export async function savePassword(_: FormState, form: FormData): Promise<FormState> {
+  if (passwordFromEnv()) return { error: "A senha vem de VIRAL3D_SENHA: troque no arquivo de configuração." };
+  const atual = String(form.get("atual") ?? ""), nova = String(form.get("nova") ?? ""), repete = String(form.get("repete") ?? "");
+  const remover = form.get("remover") === "on";
+  if (passwordRequired() && !checkPassword(atual)) {
+    await new Promise((r) => setTimeout(r, 800));
+    return { error: "A senha atual não confere." };
+  }
+  const jar = await cookies();
+  if (remover) {
+    setPanelPassword(null);
+    jar.delete(COOKIE);
+  } else {
+    if (nova.length < MIN_PASSWORD) return { error: `A senha precisa de pelo menos ${MIN_PASSWORD} caracteres.` };
+    if (nova !== repete) return { error: "As duas senhas não são iguais." };
+    setPanelPassword(nova);
+    // quem definiu a senha continua dentro; os outros navegadores caem no login
+    const h = await headers();
+    const secure = process.env.NODE_ENV === "production" && isHttps(h);
+    jar.set(COOKIE, accessToken(), { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * SESSION_DAYS });
+  }
+  revalidatePath("/painel", "layout");
+  return { ok: true };
 }
 
 /** Só existe quando há senha: apaga o cookie de acesso. */

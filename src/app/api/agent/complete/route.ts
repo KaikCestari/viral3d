@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAgent } from "@/lib/agent";
 import { autoSchedule, enqueueNext, finishBrowserTask, refineOutput, videoContext } from "@/lib/jobs";
+import { finishChatTurn } from "@/lib/modelos";
 import { completeJob, getJob } from "@/lib/store";
 import { Schemas, acceptScenes, isAiSkill } from "@/lib/skills-ai";
 
@@ -13,6 +14,10 @@ export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as { id?: string; skill?: string; output?: unknown; error?: string; model_used?: unknown } | null;
   if (body?.id && body.skill === "publicar") {
     await finishBrowserTask(body.id, body.output, body.error ? String(body.error).slice(0, 500) : null);
+    return NextResponse.json({ ok: true });
+  }
+  if (body?.id && body.skill === "modelo") {
+    finishChatTurn(body.id, body.output, body.error ? String(body.error).slice(0, 300) : null);
     return NextResponse.json({ ok: true });
   }
   if (!body?.id || !body.skill || !isAiSkill(body.skill)) return NextResponse.json({ error: "pedido inválido" }, { status: 400 });

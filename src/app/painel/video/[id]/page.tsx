@@ -38,7 +38,7 @@ async function VideoStudio({ params }: { params: Promise<{ id: string }> }) {
         className="max-sm:[&>div:last-child]:w-full"
         meta={
           <>
-            <Badge icon={format.render === "3d" ? "cube" : "type"}>{format.name}</Badge>
+            <Badge icon={format.render === "3d" ? "cube" : "type"}>{video.modelo ?? format.name}</Badge>
             <Badge icon="palette">{video.style}</Badge>
             <Badge icon={video.mode === "caprichado" ? "sparkles" : "bolt"}>{video.mode === "caprichado" ? "Caprichado" : "Rápido"}</Badge>
             {video.handle && <Badge icon="at">{video.handle.replace(/^@/, "")}</Badge>}

@@ -27,7 +27,7 @@ const JOB_TIMEOUT_MS = 15 * 60 * 1000;
 // A direção de cena leva bem mais (uns 12 min no Opus com esforço alto); fica abaixo dos 40 min que o painel espera.
 const SCENES_TIMEOUT_MS = 30 * 60 * 1000;
 // ao mudar, mude também AGENT_VERSION em src/lib/store.ts
-const VERSION = 9;
+const VERSION = 10;
 
 const DEFAULT_VOICE = "pt-BR-AntonioNeural";
 const PIPER_RELEASE = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2";
@@ -794,6 +794,67 @@ async function downloadRenderer(cfg, rdir, info) {
   return m;
 }
 
+/** Instala o renderizador a partir de uma pasta local (o repositório traz public/agent-render ao lado deste arquivo). */
+function copyRenderer(rdir, from) {
+  const m = JSON.parse(fs.readFileSync(path.join(from, "manifest.json"), "utf8"));
+  if (!Array.isArray(m.files) || !m.files.includes("run.mjs") || m.files.some((f) => !rendererPath(rdir, f))) throw new Error("o manifest do renderizador desta pasta está inválido");
+  const listed = Array.isArray(m.packages) && m.packages.length && m.packages.every((p) => typeof p === "string" && PINNED_PACKAGE.test(p));
+  const stamp = JSON.stringify({ version: m.version, hash: m.hash });
+  let current = null;
+  try { current = fs.readFileSync(path.join(rdir, ".manifest"), "utf8").trim(); } catch {}
+  if (current !== stamp || !m.files.every((f) => fs.existsSync(rendererPath(rdir, f)))) {
+    fs.mkdirSync(rdir, { recursive: true });
+    for (const name of fs.readdirSync(rdir)) if (name !== "public" && name !== "node_modules") fs.rmSync(path.join(rdir, name), { recursive: true, force: true });
+    for (const rel of m.files) {
+      const file = rendererPath(rdir, rel);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.copyFileSync(path.join(from, ...rel.split("/")), file);
+    }
+    fs.mkdirSync(path.join(rdir, "public"), { recursive: true });
+    fs.writeFileSync(path.join(rdir, ".manifest"), stamp);
+  }
+  return { packages: listed ? m.packages : RENDER_PACKAGES, stamp };
+}
+
+const READY_FILE = () => path.join(RUNTIME_DIR(), ".preparado");
+const BROWSER_SCRIPT = `import { ensureBrowser } from "@remotion/renderer";
+let said = false;
+await ensureBrowser({ logLevel: "error", onBrowserDownload: () => ({ version: null, onProgress: ({ alreadyAvailable, percent }) => {
+  if (alreadyAvailable) return;
+  if (!said) { said = true; console.log("baixando o navegador do renderizador…"); }
+  if (percent === 1) console.log("navegador pronto");
+} }) });
+`;
+
+/**
+ * Deixa pronto de uma vez o que cada etapa instalaria na primeira vez que rodasse: a voz, o Whisper e o
+ * renderizador de vídeo (pacotes, Three.js, biblioteca de ícones e o navegador que desenha os quadros).
+ * `from`: pasta local do renderizador; sem ela, os arquivos vêm do painel. Não repete o que já está feito.
+ */
+async function prepareAll(cfg, { from = null, force = false } = {}) {
+  const dir = RUNTIME_DIR();
+  const rdir = path.join(dir, "renderer");
+  let info;
+  if (from) info = copyRenderer(rdir, from);
+  else {
+    info = await rendererManifest(cfg, rdir);
+    if (!info.fresh) await downloadRenderer(cfg, rdir, info);
+  }
+  let done = null;
+  try { done = fs.readFileSync(READY_FILE(), "utf8").trim(); } catch {}
+  if (!force && done === info.stamp) return false;
+  log("preparando o estúdio de vídeo (só na primeira vez e a cada atualização; pode levar alguns minutos)");
+  await ensureRuntime(cfg, ["msedge-tts"], "a voz neural");
+  await ensureRuntime(cfg, ["@huggingface/transformers", "mpg123-decoder"], "o Whisper");
+  await ensureRuntime(cfg, info.packages, "o renderizador de vídeo (Remotion e Three.js)");
+  const script = path.join(dir, "navegador.mjs");
+  fs.writeFileSync(script, BROWSER_SCRIPT);
+  await run(cfg, process.execPath, [script], "", dir, true);
+  fs.writeFileSync(READY_FILE(), info.stamp);
+  log(c.ok("estúdio de vídeo pronto: voz, legendas, Three.js, ícones e renderizador instalados"));
+  return true;
+}
+
 // Modos de vídeo (WebGL) que o navegador do render aceita. VIRAL3D_GL (ou --gl no connect) força um deles.
 const GL_MODES = ["angle", "angle-egl", "egl", "swangle", "swiftshader", "vulkan"];
 
@@ -1146,6 +1207,7 @@ async function loop(cfg, local = false, autoUpdate = false) {
   beat().catch(() => {});
   setInterval(() => beat().catch(() => {}), BEAT_MS);
   let warned = false;
+  let prepared = false;
   for (;;) {
     try {
       const { job, engine, storage } = await api(cfg, "claim", { version: VERSION, engines });
@@ -1156,6 +1218,12 @@ async function loop(cfg, local = false, autoUpdate = false) {
         busy = true;
         try { await handle(cfg, job, current, storage, engines); } finally { busy = false; }
         continue;
+      }
+      // fila vazia: adianta as instalações, para o primeiro vídeo não esperar por elas
+      if (!prepared) {
+        prepared = true;
+        busy = true;
+        try { await prepareAll(cfg); } catch (e) { log(c.dim(`não deu para preparar o estúdio agora (${String(e.message).slice(0, 160)}); cada etapa instala o que precisar`)); } finally { busy = false; }
       }
     } catch (e) {
       if (e.status === 401 && !local) {
@@ -1372,11 +1440,20 @@ async function main() {
       console.log(`${c.ok("✓")} Whisper: ${r.words.length} palavras · “${r.text}”`);
       return console.log(c.dim(`áudio de teste: ${audio}`));
     }
+    case "preparar": {
+      // instalação pelo repositório: o renderizador está em agent-render/, ao lado deste arquivo
+      const from = path.join(path.dirname(fileURLToPath(import.meta.url)), "agent-render");
+      const cfg = { ...loadConfig(), path: process.env.PATH };
+      if (!fs.existsSync(path.join(from, "manifest.json")) && !cfg.url) throw new Error("rode este comando na pasta do Viral3D, ou depois do connect.");
+      fs.mkdirSync(DIR, { recursive: true });
+      const did = await prepareAll(cfg, { from: fs.existsSync(path.join(from, "manifest.json")) ? from : null, force: flags.force === true });
+      return console.log(did ? "Tudo instalado." : "Já estava tudo instalado.");
+    }
     case "stop":
       uninstallService();
       return console.log("Parado e removido do segundo plano. Para voltar, rode o comando connect do painel.");
     default:
-      console.log("uso: node viral3d.mjs connect --token CHAVE --url https://seusite [--engine claude|codex] [--gl MODO] [--foreground]\n     node viral3d.mjs status | logs | selftest | stop");
+      console.log("uso: node viral3d.mjs connect --token CHAVE --url https://seusite [--engine claude|codex] [--gl MODO] [--foreground]\n     node viral3d.mjs status | logs | selftest | preparar | stop");
   }
 }
 
