@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { ONLINE_WINDOW_MS } from "@/lib/agent";
 import { ENGINES, type EngineId } from "@/lib/content";
 import { mediaUrl } from "@/lib/media";
+import { getModelo } from "@/lib/modelos";
 import type { AiStatus, StudioData } from "@/lib/panel-types";
 import { AGENT_VERSION, agentState, aiDefault, currentEngine, getVideo, profile, videoState } from "@/lib/store";
 
@@ -38,7 +39,7 @@ export function studioData(videoId: string): StudioData | null {
   const { steps, jobs, failed, skipped, next, pronto, videoPath, posterPath } = videoState(videoId);
   const audioPath = (steps.find((s) => s.skill === "narracao")?.output as { audio_path?: string } | undefined)?.audio_path;
   return {
-    video: { id: video.id, topic: video.topic, style: video.style, format: video.format, mode: video.mode, autopilot: video.autopilot, voice: video.voice, handle: video.handle, ai: video.ai, created_at: video.created_at },
+    video: { id: video.id, topic: video.topic, style: video.style, format: video.format, modelo: getModelo(video.modelo)?.name ?? null, mode: video.mode, autopilot: video.autopilot, voice: video.voice, handle: video.handle, ai: video.ai, created_at: video.created_at },
     steps,
     jobs,
     failed,

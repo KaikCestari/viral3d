@@ -2,16 +2,19 @@ import "server-only";
 import type { SkillSlug } from "@/lib/content";
 import { buildJob, fitScenes, isAiSkill, narrationSeconds, spokenLines, type AiSkill, type SkillOutput, type VideoContext } from "@/lib/skills-ai";
 import { finishBrowserJob, getBrowserJob, getJob, getPost, setPostStatus, createPost, enqueueJob, getVideo, logEvent, nextFor, pendingJob, posts, publishSettings, steps } from "@/lib/store";
+import { getModelo } from "@/lib/modelos";
 import { alignWords } from "@/lib/timing";
 
 export function videoContext(videoId: string): VideoContext | null {
   const v = getVideo(videoId);
   if (!v) return null;
   const outputs = Object.fromEntries(steps(videoId).map((s) => [s.skill, s.output])) as Partial<Record<SkillSlug, unknown>>;
+  const m = getModelo(v.modelo);
   return {
     topic: v.topic,
     style: v.style,
-    format: v.format,
+    format: m?.base ?? v.format,
+    custom: m ? { name: m.name, script: m.script, scenes: m.scenes, visual: m.visual, min: m.min, max: m.max } : null,
     mode: v.mode,
     handle: v.handle,
     steps: outputs,

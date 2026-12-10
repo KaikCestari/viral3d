@@ -16,6 +16,7 @@ type NavItem = { href: string; label: string; icon: IconName };
 export const NAV_MAIN: NavItem[] = [
   { href: "/painel", label: "Produção", icon: "reel" },
   { href: "/painel/biblioteca", label: "Biblioteca", icon: "library" },
+  { href: "/painel/modelos", label: "Modelos", icon: "sparkles" },
   { href: "/painel/fluxo", label: "Postagens", icon: "send" },
 ];
 export const NAV_SETTINGS: NavItem[] = [
@@ -129,7 +130,7 @@ export function PanelShell({
     setMore(false);
   }
 
-  const moreActive = NAV_SETTINGS.some((n) => isActive(path, n.href));
+  const moreActive = [NAV_MAIN[2], ...NAV_SETTINGS].some((n) => isActive(path, n.href));
 
   return (
     <div className="panel min-h-dvh lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
@@ -182,7 +183,7 @@ export function PanelShell({
             <Icon name="plus" size={22} />
           </button>
         </div>
-        <TabLink item={NAV_MAIN[2]} path={path} />
+        <TabLink item={NAV_MAIN[3]} path={path} />
         <button type="button" className="ui-tab-item" aria-haspopup="dialog" aria-expanded={more} aria-current={moreActive && !more ? "page" : undefined} onClick={() => setMore(true)}>
           <Icon name="menu" size={20} />
           <span>Mais</span>
@@ -191,7 +192,7 @@ export function PanelShell({
 
       <Dialog open={more} onClose={() => setMore(false)} title="Menu" closeLabel="Fechar menu">
         <nav aria-label="Ajustes" className="-mx-1 grid gap-0.5">
-          {NAV_SETTINGS.map((n) => (
+          {[NAV_MAIN[2], ...NAV_SETTINGS].map((n) => (
             <NavLink key={n.href} item={n} path={path} large onNavigate={() => setMore(false)} />
           ))}
         </nav>

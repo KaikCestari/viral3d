@@ -4,7 +4,7 @@ import { NewVideoButton } from "@/components/panel/client";
 import { Icon, SKILL_ICON } from "@/components/panel/icons";
 import { PageHeader, Section, Skeleton, Stack, cx } from "@/components/panel/ui";
 import { ENGINES, SKILLS, aiOf, type EngineId } from "@/lib/content";
-import type { AiStatus, VideoRow } from "@/lib/panel-types";
+import type { AiStatus, Modelo, VideoRow } from "@/lib/panel-types";
 import { NewVideoPanel, PipelineBoard } from "../pipeline";
 import type { Voice } from "@/lib/voices";
 
@@ -26,6 +26,7 @@ export function PipelineView({
   channels,
   defaultVoice,
   voices,
+  modelos,
   ai,
   social,
 }: {
@@ -34,6 +35,7 @@ export function PipelineView({
   channels: { id: string; handle: string }[];
   defaultVoice?: string | null;
   voices?: Voice[];
+  modelos?: Modelo[];
   ai: AiStatus;
   social: SocialStatus;
 }) {
@@ -54,12 +56,12 @@ export function PipelineView({
 
         {empty ? (
           <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
-            <NewVideoPanel inline channels={channels} defaultVoice={defaultVoice} voices={voices} ai={ai} agent={agent} />
+            <NewVideoPanel inline channels={channels} defaultVoice={defaultVoice} voices={voices} modelos={modelos} ai={ai} agent={agent} />
             <HowItWorks />
           </div>
         ) : (
           <>
-            <NewVideoPanel inline={false} channels={channels} defaultVoice={defaultVoice} voices={voices} ai={ai} agent={agent} />
+            <NewVideoPanel inline={false} channels={channels} defaultVoice={defaultVoice} voices={voices} modelos={modelos} ai={ai} agent={agent} />
             <Section title="Vídeos" count={videos.length} actions={<Legend />}>
               <PipelineBoard videos={videos} agent={agent} />
             </Section>

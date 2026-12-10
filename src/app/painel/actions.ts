@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { COOKIE, MIN_PASSWORD, SESSION_DAYS, accessToken, checkPassword, passwordFromEnv, passwordRequired, setPanelPassword } from "@/lib/access";
 import { enqueueSkill } from "@/lib/jobs";
+import { getModelo } from "@/lib/modelos";
 import { isHttps } from "@/lib/origin";
 import * as store from "@/lib/store";
 import { connectEleven, disconnectEleven, elevenVoices, refreshEleven } from "@/lib/elevenlabs";
@@ -21,10 +22,12 @@ export async function createVideo(_: FormState, form: FormData): Promise<FormSta
   if (topic.length < 3) return { error: "Escreva um tema com pelo menos 3 letras." };
   const autopilot = form.get("autopilot") === "on";
   const channel = String(form.get("channel_id") ?? "");
+  const modelo = getModelo(String(form.get("modelo") ?? ""));
   const id = store.createVideo({
     topic: topic.slice(0, 300),
     style: String(form.get("style") ?? "Isométrico"),
-    format: FORMATS.some((f) => f.id === form.get("format")) ? String(form.get("format")) : "explicativo",
+    format: modelo ? modelo.base : FORMATS.some((f) => f.id === form.get("format")) ? String(form.get("format")) : "explicativo",
+    modelo: modelo?.id ?? null,
     mode: form.get("mode") === "caprichado" ? "caprichado" : "rapido",
     channel_id: store.channels().some((c) => c.id === channel) ? channel : null,
     voice: knownVoice(form.get("voice")) ? String(form.get("voice")) : null,

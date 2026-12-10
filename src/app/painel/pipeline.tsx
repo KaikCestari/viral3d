@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { SKILLS, VIDEOS, aiOf, formatOf, type Skill } from "@/lib/content";
-import type { AiStatus, JobProgress, VideoRow } from "@/lib/panel-types";
+import { FORMATS, SKILLS, VIDEOS, aiOf, formatOf, type Skill } from "@/lib/content";
+import type { AiStatus, JobProgress, Modelo, VideoRow } from "@/lib/panel-types";
 import { Dialog, Menu, MenuItem, MenuSeparator, SubmitButton, toast, useNewVideoRequest } from "@/components/panel/client";
 import { ENGINE_ICON, Icon, SKILL_ICON, type IconName } from "@/components/panel/icons";
 import { stepLabel, stepStateOf, type StepState } from "@/components/panel/steps";
@@ -33,6 +33,7 @@ export function NewVideoPanel({
   channels,
   defaultVoice,
   voices,
+  modelos,
   ai,
   agent,
 }: {
@@ -40,6 +41,7 @@ export function NewVideoPanel({
   channels: { id: string; handle: string }[];
   defaultVoice?: string | null;
   voices?: Voice[];
+  modelos?: Modelo[];
   ai: AiStatus;
   agent: AgentState;
 }) {
@@ -49,6 +51,12 @@ export function NewVideoPanel({
   const topicRef = useRef<HTMLTextAreaElement>(null);
 
   useNewVideoRequest(() => {
+    // vindo de Modelos: /painel?novo=1&modelo=<id> ou &formato=<id> já abre com ele marcado
+    const asked = new URL(window.location.href).searchParams;
+    const m = modelos?.find((x) => x.id === asked.get("modelo"));
+    const f = FORMATS.find((x) => x.id === asked.get("formato"));
+    if (m) setDraft((d) => ({ ...d, modelo: m.id, format: m.base }));
+    else if (f) setDraft((d) => ({ ...d, modelo: "", format: f.id }));
     if (!inline) return setOpen(true);
     const el = topicRef.current;
     el?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -70,7 +78,7 @@ export function NewVideoPanel({
   };
 
   const form = (variant: "inline" | "dialog") => (
-    <NewVideoForm variant={variant} channels={channels} defaultVoice={defaultVoice} voices={voices} ai={ai} draft={draft} onDraftChange={setDraft} onCreated={onCreated} topicRef={topicRef} />
+    <NewVideoForm variant={variant} channels={channels} defaultVoice={defaultVoice} voices={voices} modelos={modelos} ai={ai} draft={draft} onDraftChange={setDraft} onCreated={onCreated} topicRef={topicRef} />
   );
 
   if (inline) {
@@ -279,7 +287,7 @@ function VideoLine({
         </Link>
         <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-cap text-fg3">
           <span className="truncate">
-            {formatOf(v.format).name} · {v.style}
+            {v.modelo ?? formatOf(v.format).name} · {v.style}
             {v.handle ? ` · @${v.handle}` : ""}
           </span>
           {ai && (

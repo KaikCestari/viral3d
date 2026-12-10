@@ -97,6 +97,8 @@ export type VideoContext = {
   /** define também o idioma do vídeo */
   voice?: string | null;
   format?: string | null;
+  /** modelo próprio: troca o roteiro, o tamanho e a direção do formato de base (`format`) */
+  custom?: { name: string; script: string; scenes: string; visual: string; min: number; max: number } | null;
   /** null = automático (só importa no modo reserva pela API) */
   ai?: string | null;
 };
@@ -142,7 +144,7 @@ const FORMAT_BRIEF: Record<string, { name: string; script: string; scenes: strin
     script:
       "Lista narrada rápida, no tom de quem mostra achados para um amigo: abra dizendo o que são e quantos (\"Essas são as 7 skills do Claude que estão explodindo no GitHub agora.\") com um benefício imediato (\"é tudo de graça\"); depois cada item com o nome e UMA frase concreta do que ele faz por quem ouve (\"A primeira é a Hallmark: tira a cara de feito por IA do seu site.\"). Guarde a favorita ou a mais forte para o fim (\"e a sétima é a minha favorita\"), feche com um número que soma tudo e uma chamada para comentar uma palavra (\"Quer o link de cada uma? Comenta 7 que eu te mando no direct.\"). Frases curtas, fala corrida, sem enrolação entre os itens.",
     scenes: "Uma cena por item, mais a abertura e o fecho (de 6 a 10 itens).",
-    visual: "Fundo escuro com brilho colorido, barra de capítulos no alto, a fala escrita na tela palavra por palavra e um cartão de interface no centro (ícone do item, contador ou janela de app).",
+    visual: "Fundo escuro com brilho colorido, barra de capítulos no alto, a fala escrita na tela palavra por palavra e, no centro, uma peça 3D brilhante com o ícone do item em relevo (ou um anel 3D contando um número), com outras peças flutuando ao fundo.",
   },
   lista: {
     name: "Top lista (contagem regressiva)",
@@ -154,14 +156,27 @@ const FORMAT_BRIEF: Record<string, { name: string; script: string; scenes: strin
 };
 export const formatBrief = (f?: string | null) => FORMAT_BRIEF[f ?? "explicativo"] ?? FORMAT_BRIEF.explicativo;
 
+/** O formato do vídeo; num modelo próprio, o roteiro é o do modelo e o visual é o da base com a direção dele por cima. */
+function briefOf(ctx: VideoContext) {
+  const base = formatBrief(ctx.format);
+  const c = ctx.custom;
+  if (!c) return base;
+  return {
+    name: `${c.name} (modelo próprio, com o visual de ${base.name})`,
+    script: c.script,
+    scenes: c.scenes,
+    visual: c.visual ? `${base.visual} Direção deste modelo: ${c.visual}` : base.visual,
+  };
+}
+
 /** A voz fala ~2,5 palavras por segundo com as pausas; no edit, de frases muito curtas, ~1,9. */
 function scriptSize(ctx: VideoContext) {
   const deep = ctx.mode === "caprichado";
   const edit = ctx.format === "edit";
   const cards = ctx.format === "cards";
-  const [min, max] = edit ? [25, 40] : cards ? (deep ? [65, 85] : [50, 70]) : deep ? [60, 90] : [35, 50];
+  const [min, max] = ctx.custom ? [ctx.custom.min, ctx.custom.max] : edit ? [25, 40] : cards ? (deep ? [65, 85] : [50, 70]) : deep ? [60, 90] : [35, 50];
   const rate = edit ? 1.9 : cards ? 3 : 2.5;
-  const scenes = ctx.format === "lista" ? "7" : cards ? "8 a 12" : edit ? "10 a 16" : deep ? "12 a 18" : "7 a 11";
+  const scenes = ctx.custom ? `${Math.max(4, Math.round(min / 6))} a ${Math.max(6, Math.round(max / 4))}` : ctx.format === "lista" ? "7" : cards ? "8 a 12" : edit ? "10 a 16" : deep ? "12 a 18" : "7 a 11";
   const five = (n: number) => Math.round(n / 5) * 5;
   return { min, max, rate, scenes, words: [five(min * rate), five(max * rate)] as const };
 }
@@ -189,7 +204,7 @@ export function renderStyle(style: string | null | undefined): string {
 }
 
 function header(ctx: VideoContext) {
-  const fmt = formatBrief(ctx.format);
+  const fmt = briefOf(ctx);
   return [
     `Tema do vídeo: "${ctx.topic}"`,
     `Formato: ${fmt.name}. ${fmt.script}`,
@@ -237,7 +252,7 @@ const STORY_PIECES_2D =
   "- Cada cena tem só três peças: um título curto, de uma a três figuras (emojis grandes, de leitura imediata) e, quando a fala diz um número, um número em destaque. Não há palco, setas, partículas, etiquetas presas a objetos nem movimento de câmera.";
 
 function task(skill: AiSkill, ctx: VideoContext, report?: string): string {
-  const fmt = formatBrief(ctx.format);
+  const fmt = briefOf(ctx);
   const flat = formatOf(ctx.format).render === "2d";
   const hooks = (ctx.steps.ganchos as SkillOutput<"ganchos"> | undefined)?.hooks;
   const hook = hooks?.[ctx.hookChoice ?? 0]?.text ?? hooks?.[0]?.text ?? "";
@@ -287,7 +302,7 @@ Sua etapa: roteiro. Escreva a narração completa do vídeo, cena por cena. O qu
 
 Tamanho: de ${size.min} a ${size.max} segundos, em ${size.scenes} cenas. A voz fala cerca de ${String(size.rate).replace(".", ",")} palavras por segundo já contando as pausas, então o roteiro inteiro tem de ${size.words[0]} a ${size.words[1]} palavras. Conte as palavras antes de entregar: roteiro comprido é o erro mais comum, e o vídeo que passa do tempo perde gente no fim.${fmt.scenes ? ` ${fmt.scenes}` : ""}${ctx.format === "edit" ? "" : " Cada cena tem de 3 a 7 segundos de fala (umas 8 a 18 palavras): mais longa que isso, a imagem fica parada tempo demais e a atenção cai; mais curta, não dá tempo de ler a tela. A exceção é a cena do gancho, que dura só o que o gancho dura."}
 
-Estrutura, pensada para a pessoa ficar até o fim${["lista", "historinha", "falante", "vlog", "cards"].includes(ctx.format ?? "") ? " (adapte ao formato descrito acima, que manda na ordem das cenas)" : ""}:
+Estrutura, pensada para a pessoa ficar até o fim${ctx.custom || ["lista", "historinha", "falante", "vlog", "cards"].includes(ctx.format ?? "") ? " (adapte ao formato descrito acima, que manda na ordem das cenas)" : ""}:
 1. Gancho (cena 1): o gancho escolhido, palavra por palavra, e só ele.
 2. Promessa (cena 2): uma frase que diz o que a pessoa ganha se ficar, sem entregar a resposta. É ela que transforma curiosidade em compromisso ("E o motivo está dentro do seu olho.").
 3. Desenvolvimento: uma ideia por cena, cada cena puxando a seguinte. Comece pelo que a pessoa já conhece e leve até o que ela não sabe.
@@ -383,7 +398,7 @@ export function spokenLines(ctx: VideoContext): string[] {
 }
 
 function cenasTask(ctx: VideoContext) {
-  const fmt = formatBrief(ctx.format);
+  const fmt = briefOf(ctx);
   const story = (ctx.steps.storyboard as SkillOutput<"storyboard"> | undefined)?.scenes ?? [];
   const words: TimedWord[] = (ctx.steps.sincronia as SkillOutput<"sincronia"> | undefined)?.words ?? [];
   const duration = narrationSeconds(ctx);

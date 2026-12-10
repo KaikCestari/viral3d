@@ -134,6 +134,33 @@ const SCHEMA: string[] = [
   alter table skill_jobs add column model_used text;
   alter table video_steps add column model_used text;
   `,
+  // v5: modelos criados pela pessoa (formato próprio em cima de um formato pronto) e a conversa que os cria
+  `
+  alter table videos add column modelo text;
+
+  create table modelos (
+    id text primary key,
+    name text not null,
+    descr text not null default '',
+    base text not null,
+    emoji text not null default '✨',
+    brief text not null,
+    created_at text not null
+  );
+
+  create table modelo_chats (
+    id text primary key,
+    messages text not null default '[]',
+    draft text,
+    status text not null default 'idle',
+    error text,
+    job_id text,
+    started_at text,
+    modelo_id text,
+    created_at text not null,
+    updated_at text not null
+  );
+  `,
 ];
 
 function open() {
