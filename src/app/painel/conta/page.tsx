@@ -2,13 +2,13 @@ import { Suspense, type ReactNode } from "react";
 import { CopyButton, SubmitButton } from "@/components/panel/client";
 import { Icon } from "@/components/panel/icons";
 import { Avatar, PageHeader, Skeleton, StatusPill } from "@/components/panel/ui";
-import { passwordRequired } from "@/lib/access";
+import { MIN_PASSWORD, passwordFromEnv, passwordRequired } from "@/lib/access";
 import { DATA_DIR } from "@/lib/db";
 import { isDesktop } from "@/lib/desktop";
 import { panelSession } from "@/lib/panel-data";
 import { profile } from "@/lib/store";
 import { signOut } from "../actions";
-import { ProfileForm } from "./client";
+import { PasswordForm, ProfileForm } from "./client";
 
 export default function ContaPage() {
   return (
@@ -53,6 +53,7 @@ async function Conta() {
   const saved = profile().name?.trim() ?? "";
   const name = saved || "Este computador";
   const locked = passwordRequired();
+  const fromEnv = passwordFromEnv();
   const desktop = isDesktop();
 
   return (
@@ -81,7 +82,7 @@ async function Conta() {
           ) : (
             <StatusPill icon="monitor" className="justify-self-start">Só este computador</StatusPill>
           )}
-          {locked ? (
+          {fromEnv ? (
             <p className="text-body text-fg2">
               O painel pede a senha definida em <Code>VIRAL3D_SENHA</Code>. Para trocar, edite o{" "}
               {desktop ? (
@@ -95,18 +96,14 @@ async function Conta() {
               )}
             </p>
           ) : (
-            <p className="text-body text-fg2">
-              Sem login: o Viral3D só aceita conexões deste computador (<Code>127.0.0.1</Code>).{" "}
-              {desktop ? (
-                <>
-                  Para pedir uma senha ao abrir, defina <Code>VIRAL3D_SENHA</Code> no <Code>config.env</Code> (menu Arquivo › Abrir configuração) e abra o app de novo.
-                </>
-              ) : (
-                <>
-                  Para abrir num servidor ou na rede, defina <Code>VIRAL3D_SENHA</Code> no <Code>.env.local</Code> e use <Code>npm run start:rede</Code>.
-                </>
-              )}
-            </p>
+            <>
+              <p className="text-body text-fg2">
+                {locked
+                  ? "O painel pede esta senha ao abrir. A sessão vale 30 dias em cada navegador; trocar a senha desconecta os outros."
+                  : "Sem login: o Viral3D só aceita conexões deste computador. Defina uma senha para o painel pedir login ao abrir."}
+              </p>
+              <PasswordForm locked={locked} min={MIN_PASSWORD} />
+            </>
           )}
         </div>
       </Row>
