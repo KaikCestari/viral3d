@@ -792,8 +792,11 @@ function applyUpdate(restart) {
   pendingUpdate = null;
   try {
     if (u.kind === "appimage") {
-      fs.renameSync(u.file, process.env.APPIMAGE);
-      if (restart) app.relaunch({ execPath: process.env.APPIMAGE });
+      const appimage = process.env.APPIMAGE;
+      fs.renameSync(u.file, appimage);
+      // app.relaunch não reabre um AppImage (o ajudante morre junto quando a montagem antiga é desfeita): um
+      // processo solto espera este app fechar e abre o arquivo novo, sem herdar nada da montagem antiga
+      if (restart) spawn("/bin/sh", ["-c", 'while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; exec "$2"', "sh", String(process.pid), appimage], { detached: true, stdio: "ignore", env: childBaseEnv(), cwd: path.dirname(appimage) }).unref();
     } else {
       // instalador NSIS em modo silencioso; --force-run abre o app no fim
       spawn(u.file, ["/S", ...(restart ? ["--force-run"] : [])], { detached: true, stdio: "ignore", windowsHide: true }).unref();

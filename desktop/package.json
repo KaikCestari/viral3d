@@ -1,7 +1,7 @@
 {
   "name": "viral3d-desktop",
   "productName": "Viral3D",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Transforma um tema em vídeo vertical em 3D, com agentes prontos.",
   "main": "main.cjs",
   "desktopName": "viral3d.desktop",
