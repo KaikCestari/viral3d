@@ -19,7 +19,21 @@ export const LIMITS = {
   size: [0.12, 1.3],
   height: [0, 1.6],
   figuras2d: 3,
+  telaLinhas: 5,
+  telaChars: 38,
 };
+
+/** Tipos de tela do celular 3D (formato cards). As linhas da tela são os \`callouts\` presos a ela. */
+export const TELAS = [
+  { id: "lista", desc: "itens numerados em cartões, um por linha (passos, recursos, opções)" },
+  { id: "conversa", desc: "balões de mensagem alternando os dois lados (linhas ímpares de um lado, pares do outro)" },
+  { id: "busca", desc: "campo de busca digitando a 1ª linha; as outras viram resultados" },
+  { id: "notificacoes", desc: "tela de bloqueio com o relógio e cada linha chegando como notificação" },
+  { id: "ajustes", desc: "linhas de configuração, cada uma com uma chave que liga" },
+  { id: "grafico", desc: "barras que crescem; cada linha é \"rótulo: número\" (\"2020: 35%\")" },
+  { id: "chamada", desc: "tela de ligação: a 1ª linha é quem liga, a 2ª o que aparece embaixo do nome" },
+  { id: "terminal", desc: "janela de comandos: linhas ímpares são o comando digitado, pares a resposta" },
+];
 
 export const FLAT_FORMATS = ["edit", "historinha", "lista", "cards"];
 
@@ -28,6 +42,7 @@ export const KINDS = [
   { id: "modelo", desc: "objeto montado por você com peças em `parts`; `name` é um apelido curto" },
   { id: "figura", desc: "emoji recortado em pé sobre uma base, para o que nem o catálogo nem peças expressam (bicho sem prop, comida, símbolo); `name` é o emoji" },
   { id: "icone", desc: "ícone vetorial da biblioteca (traço limpo, uma cor), para os formatos 2D; `name` é o nome dele em inglês (\"keyboard\", \"bell\", \"whatsapp-logo\")" },
+  { id: "tela", desc: "celular 3D com uma tela de interface, só no formato cards; `name` é o tipo da tela (lista TELAS) e o conteúdo vem dos `callouts` cujo `target` é o `id` dela" },
   { id: "personagem", desc: "bonequinho 3D animado do elenco (lista CAST): anda, acena, aponta, comemora e FALA mexendo a boca com a narração; `name` é o id do elenco (\"menino\", \"robo\"...), `color` troca a roupa e `motion` diz o que ele faz" },
   { id: "ponto", desc: "marcador invisível de um lugar dentro ou na superfície de outro objeto (a garganta do gato, o coração no peito, a peça dentro da máquina): não aparece na maquete, só brilha de leve enquanto uma etiqueta ou um efeito o usa; é alvo de `callouts`, `effects` e `focus`; `name` é um apelido curto e `size` o tamanho do brilho (0.1 a 0.25)" },
 ];
@@ -163,7 +178,7 @@ export const SHAPES = [
 
 /** Sinônimos aceitos (a IA às vezes responde em inglês ou com acento). */
 export const ALIASES = {
-  kind: { icon: "icone", icons: "icone", icono: "icone", glyph: "icone", symbol: "icone", model: "modelo", custom: "modelo", figure: "figura", emoji: "figura", standee: "figura", objeto: "prop", object: "prop", marcador: "ponto", marker: "ponto", anchor: "ponto", ancora: "ponto", point: "ponto", alvo: "ponto", character: "personagem", boneco: "personagem", pessoa: "personagem", avatar: "personagem", mascote: "personagem", person: "personagem" },
+  kind: { screen: "tela", phone: "tela", celular: "tela", device: "tela", icon: "icone", icons: "icone", icono: "icone", glyph: "icone", symbol: "icone", model: "modelo", custom: "modelo", figure: "figura", emoji: "figura", standee: "figura", objeto: "prop", object: "prop", marcador: "ponto", marker: "ponto", anchor: "ponto", ancora: "ponto", point: "ponto", alvo: "ponto", character: "personagem", boneco: "personagem", pessoa: "personagem", avatar: "personagem", mascote: "personagem", person: "personagem" },
   stage: {
     grama: "terra", bloco: "terra", solo: "terra", terreno: "terra", grass: "terra", ground: "chao", areia: "deserto", praia: "deserto", sand: "deserto", desert: "deserto",
     marte: "deserto", lua: "deserto", gelo: "neve", snow: "neve", ice: "neve", mar: "agua", oceano: "agua", water: "agua", lago: "agua", asfalto: "cidade", rua: "cidade",

@@ -1,6 +1,6 @@
 {
-  "version": 34,
-  "hash": "fb5adca5e8bd1136",
+  "version": 36,
+  "hash": "b4b472b4254f34c7",
   "packages": [
     "remotion@4.0.547",
     "@remotion/renderer@4.0.547",
@@ -36,6 +36,7 @@
     "lib/fontes.js",
     "lib/icone.js",
     "lib/normalizar.js",
+    "lib/tela.js",
     "lib/util.js",
     "overlay/Fundo.jsx",
     "overlay/Legendas.jsx",

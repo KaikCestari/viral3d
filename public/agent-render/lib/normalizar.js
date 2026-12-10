@@ -7,7 +7,7 @@
 import { fit } from "../props/pecas.js";
 import { findProp } from "../props/index.js";
 import {
-  ALIASES, CALLOUT_READ, CAMERAS, COLOR_NAMES, EFFECTS, EFFECTS_NEED_FROM, EFFECTS_NEED_TO, ENTRANCES, FLAT_FORMATS, INDOOR_STAGES, KINDS, LIMITS, MOTIONS, SHAPES, STAGES, TRANSITIONS,
+  ALIASES, CALLOUT_READ, CAMERAS, COLOR_NAMES, EFFECTS, EFFECTS_NEED_FROM, EFFECTS_NEED_TO, ENTRANCES, FLAT_FORMATS, INDOOR_STAGES, KINDS, LIMITS, MOTIONS, SHAPES, STAGES, TELAS, TRANSITIONS,
   CHARACTER_MOTIONS, calloutDeadline, castDe, ids,
 } from "../vocab.js";
 import { DIMS_PERSONAGEM } from "../three/boneco-pecas.js";
@@ -287,6 +287,13 @@ function objeto(bruto, plano, ultimaEntrada) {
     icone = nomeDeIcone(nome);
     if (!icone || !plano) kind = emoji ? "figura" : "prop";
   }
+  // tela de celular: só nos formatos 2D (quem desenha é o cards)
+  if (kind === "tela") {
+    if (!plano) return null;
+    const pedido = slug(nome);
+    nome = TELAS.some((t) => t.id === pedido) ? pedido : ({ chat: "conversa", mensagens: "conversa", search: "busca", notificacao: "notificacoes", notification: "notificacoes", settings: "ajustes", config: "ajustes", chart: "grafico", barras: "grafico", call: "chamada", ligacao: "chamada", codigo: "terminal", code: "terminal", list: "lista" }[pedido] ?? "lista");
+    emoji = "";
+  }
   if (kind === "figura" && !emoji) kind = parts.length ? "modelo" : "prop";
   if (kind === "modelo" && !parts.length) kind = "prop";
   if (kind === "personagem") {
@@ -302,7 +309,7 @@ function objeto(bruto, plano, ultimaEntrada) {
       else return null; // nome fora do catálogo, sem peças e sem emoji: não há o que desenhar
     }
   }
-  if (kind === "icone") { nome = icone; parts = []; } else if (plano) {
+  if (kind === "icone") { nome = icone; parts = []; } else if (kind === "tela") { parts = []; } else if (plano) {
     if (kind === "prop") { nome = def.emoji; kind = "figura"; } else if (kind === "modelo") {
       const d = findProp(nome);
       if (!d) return null;
@@ -363,7 +370,19 @@ function cena(bruta, ini, fim, plano, ultima) {
   }
 
   const callouts = [];
-  if (!plano) {
+  if (plano) {
+    // nos formatos 2D as etiquetas são as linhas de uma tela de celular, na ordem em que aparecem
+    const telas = new Set(objetos.filter((o) => o.kind === "tela").map((o) => o.id));
+    for (const k of lista(c.callouts)) {
+      if (callouts.length >= LIMITS.telaLinhas) break;
+      const q = obj(k);
+      const target = ref(q.target);
+      const text = texto(q.text, 8, LIMITS.telaChars);
+      if (!telas.has(target) || !text) continue;
+      callouts.push({ target, text, at: arred(clamp(n(q.at), 0, Math.max(0, dur - 0.3)), 2) });
+    }
+    callouts.sort((a, b) => a.at - b.at);
+  } else {
     for (const k of lista(c.callouts)) {
       if (callouts.length >= LIMITS.callouts) break;
       const q = obj(k);
