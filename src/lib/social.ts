@@ -2,10 +2,7 @@ import "server-only";
 import { readMedia, signedMediaUrl } from "@/lib/media";
 import * as store from "@/lib/store";
 
-/**
- * Conectores das redes sociais. Cada rede precisa de um app criado UMA vez pelo dono do
- * Viral3D (as chaves ficam no servidor); o cliente final só clica em "Conectar".
- */
+/** Cada rede precisa de um app criado uma vez pelo dono do Viral3D (chaves no servidor); quem usa só clica em "Conectar". */
 export type Provider = "meta" | "tiktok" | "youtube";
 export const PROVIDERS: Provider[] = ["meta", "tiktok", "youtube"];
 export const isProvider = (p: string): p is Provider => (PROVIDERS as string[]).includes(p);
@@ -81,7 +78,6 @@ export type Account = {
 };
 const inSeconds = (s?: number) => (s ? new Date(Date.now() + s * 1000).toISOString() : null);
 
-/** Troca o código da volta do login pela conta conectada. */
 export async function exchangeCode(p: Provider, origin: string, code: string): Promise<Account> {
   const redirect = redirectUri(origin, p);
 
@@ -158,7 +154,7 @@ export async function exchangeCode(p: Provider, origin: string, code: string): P
 type Stored = Account & { provider: Provider };
 export type PublishResult = { ok: boolean; url?: string; error?: string };
 
-/** Renova o acesso quando está perto de vencer (TikTok e YouTube expiram rápido). */
+/** TikTok e YouTube expiram rápido. */
 async function freshToken(a: Stored): Promise<string> {
   const soon = a.expires_at && new Date(a.expires_at).getTime() < Date.now() + 5 * 60_000;
   if (!soon || !a.refresh_token || a.provider === "meta") return a.access_token;
@@ -277,20 +273,15 @@ async function publishYouTube(a: Stored, video: Buffer, title: string, caption: 
   return { ok: true, url: `https://youtube.com/shorts/${up.id}` };
 }
 
-/** Destinos de uma postagem: "instagram" e "facebook" usam a conta da Meta. */
 export const TARGETS = { instagram: "meta", facebook: "meta", tiktok: "tiktok", youtube: "youtube" } as const;
 export type Target = keyof typeof TARGETS;
 
-/**
- * Publica uma postagem em todas as redes escolhidas.
- * A Meta baixa o vídeo por um link assinado: o app precisa estar num endereço público (NEXT_PUBLIC_SITE_URL).
- */
+/** A Meta baixa o vídeo por link assinado: o app precisa de endereço público (NEXT_PUBLIC_SITE_URL). */
 export async function publishPost(postId: string): Promise<void> {
   const post = store.getPost(postId);
   if (!post || !["queued", "error", "partial"].includes(post.status)) return;
   store.setPostStatus(postId, "publishing");
 
-  // pelo navegador: a IA posta com as contas logadas no navegador do Viral3D
   if (store.postVia() === "navegador") {
     const pending = post.targets.filter((t) => !post.results[t]?.ok);
     // nova tentativa: a anterior pode ter publicado antes de falhar, então a IA confere antes de enviar de novo
@@ -338,7 +329,7 @@ export async function publishPost(postId: string): Promise<void> {
   store.setPostStatus(postId, oks === post.targets.length ? "published" : oks ? "partial" : "error", results);
 }
 
-/** Publica tudo o que já passou do horário. O app chama sozinho a cada minuto. */
+/** O app chama sozinho a cada minuto. */
 export async function publishDue(limit = 5) {
   const due = store.duePosts(limit);
   for (const id of due) await publishPost(id);

@@ -5,11 +5,7 @@ import { Icon } from "@/components/panel/icons";
 import { Button, IconButton, cx } from "@/components/panel/ui";
 import { VIDEOS } from "@/lib/content";
 
-/*
- * Escolha do estilo pelas capas (public/videos/<slug>.jpg), numa faixa que rola de lado.
- * O vídeo de exemplo só carrega quando a pessoa pede ("Ver exemplo").
- * Rádios nativos por baixo: setas do teclado trocam o estilo.
- */
+/* O vídeo de exemplo só carrega quando a pessoa pede. Rádios nativos por baixo: setas do teclado trocam o estilo. */
 export function StylePicker({ value, onChange }: { value: string; onChange: (style: string) => void }) {
   const current = VIDEOS.find((v) => v.style === value) ?? VIDEOS[0];
   const [example, setExample] = useState(false);
@@ -17,7 +13,7 @@ export function StylePicker({ value, onChange }: { value: string; onChange: (sty
   const first = useRef(true);
   const name = useId();
 
-  // a capa escolhida fica à vista na faixa (sem rolar a página: só a faixa anda)
+  // só a faixa rola, não a página
   useEffect(() => {
     const box = strip.current;
     const tile = box?.querySelector<HTMLElement>(`[data-slug="${current.slug}"]`);
@@ -68,7 +64,6 @@ export function StylePicker({ value, onChange }: { value: string; onChange: (sty
             );
           })}
         </div>
-        {/* setas para quem usa mouse (no toque, arrasta-se a faixa) */}
         <div className="pointer-events-none absolute inset-y-1 -left-1 hidden w-10 items-center bg-gradient-to-r from-s1 to-transparent pointer-fine:flex">
           <IconButton icon="chevron-left" label="Estilos anteriores" size="sm" variant="secondary" className="pointer-events-auto opacity-0 transition-opacity group-hover/strip:opacity-100 focus-visible:opacity-100" onClick={() => page(-1)} type="button" />
         </div>

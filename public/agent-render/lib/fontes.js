@@ -1,6 +1,5 @@
-// Fontes do vídeo: arquivos .woff2 (licença OFL, em ../fonts) empacotados com o renderizador.
-// Nada vem da internet nem das fontes do computador: o vídeo sai igual em qualquer máquina.
-// As famílias têm o prefixo "V3D" (ver styles/temas.js) para não se misturarem com fontes locais.
+// Fontes do vídeo: .woff2 (OFL, em ../fonts) empacotados com o renderizador, para o vídeo sair igual em qualquer
+// máquina. O prefixo "V3D" evita misturar com fontes locais.
 import bricolage from "../fonts/BricolageGrotesque.woff2";
 import fredoka from "../fonts/Fredoka.woff2";
 import instrumentItalico from "../fonts/InstrumentSerif-Italic.woff2";

@@ -9,10 +9,7 @@ import { connectElevenLabs, disconnectElevenLabs, refreshElevenLabs, type FormSt
 
 export type ElevenStatus = { connected: boolean; fromEnv: boolean; voices: number };
 
-/**
- * Conectar a conta da ElevenLabs: a chave é conferida (lista as vozes) e fica só no banco local.
- * Depois, as vozes da conta aparecem no catálogo junto das outras, marcadas "ElevenLabs".
- */
+/** A chave da ElevenLabs é conferida (lista as vozes) e fica só no banco local. */
 export function ElevenLabsCard({ status }: { status: ElevenStatus }) {
   const [state, connect, connecting] = useActionState(connectElevenLabs, {} as FormState);
   const [pending, start] = useTransition();

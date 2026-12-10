@@ -1,25 +1,12 @@
 import type { ReactNode } from "react";
 import type { SkillSlug } from "@/lib/content";
 
-/*
- * Ícones do painel: SVG em linha, grade de 24, traço de 1,5 px em qualquer tamanho. Sem emoji no painel.
- * Funciona em componente de servidor e de cliente.
- *
- *   <Icon name="search" />                         16 px, herda a cor do texto
- *   <Icon name="check" size={20} className="text-ok" />
- *   <Icon name={SKILL_ICON[skill.slug]} />         ícone de cada etapa do pipeline
- *   <Icon name={ENGINE_ICON[step.engine ?? ""] ?? "sparkles"} />   programa que rodou a etapa
- *   <Icon name="alert" label="Atenção" />          ícone sozinho com significado: passe `label`
- *
- * Tamanhos usados: 14 (dentro de selos), 16 (botões, listas, menus), 20 (barra inferior, vazios), 24 (destaque).
- * Nomes: veja as chaves de ICONS abaixo (o tipo IconName completa sozinho no editor).
- */
+/* Ícones do painel: SVG em linha, grade de 24, traço de 1,5 px em qualquer tamanho. Sem emoji no painel. */
 
 const dot = (cx: number, cy: number) => <circle cx={cx} cy={cy} r="1" />;
 
 const ICONS = {
   /* ---------- navegação */
-  /** Produção: o quadro vertical 9:16 com o play */
   reel: <><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="m10.5 9.25 4 2.75-4 2.75z" /></>,
   library: <><rect x="3" y="3" width="7" height="10" rx="1.5" /><rect x="14" y="3" width="7" height="6" rx="1.5" /><rect x="14" y="13" width="7" height="8" rx="1.5" /><rect x="3" y="17" width="7" height="4" rx="1.5" /></>,
   send: <><path d="m22 2-7 20-4-9-9-4z" /><path d="M22 2 11 13" /></>,
@@ -51,9 +38,7 @@ const ICONS = {
   cube: <><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><path d="m3.3 7 8.7 5 8.7-5M12 22V12" /></>,
 
   /* ---------- programas e ferramentas (use ENGINE_ICON[id]) */
-  /** Claude Code */
   claude: <path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21M5.64 5.64l3.89 3.89M14.47 14.47l3.89 3.89M18.36 5.64l-3.89 3.89M9.53 14.47l-3.89 3.89" />,
-  /** ChatGPT (Codex) */
   codex: <><path d="M12 2.5 20.2 7.25v9.5L12 21.5l-8.2-4.75v-9.5z" /><circle cx="12" cy="12" r="3.25" /></>,
   sparkles: <><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" /><path d="M20 3v4M22 5h-4" /></>,
   film: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4" /></>,
@@ -91,10 +76,8 @@ const ICONS = {
   upload: <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />,
   copy: <><rect x="8" y="8" width="14" height="14" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></>,
   external: <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />,
-  /** refazer / rodar de novo */
   redo: <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5" />,
   undo: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
-  /** atualizar / sincronizar */
   sync: <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5" />,
   "chevron-down": <path d="m6 9 6 6 6-6" />,
   "chevron-up": <path d="m18 15-6-6-6 6" />,
@@ -130,7 +113,6 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** Todos os nomes, para listas e testes. */
 export const ICON_NAMES = Object.keys(ICONS) as IconName[];
 
 export function Icon({ name, size = 16, className = "", label }: { name: IconName; size?: number; className?: string; label?: string }) {
@@ -154,7 +136,6 @@ export function Icon({ name, size = 16, className = "", label }: { name: IconNam
   );
 }
 
-/** Ícone de cada etapa do pipeline. */
 export const SKILL_ICON: Record<SkillSlug, IconName> = {
   pesquisa: "search",
   ganchos: "hook",
@@ -168,7 +149,7 @@ export const SKILL_ICON: Record<SkillSlug, IconName> = {
   publicar: "send",
 };
 
-/** Ícone do programa que rodou uma etapa (`StepRow.engine`, `AiChoice.engine`, `AiStatus.engine`). */
+/** Programa que rodou uma etapa (`StepRow.engine`, `AiChoice.engine`, `AiStatus.engine`). */
 export const ENGINE_ICON: Record<string, IconName> = {
   claude: "claude",
   codex: "codex",
@@ -178,7 +159,6 @@ export const ENGINE_ICON: Record<string, IconName> = {
   remotion: "film",
 };
 
-/** Ícone de cada rede (os ids de `target_*` e dos conectores). */
 export const NETWORK_ICON: Record<string, IconName> = {
   instagram: "instagram",
   facebook: "facebook",

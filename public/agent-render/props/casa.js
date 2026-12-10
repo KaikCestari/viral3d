@@ -1,6 +1,4 @@
-// Props de dentro de casa: cozinha, eletrodomésticos e aparelhos. Formato de cada prop e das peças:
-// veja ./index.js e ./pecas.js. Aparelhos olham para +z (a câmera vê a frente e o lado direito, +x):
-// porta, tela e botões ficam na frente, que é o que faz cada um ser reconhecido de longe.
+// Props de dentro de casa. Aparelhos olham para +z: porta, tela e botões na frente.
 import { anel, caixa, cilindro, cupula, esfera, torno } from "./pecas.js";
 
 const pe = (x, z, cor = "#5b6170") => caixa([x, 0.012, z], [0.07, 0.024, 0.07], cor);

@@ -1,20 +1,15 @@
 // Renderizador v2 do Viral3D: ponto de entrada (composição "Viral3D", 1080x1920, 30 fps).
-//
-// Recebe SÓ DADOS (nada do que a IA gera roda como programa):
-//   { style, format, topic, graph, words: [{ start, end, text }], audio, sons, durationInFrames, fps, emojis, capa }
-// `sons` = { trilha: arquivo | null, sfx: { id: arquivo } }, montado pelo run.mjs (overlay/Som.jsx decide onde tocam).
-// `capa: true` desenha a capa (o run.mjs grava um quadro com ela): sem legenda, etiquetas e barra de progresso,
-// que numa imagem parada viram meia frase (às vezes dizendo o contrário) e caixas apagadas.
-// `graph` é o SceneGraph v2 (src/lib/scene-v2.ts). `emojis` é montado pelo run.mjs (imagens prontas).
+// Recebe SÓ DADOS (nada do que a IA gera roda como programa). `capa: true` desenha a capa sem legenda,
+// etiquetas e barra de progresso, que numa imagem parada viram meia frase.
 //
 // Mapa do diretório:
-//   vocab.js      vocabulário (palcos, câmeras, efeitos...): a fonte única, lida também pelo servidor
-//   props/        biblioteca de objetos prontos (dados)
-//   styles/       direção de arte de cada um dos 16 estilos
-//   three/        a maquete 3D: diretor (mundo.js), câmera, palco, objetos, efeitos
-//   overlay/      texto por cima: fundo, título, número, etiquetas, legenda
-//   flat/         formatos 2D (edit, historinha, lista)
-//   lib/          utilidades, fontes, emojis e a normalização do grafo
+//   vocab.js   vocabulário (fonte única, lida também pelo servidor)
+//   props/     biblioteca de objetos prontos
+//   styles/    direção de arte dos estilos
+//   three/     a maquete 3D: diretor (mundo.js), palco, objetos, efeitos
+//   overlay/   fundo, título, etiquetas, legenda
+//   flat/      formatos 2D
+//   lib/       utilidades, fontes, emojis e normalização do grafo
 import React, { useEffect, useMemo, useState } from "react";
 import { AbsoluteFill, Composition, Html5Audio, continueRender, delayRender, registerRoot, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Plano } from "./flat/index.jsx";
@@ -43,7 +38,6 @@ function usePronto(emojis) {
     Promise.all([carregarFontes(), carregarEmojis(emojis)]).catch(() => undefined).then(() => vivo && setPronto(true));
     return () => { vivo = false; };
   }, [emojis]);
-  // só libera depois de a tela já ter sido montada com tudo carregado
   useEffect(() => {
     if (pronto) continueRender(trava);
   }, [pronto, trava]);
@@ -58,8 +52,7 @@ function Video3D({ graph, tema, words, tempo, duracao, capa }) {
   const anterior = mundo.cenas[i - 1], proxima = mundo.cenas[i + 1];
   const escuro = fundoEscuro(tema, cena.ceu);
   const cortina = cortinaEm(mundo, tempo);
-  // as etiquetas ficam até a cena começar a sair: no corte seco, até o corte; na viagem, no giro e na cortina,
-  // até a maquete partir (e então somem em 0.12 s). É o mesmo prazo que a normalização usa para o tempo de leitura.
+  // as etiquetas ficam até a cena começar a sair (mesmo prazo que a normalização usa para o tempo de leitura)
   const prazo = proxima ? calloutDeadline(cena.transition, cena.dur) : Infinity;
   const some = !proxima || cena.transition === "corte" ? 0 : clamp(prog(t, prazo - 0.1, prazo + 0.02), 0, 1);
   return (

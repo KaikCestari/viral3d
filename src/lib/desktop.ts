@@ -3,21 +3,14 @@ import { timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { all, get, run } from "@/lib/db";
 
-/**
- * App desktop (Electron, pasta `desktop/`): o app abre este servidor como processo filho, em 127.0.0.1,
- * e avisa pelo ambiente (VIRAL3D_DESKTOP=1). Aqui fica o pouco que o servidor faz de diferente nesse modo.
- */
+/** App desktop (Electron, `desktop/`): abre este servidor como processo filho em 127.0.0.1 com VIRAL3D_DESKTOP=1. */
 export const isDesktop = () => process.env.VIRAL3D_DESKTOP === "1";
 
-/** Versão do app instalado (só existe no modo desktop). */
 export const desktopVersion = () => process.env.VIRAL3D_VERSION?.trim() || null;
 
 const g = globalThis as unknown as { __viral3dParentWatch?: boolean };
 
-/**
- * O app abre o servidor com um pipe no stdin e nunca escreve nele. Se o app fechar ou travar, o pipe
- * fecha e o servidor sai junto (levando o agente), em vez de ficar órfão segurando a porta.
- */
+/** O app passa um pipe no stdin e nunca escreve nele: se o app fechar ou travar, o servidor sai junto em vez de ficar órfão segurando a porta. */
 function watchParent() {
   if (process.env.VIRAL3D_PARENT_WATCH !== "1" || g.__viral3dParentWatch) return;
   g.__viral3dParentWatch = true;
@@ -29,9 +22,8 @@ function watchParent() {
 }
 
 /**
- * Fechar o app interrompe a etapa que estava rodando. Na abertura seguinte ela volta para a fila,
- * senão ficaria "rodando" no painel até o prazo de expiração (que chega a 90 minutos no render).
- * Só as etapas dos vídeos: repetir uma postagem interrompida poderia publicar duas vezes.
+ * Etapa interrompida ao fechar o app volta para a fila (senão ficaria "rodando" até expirar, até 90 min no render).
+ * Só etapas de vídeo: repetir uma postagem poderia publicar duas vezes.
  */
 function requeueInterrupted() {
   try {
@@ -43,11 +35,7 @@ function requeueInterrupted() {
 
 const INTERRUPTED = "O app foi fechado no meio da postagem. Confira no perfil se ela saiu antes de tentar de novo.";
 
-/**
- * Postagem (ou login no navegador) interrompida ao fechar o app: não volta para a fila sozinha, porque
- * poderia publicar duas vezes. Vira erro, com o botão de tentar de novo (que confere antes de reenviar),
- * em vez de ficar "publicando…" para sempre e travar o navegador do Viral3D por 45 minutos.
- */
+/** Postagem interrompida vira erro com "tentar de novo" (que confere antes de reenviar), em vez de voltar à fila e publicar duas vezes. */
 async function closeInterruptedPosts() {
   try {
     const { finishBrowserTask } = await import("@/lib/jobs");
@@ -73,9 +61,8 @@ async function closeInterruptedPosts() {
 }
 
 /**
- * Chamado uma vez na subida do servidor, antes do agente. No app desktop o único agente é o deste
- * computador, que acabou de ser fechado junto com o app: o que constava como rodando foi interrompido.
- * Com VIRAL3D_AGENT=off a IA roda em outro computador e pode estar trabalhando agora; aí nada muda.
+ * Na subida, antes do agente. No desktop o único agente acabou de fechar com o app, então o que constava como
+ * rodando foi interrompido. Com VIRAL3D_AGENT=off a IA roda em outro computador; aí nada muda.
  */
 export async function desktopBoot() {
   watchParent();
@@ -84,7 +71,6 @@ export async function desktopBoot() {
   await closeInterruptedPosts();
 }
 
-/** O app se identifica nas rotas /api/desktop com a chave que ele mesmo gerou ao abrir o servidor. */
 export function isDesktopApp(request: NextRequest) {
   const want = Buffer.from(process.env.VIRAL3D_DESKTOP_TOKEN ?? "");
   const got = Buffer.from(request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "");
@@ -99,13 +85,11 @@ const count = (sql: string) => {
   }
 };
 
-/** O que está em andamento: o app pergunta antes de fechar, para não derrubar um render sem avisar. */
+/** O app pergunta antes de fechar, para não derrubar um render sem avisar. */
 export function desktopStatus() {
   return {
     ok: true,
-    /** etapas de vídeo na fila ou rodando */
     jobs: count("select count(*) n from skill_jobs where status in ('queued', 'running')"),
-    /** tarefas do navegador (login e postagem) na fila ou rodando */
     browser: count("select count(*) n from browser_jobs where status in ('queued', 'running')"),
     /** postagens agendadas: só saem com o app aberto */
     scheduled: count("select count(*) n from posts where status = 'queued'"),

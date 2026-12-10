@@ -50,7 +50,7 @@ type Result = { ok: boolean; url?: string; error?: string; note?: string };
 
 const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 
-/** Erro do agente: às vezes vem um texto enorme (a saída inteira do programa). Mostra o começo e guarda o resto. */
+/** Erro do agente: às vezes vem a saída inteira do programa. Mostra o começo e guarda o resto. */
 function ErrorText({ text }: { text: string }) {
   // saída técnica do programa (JSON) em vez de uma frase: não adianta mostrar o começo dela
   const raw = /^\s*[{[]/.test(text);

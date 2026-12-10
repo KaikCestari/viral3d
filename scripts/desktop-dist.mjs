@@ -1,11 +1,5 @@
-// Gera os instaladores do sistema em que você está, em dist-desktop/.
-//
-//   node scripts/desktop-dist.mjs               monta o servidor e gera os instaladores
-//   node scripts/desktop-dist.mjs --no-build    reaproveita o servidor já montado
-//
-// No Linux, o .deb e o .rpm dependem de ferramentas que nem toda distribuição traz. Fora do CI, o que não
-// dá para gerar na sua máquina é pulado com um aviso (AppImage e tar.gz saem sempre). No CI nada é pulado:
-// se faltar ferramenta, o build falha.
+// Gera os instaladores do sistema atual em dist-desktop/.  [--no-build] reaproveita o servidor já montado.
+// Fora do CI, .deb/.rpm sem as ferramentas são pulados com aviso; no CI, faltar ferramenta falha o build.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

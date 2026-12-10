@@ -48,10 +48,6 @@ function ConectoresSkeleton() {
   );
 }
 
-/**
- * Uma integração: ícone, nome com o estado ao lado, o que ela faz, um detalhe e a ação.
- * No celular a ação desce para baixo do texto, alinhada com ele.
- */
 function Integration({ icon, name, status, description, detail, actions }: { icon: IconName; name: string; status: ReactNode; description: string; detail?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="ui-row flex-wrap items-start gap-y-3 py-3.5 sm:flex-nowrap sm:items-center">
@@ -93,7 +89,6 @@ async function Conectores({ searchParams }: { searchParams: Promise<Record<strin
   const ai = aiStatus();
   const desktop = isDesktop();
 
-  // estado do agente com as mesmas palavras da moldura
   const agent = !ai.engines.length && !ai.online ? "none" : !ai.online ? "offline" : ai.outdated ? "outdated" : "online";
   const choice = aiOf(ai.ai_default);
   const engineName = ai.engine && ai.engine in ENGINES ? ENGINES[ai.engine as EngineId].short : null;

@@ -9,12 +9,7 @@ import { EmptyState, List, PageHeader, ProgressBar, Section, Stack, buttonClass,
 import { SKILLS, formatOf, type SkillSlug } from "@/lib/content";
 import type { VideoRow } from "@/lib/panel-types";
 
-/*
- * Biblioteca (/painel/biblioteca), sem acesso a dados: recebe tudo por props.
- * - Prontos: grade de vídeos com o arquivo final (flag `pronto`). No computador, o vídeo toca mudo ao passar o mouse.
- * - Em produção: lista compacta com a etapa atual e o andamento.
- * `durations` (opcional) traz a duração do vídeo final por id, lida pelo servidor.
- */
+/* Biblioteca: grade dos prontos (prévia muda ao passar o mouse) e lista dos em produção. Recebe tudo por props. */
 
 const PIPELINE = SKILLS.filter((s) => s.ready);
 const nameOf = (slug: string) => SKILLS.find((s) => s.slug === slug)?.name ?? slug;
@@ -38,7 +33,6 @@ function ReadyCard({ v, duration }: { v: VideoRow; duration?: number }) {
   const format = formatOf(v.format);
   const date = dateLabel(v.created_at);
 
-  // prévia muda só com mouse (no celular o toque abre o estúdio, onde o vídeo vem primeiro)
   const play = () => {
     const el = ref.current;
     if (!el || !window.matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) return;
@@ -50,7 +44,7 @@ function ReadyCard({ v, duration }: { v: VideoRow; duration?: number }) {
     <li className="group ui-card flex min-w-0 flex-col overflow-hidden transition-colors duration-150 hover:border-edge3">
       <Link href={href} className="block rounded-[11px] focus-visible:outline-offset-[-2px]" onMouseEnter={play} onMouseLeave={stop} onFocus={play} onBlur={stop}>
         <span className="relative block aspect-[9/16] overflow-hidden bg-black">
-          {/* com capa (agente 8 em diante) o vídeo só carrega ao tocar; sem ela, a capa é o quadro de 2 s */}
+          {/* com capa o vídeo só carrega ao tocar; sem ela, a capa é o quadro de 2 s */}
           {v.video_url && (
             <video
               ref={ref}
@@ -79,7 +73,6 @@ function ReadyCard({ v, duration }: { v: VideoRow; duration?: number }) {
         </span>
       </Link>
       <div className="mt-auto flex items-center gap-1 pt-1 pr-1.5 pb-1.5 pl-3">
-        {/* no celular (cartão estreito) formato e data ficam em duas linhas; a partir do tablet, numa só, e o formato encolhe */}
         <p className="flex min-w-0 flex-1 flex-col text-cap whitespace-nowrap text-fg3 sm:flex-row">
           <span className="truncate">{format.name}</span>
           <span className="flex-none" suppressHydrationWarning>
@@ -99,7 +92,6 @@ function ReadyCard({ v, duration }: { v: VideoRow; duration?: number }) {
 
 /* ------------------------------------------------------------------ em produção */
 
-/** A etapa que resume o vídeo agora, com o texto da linha. */
 function currentStep(v: VideoRow): { skill: SkillSlug | null; state: StepState; text: string; tone?: "danger" } {
   const running = v.jobs.find((j) => j.status === "running");
   if (running) {
@@ -138,7 +130,6 @@ function ProductionRow({ v }: { v: VideoRow }) {
         <span className="ui-num text-cap text-fg2">
           {done}/{PIPELINE.length}
         </span>
-        {/* só etapas (o % do render já está no texto); no computador os quadradinhos fazem esse papel */}
         <ProgressBar value={(done / PIPELINE.length) * 100} tone="neutral" size="sm" label="Etapas feitas" className="lg:hidden" />
       </span>
       <Icon name="chevron-right" size={14} className="flex-none text-fg3" />
@@ -150,7 +141,6 @@ function ProductionRow({ v }: { v: VideoRow }) {
 
 export function LibraryView({ videos, durations = {} }: { videos: VideoRow[]; durations?: Record<string, number> }) {
   const rootRef = useRef<HTMLDivElement>(null);
-  // tela escondida pela navegação (o Next guarda a página): nenhuma prévia continua tocando
   useLayoutEffect(() => {
     const root = rootRef.current;
     return () => root?.querySelectorAll("video").forEach((m) => m.pause());
@@ -158,7 +148,6 @@ export function LibraryView({ videos, durations = {} }: { videos: VideoRow[]; du
 
   const ready = videos.filter((v) => v.pronto);
   const wip = videos.filter((v) => !v.pronto);
-  // o que está rodando agora vem primeiro
   const order = (v: VideoRow) => (v.jobs.some((j) => j.status === "running") ? 0 : v.jobs.length ? 1 : v.failed.length ? 2 : 3);
   const sortedWip = [...wip].sort((a, b) => order(a) - order(b));
 

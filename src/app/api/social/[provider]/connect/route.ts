@@ -3,7 +3,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requestOrigin } from "@/lib/origin";
 import { authorizeUrl, isProvider, providerConfigured } from "@/lib/social";
 
-/** Começa a conexão: leva o usuário para a tela de permissão da rede. */
 export async function GET(request: NextRequest, { params }: RouteContext<"/api/social/[provider]/connect">) {
   const { provider } = await params;
   const origin = requestOrigin(request);

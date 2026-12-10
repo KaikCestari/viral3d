@@ -4,10 +4,9 @@ import { uuid } from "@/lib/db";
 import { writeMedia } from "@/lib/media";
 
 const MAX = 500 * 1024 * 1024;
-/** O corpo inteiro (arquivo + envelope do formulário) nunca passa disto. */
 const TETO = MAX + 1024 * 1024;
 
-/** Lê o corpo sem Content-Length (proxy que reenvia em pedaços) parando no teto; null = grande demais. */
+/** Lê o corpo sem Content-Length parando no teto; null = grande demais. */
 async function corpoLimitado(request: NextRequest): Promise<Uint8Array<ArrayBuffer> | null> {
   const leitor = request.body?.getReader();
   if (!leitor) return new Uint8Array(0);
@@ -30,10 +29,8 @@ async function corpoLimitado(request: NextRequest): Promise<Uint8Array<ArrayBuff
 }
 
 /**
- * Envio de vídeo pelo painel (Fluxo de trabalho → Enviar arquivo). Só quem entrou no painel: o proxy deixa
- * passar qualquer pedido de /api/media/ que traga um cabeçalho Authorization (o agente lê e grava por outra
- * rota, que confere a chave), então a senha é conferida aqui de novo. O tamanho é recusado pelo cabeçalho,
- * antes de o corpo ir para a memória; sem o cabeçalho, a leitura para no teto.
+ * Envio de vídeo pelo painel. O proxy deixa passar /api/media/ com cabeçalho Authorization, então a senha é
+ * conferida aqui de novo. O tamanho é recusado pelo cabeçalho antes de o corpo ir para a memória.
  */
 export async function POST(request: NextRequest) {
   if (!validToken(request.cookies.get(COOKIE)?.value)) return NextResponse.json({ error: "senha necessária" }, { status: 401 });

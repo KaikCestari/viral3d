@@ -35,7 +35,6 @@ async function VideoStudio({ params }: { params: Promise<{ id: string }> }) {
         wide
         back={BACK}
         title={video.topic}
-        // no celular, os controles ocupam a linha toda (a IA encolhe, o interruptor não)
         className="max-sm:[&>div:last-child]:w-full"
         meta={
           <>
@@ -54,7 +53,6 @@ async function VideoStudio({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-/** O que aparece enquanto o estúdio abre: a mesma grade, em cinza. */
 function StudioSkeleton() {
   return (
     <>

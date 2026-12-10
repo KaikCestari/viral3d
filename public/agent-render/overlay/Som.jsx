@@ -1,6 +1,4 @@
-// Trilha e efeitos sonoros: a trilha toca em laço por baixo da fala (abaixa quando alguém fala e sobe nas
-// pausas) e os efeitos marcam o que a imagem faz (a troca de cena, um objeto entrando, o número, a etiqueta).
-// Tudo calculado a partir do grafo e das palavras: nada aqui depende do quadro anterior.
+// Trilha (em laço, abaixa quando alguém fala) e efeitos sonoros, calculados a partir do grafo e das palavras.
 import React, { useMemo } from "react";
 import { Html5Audio, Sequence, staticFile } from "remotion";
 
@@ -8,7 +6,6 @@ const FPS = 30;
 const TRILHA = { pausa: 0.17, fala: 0.075, rampa: 0.3, entra: 0.6, sai: 1.2 };
 const MIN_ENTRE = 0.26; // dois efeitos mais perto que isso viram um borrão de som
 
-/** Trechos de fala (início e fim, com folga), já unidos quando as palavras estão coladas. */
 export function trechosDeFala(words) {
   const out = [];
   for (const w of Array.isArray(words) ? words : []) {
@@ -34,10 +31,7 @@ export function volumeDaTrilha(t, trechos, duracao) {
   return v * entra * sai;
 }
 
-/**
- * Onde tocam os efeitos: { t (s do vídeo), id, vol }. A troca de cena tem prioridade; o resto entra só se não
- * ficar colado em outro efeito. Objetos que já estão na cena quando ela abre não fazem som (o da troca basta).
- */
+/** Onde tocam os efeitos: { t (s), id, vol }. A troca de cena tem prioridade; o resto só se não ficar colado em outro. */
 export function agendaDeEfeitos(cenas, duracao) {
   const lista = [];
   const add = (t, id, vol, prioridade = 0) => { if (t > 0.05 && t < duracao - 0.15) lista.push({ t, id, vol, prioridade }); };
@@ -58,7 +52,6 @@ export function agendaDeEfeitos(cenas, duracao) {
     if (String(c.stat?.value ?? "").trim()) add(ini + (Number(c.stat.at) || 0), "ding", 0.28, 1);
     for (const e of Array.isArray(c.callouts) ? c.callouts : []) add(ini + (Number(e.at) || 0), "tique", 0.3);
   });
-  // prioridade primeiro; depois só entra o que não encosta em nada já escolhido
   const escolhidos = [];
   for (const ev of [...lista].sort((a, b) => b.prioridade - a.prioridade || a.t - b.t)) {
     if (escolhidos.some((x) => Math.abs(x.t - ev.t) < MIN_ENTRE)) continue;

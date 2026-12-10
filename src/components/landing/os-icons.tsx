@@ -1,4 +1,4 @@
-/* Ícones dos sistemas na seção de download. Apple e Linux vêm do Simple Icons (CC0); o do Windows é desenhado aqui. */
+/* Apple e Linux vêm do Simple Icons (CC0); o do Windows é desenhado aqui. */
 
 export type OsName = "Windows" | "macOS" | "Linux";
 

@@ -5,18 +5,8 @@ import { Icon, SKILL_ICON } from "./icons";
 import { Spinner, StatusPill, cx, type Tone } from "./ui";
 
 /*
- * Estado de cada etapa do pipeline, igual em toda tela (quadro de produção, biblioteca, estúdio).
- * Sem estado próprio: serve em componente de servidor e de cliente.
- *
- *   const st = stepStateOf(video, skill);        // video: VideoRow, ou { done, approved, busy, jobs, failed, skipped } do estúdio
- *   <StepMark state={st} />                      // marca de 20 px (24 no celular): o "ponto" do quadro
- *   <StepMark state={st} skill="roteiro" />      // com o ícone da etapa no lugar do símbolo quando ela ainda não rodou
- *   <StepPill state={st} />                      // pílula com o nome do estado ("Rodando", "Falhou"…)
- *   STEP_STATE[st].label                         // texto do estado, para title/aria-label
- *   stepLabel(skill, st)                         // "Roteiro: rodando" (para o title de uma marca)
- *
- * Cores: verde = aprovada; marfim = feita (falta revisar); laranja = rodando agora (a única etapa laranja);
- * vermelho = falhou; o resto em cinza. Não pinte etapas prontas de laranja.
+ * Estado de cada etapa do pipeline, igual em toda tela. Cores: verde = aprovada; marfim = feita (falta revisar);
+ * laranja = rodando agora (a única etapa laranja); vermelho = falhou; o resto em cinza.
  */
 
 export type StepState = "approved" | "done" | "running" | "queued" | "failed" | "ready" | "waiting" | "skipped" | "soon";
@@ -42,7 +32,6 @@ type StepSource = {
   skipped?: string[];
 };
 
-/** Estado de uma etapa de um vídeo, a partir do que o banco devolve (VideoRow ou os campos do estúdio). */
 export function stepStateOf(v: StepSource, skill: Skill | SkillSlug): StepState {
   const s = typeof skill === "string" ? SKILLS.find((k) => k.slug === skill) : skill;
   if (!s) return "waiting";
@@ -76,10 +65,7 @@ const MARK_CLASS: Record<StepState, string> = {
   soon: "ui-mark ui-mark-soon",
 };
 
-/**
- * Marca quadrada de uma etapa (20 px no computador, 24 no celular). `skill` liga o ícone da etapa nas que
- * ainda não rodaram (pronta, esperando). `title` padrão: "Roteiro: rodando".
- */
+/** Marca quadrada de uma etapa. `skill` põe o ícone da etapa nas que ainda não rodaram. */
 export function StepMark({ state, skill, className, title }: { state: StepState; skill?: SkillSlug; className?: string; title?: string }) {
   const glyph =
     state === "running" ? (
@@ -105,7 +91,6 @@ export function StepMark({ state, skill, className, title }: { state: StepState;
   );
 }
 
-/** Pílula com o estado da etapa. `children` troca o texto ("Renderizando 42%"). */
 export function StepPill({ state, className, children }: { state: StepState; className?: string; children?: ReactNode }) {
   const { label, tone } = STEP_STATE[state];
   const icon = state === "approved" ? "check" : state === "failed" ? "x" : state === "queued" ? "clock" : undefined;

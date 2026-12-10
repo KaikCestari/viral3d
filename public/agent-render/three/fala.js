@@ -1,8 +1,5 @@
-// Quanto a boca está aberta num instante, a partir dos tempos de cada palavra da narração.
-// Sem análise de áudio: cada palavra abre e fecha a boca uma vez por sílaba (estimada pelo tamanho),
-// e entre as palavras a boca fecha. Função pura do tempo, como tudo o que o Remotion desenha.
+// Abertura da boca a partir dos tempos das palavras: sem análise de áudio, uma abertura por sílaba estimada.
 
-/** Lista de palavras pronta para consulta: ordenada e sempre com fim. */
 export function prepararFalas(words) {
   const l = (Array.isArray(words) ? words : [])
     .filter((w) => w && Number.isFinite(w.start) && typeof w.text === "string")

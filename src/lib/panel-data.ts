@@ -6,17 +6,12 @@ import { mediaUrl } from "@/lib/media";
 import type { AiStatus, StudioData } from "@/lib/panel-types";
 import { AGENT_VERSION, agentState, aiDefault, currentEngine, getVideo, profile, videoState } from "@/lib/store";
 
-/** Marca a página como dinâmica (lê o banco a cada pedido) e devolve o nome exibido. */
 export async function panelSession() {
   await connection();
   return { name: profile().name?.trim().split(/\s+/)[0] || "criador" };
 }
 
-/**
- * O que o painel sabe do agente e das IAs: se está online, quais programas existem no computador dele
- * e qual é a IA padrão. Serve para o seletor de IA desligar o que não está instalado.
- * Com o agente parado, `engines` é o que ele informou da última vez.
- */
+/** Com o agente parado, `engines` é o que ele informou da última vez. */
 export function aiStatus(): AiStatus {
   const state = agentState();
   const online = Boolean(state.last_seen_at) && Date.now() - new Date(state.last_seen_at!).getTime() <= ONLINE_WINDOW_MS;
@@ -31,13 +26,12 @@ export function aiStatus(): AiStatus {
   };
 }
 
-/** IA do agente que está respondendo agora (ou null se ele não deu sinal no último minuto). */
+/** null se o agente não deu sinal no último minuto. */
 export function onlineEngine(): (AiStatus & { online: true }) | null {
   const status = aiStatus();
   return status.online ? { ...status, online: true } : null;
 }
 
-/** Tudo o que o estúdio de um vídeo mostra: resultados, fila com andamento, falhas e links de mídia. */
 export function studioData(videoId: string): StudioData | null {
   const video = getVideo(videoId);
   if (!video) return null;

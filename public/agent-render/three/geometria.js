@@ -1,7 +1,5 @@
-// Peças (dados) → geometria do three, já na cor do estilo.
-// Cada objeto vira poucas malhas: as peças são fundidas numa geometria só por tipo de material
-// ("base", "luz", "vidro"), com a cor de cada peça gravada nos vértices. Assim uma cena com oito
-// objetos de vinte peças custa umas vinte chamadas de desenho, e não trezentas.
+// Peças (dados) → geometria do three, já na cor do estilo. As peças são fundidas numa geometria por material,
+// com a cor nos vértices: uma cena inteira custa umas vinte chamadas de desenho, e não trezentas.
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -50,7 +48,6 @@ function garantirFora(g) {
   return g;
 }
 
-/** Geometria de UMA peça, no lugar dela dentro do modelo (sem cor). Nunca lança: forma estranha vira caixa. */
 export function geometriaDaPeca(part, q) {
   const d = DET[clamp(q?.detalhe ?? 1, 0, 2)];
   const s = v3(part?.s, [0.3, 0.3, 0.3]).map((x) => Math.max(0.002, Math.abs(x)));
@@ -166,7 +163,6 @@ function colorir(g, hex, jitter, semente) {
   const n = g.attributes.position.count;
   const arr = new Float32Array(n * 3);
   for (let i = 0; i < n; i += 3) {
-    // facetado: cada triângulo um tom levemente diferente
     const k = jitter ? 1 + (rnd(semente, i) - 0.5) * 2 * jitter : 1;
     for (let v = 0; v < 3 && i + v < n; v++) {
       arr[(i + v) * 3] = _cor.r * k;
@@ -190,10 +186,8 @@ function casco(g) {
 const CACHE = new Map();
 
 /**
- * Monta um modelo (lista de peças) no estilo dado.
- *   obj = { main: "#rrggbb" cor principal, explicit: a IA pediu essa cor?, custom: as peças vieram da IA? }
- *   opts.encaixar = false mantém a escala original (palcos); o padrão encaixa numa caixa de lado 1 com a base em y = 0.
- * Devolve { base, luz, vidro, casco, vincos, dims, linha }: geometrias fundidas (ou null) e a cor do traço.
+ * Monta um modelo no estilo. obj = { main, explicit, custom }; opts.encaixar = false mantém a escala (palcos).
+ * Devolve { base, luz, vidro, casco, vincos, dims, linha }.
  */
 export function montarModelo(pecas, tema, obj, opts = {}) {
   const lista = (Array.isArray(pecas) ? pecas : []).filter((p) => p && typeof p === "object").slice(0, 400);
@@ -208,7 +202,7 @@ export function montarModelo(pecas, tema, obj, opts = {}) {
   const vincos = [];
   const usaCasco = !!tema.contorno?.casco;
   const usaVincos = !!tema.contorno?.vincos;
-  // volume de cada peça em relação à maior: os estilos de uma tinta só usam isso para separar corpo de detalhe
+  // volume relativo de cada peça: os estilos de uma tinta só separam corpo de detalhe por ele
   const vols = lista.map((part) => { const s = v3(part.s, [0.3, 0.3, 0.3]); return Math.abs(s[0] * s[1] * s[2]); });
   const maior = Math.max(1e-9, ...vols);
   lista.forEach((part, i) => {

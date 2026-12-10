@@ -14,12 +14,8 @@ import { VOICES } from "@/lib/voices";
 import { approveStep, chooseHook, editStep, runSkillAction, setAutopilot, setVideoAi } from "./actions";
 
 /*
- * Estúdio de um vídeo (/painel/video/[id]).
- * - VideoControls: a IA deste vídeo e o "sem perguntas", no topo da página (ao lado do título).
- * - Studio: trilha de etapas (coluna no computador, fileira rolável no celular), o painel da etapa escolhida
- *   e o vídeo final (coluna grudada no computador; primeiro bloco no celular).
- * Tudo vem do servidor em `data` (studioData): resultados, fila com andamento, falhas e links de mídia.
- * Enquanto algo roda, a tela se atualiza sozinha (router.refresh a cada 4 s, só com a aba visível).
+ * Estúdio de um vídeo: VideoControls (IA e "sem perguntas", no topo) e Studio (trilha de etapas, painel da etapa
+ * e vídeo final). Tudo vem de `data` (studioData); enquanto algo roda, router.refresh a cada 4 s.
  */
 
 /* ------------------------------------------------------------------ leitura defensiva dos resultados */
@@ -30,18 +26,15 @@ const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const str = (v: unknown): string => (typeof v === "string" ? v : typeof v === "number" && Number.isFinite(v) ? String(v) : "");
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-/** "m:ss" a partir de segundos. */
 function clock(s: number) {
   const t = Math.max(0, Math.round(s));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 }
-/** "m:ss.d" (tempo de palavra e de cena). */
 function stamp(s: number) {
   const m = Math.floor(Math.max(0, s) / 60);
   const rest = Math.max(0, s) - m * 60;
   return `${m}:${rest.toFixed(1).padStart(4, "0")}`;
 }
-/** Segundos a partir de um número ou de "m:ss". */
 function seconds(v: unknown): number | null {
   const n = num(v);
   if (n !== null) return n;
@@ -84,7 +77,7 @@ function subscribeNow(cb: () => void) {
     }
   };
 }
-/** Hora atual, atualizada a cada segundo. null no servidor e no primeiro desenho (evita diferença na hidratação). */
+/** null no servidor e no primeiro desenho (evita diferença na hidratação). */
 const useNow = () => useSyncExternalStore(subscribeNow, () => nowValue || null, () => null);
 
 function ago(iso: string | null | undefined, now: number | null) {
@@ -104,7 +97,6 @@ function Ago({ iso, prefix = "" }: { iso: string | null | undefined; prefix?: st
   return text ? <span>{prefix}{text}</span> : null;
 }
 
-/** Tempo desde que a etapa começou ("1:24"). */
 function Elapsed({ since }: { since: string | null }) {
   const now = useNow();
   if (!since || now === null) return null;
@@ -126,7 +118,7 @@ const RAIL_LABEL: Record<StepState, string> = {
   soon: "Em breve",
 };
 
-/** Etapas escritas pela IA (as outras são voz, transcrição e render, que rodam com ferramentas locais). */
+/** Etapas escritas pela IA (voz, transcrição e render rodam com ferramentas locais). */
 const TEXT_SKILLS: SkillSlug[] = ["pesquisa", "ganchos", "roteiro", "storyboard", "legenda", "cenas"];
 const LOCAL_RUNNER: Partial<Record<SkillSlug, { name: string; icon: IconName }>> = {
   narracao: { name: "a voz neural", icon: "waveform" },
@@ -142,7 +134,6 @@ function prettyModel(id: string) {
 }
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-/** Quem fez a etapa: nome longo, curto (para a trilha), modelo real e ícone. */
 function madeBy(row: StepRow | undefined) {
   if (!row) return null;
   const choice = aiOf(row.ai);
@@ -155,7 +146,6 @@ function madeBy(row: StepRow | undefined) {
   return { long, short, model, icon: ENGINE_ICON[engine ?? ""] ?? ("sparkles" as IconName) };
 }
 
-/** Nome do que o "Automático" usa agora: a IA padrão do painel, ou o programa em uso. */
 function autoName(status: AiStatus) {
   const def = aiOf(status.ai_default);
   if (def) return def.name;
@@ -170,7 +160,6 @@ function stepName(slug: SkillSlug, format: string) {
 
 /* ================================================================== controles do topo */
 
-/** IA deste vídeo e "sem perguntas". Fica nas ações do PageHeader. */
 export function VideoControls({ videoId, ai, autopilot, status }: { videoId: string; ai: string | null; autopilot: boolean; status: AiStatus }) {
   return (
     <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
@@ -250,7 +239,6 @@ function AiMenu({ videoId, ai, status }: { videoId: string; ai: string | null; s
   );
 }
 
-/** Modelo digitado à mão: "claude:<modelo>" ou "codex:<modelo>". */
 function CustomModelDialog({ videoId, initial, status, onClose }: { videoId: string; initial: ReturnType<typeof aiOf>; status: AiStatus; onClose: () => void }) {
   const formId = useId();
   const firstInstalled = (Object.keys(ENGINES) as EngineId[]).find((e) => !status.engines.length || status.engines.includes(e)) ?? "claude";
@@ -375,7 +363,6 @@ function toDraft(skill: SkillSlug, output: unknown): Draft | null {
   return null;
 }
 
-/** O resultado no formato da etapa, para editStep. Devolve uma mensagem se faltar algo. */
 function fromDraft(d: Draft): { output: unknown } | { error: string } {
   if (d.skill === "ganchos") {
     const hooks = d.hooks.map((h) => ({ text: h.text.trim(), why: h.why.trim() }));
@@ -417,8 +404,7 @@ export function Studio({ data, status, editable }: { data: StudioData; status: A
   const router = useRouter();
   const videoId = data.video.id;
   const rows = new Map(data.steps.map((s) => [s.skill, s]));
-  // direção de cena do motor antigo num vídeo ainda sem render: não conta como feita (é a etapa a refazer, e a
-  // animação espera por ela), igual ao "próxima etapa" do servidor
+  // direção de cena do motor antigo num vídeo sem render não conta como feita (igual ao "próxima etapa" do servidor)
   const legacyPending = !data.pronto && isLegacyScenes(rows.get("cenas")?.output);
   const counts = (s: { skill: string }) => !(legacyPending && s.skill === "cenas");
   const source = { done: data.steps.filter(counts).map((s) => s.skill), approved: data.steps.filter((s) => s.approved && counts(s)).map((s) => s.skill), jobs: data.jobs, failed: data.failed, skipped: data.skipped };
@@ -437,7 +423,6 @@ export function Studio({ data, status, editable }: { data: StudioData; status: A
   const [approving, startApprove] = useTransition();
   const [saving, startSave] = useTransition();
 
-  // acompanha a fila: com algo rodando (ou o modo automático pronto para seguir), atualiza a cada 4 s
   const live = data.jobs.length > 0 || running || (data.video.autopilot && data.next !== null && status.online);
   useEffect(() => {
     if (!live) return;
@@ -457,7 +442,6 @@ export function Studio({ data, status, editable }: { data: StudioData; status: A
   function select(slug: SkillSlug) {
     setPicked(slug);
     if (saved && saved.skill !== slug) setSaved(null);
-    // se a pessoa estava lá embaixo no resultado anterior, volta para o começo do painel da etapa
     requestAnimationFrame(() => {
       const el = document.getElementById("etapa-detalhe");
       if (el && el.getBoundingClientRect().top < parseFloat(getComputedStyle(el).scrollMarginTop || "0") - 4) el.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -505,7 +489,6 @@ export function Studio({ data, status, editable }: { data: StudioData; status: A
     const built = fromDraft(draft);
     if ("error" in built) {
       setEditError(built.error);
-      // Leva até o primeiro campo vazio (a mensagem fica embaixo, fora da tela em textos longos).
       requestAnimationFrame(() => {
         const bad = document.querySelector<HTMLElement>('#etapa-detalhe [aria-invalid="true"]');
         bad?.focus({ preventScroll: true });
@@ -566,14 +549,12 @@ export function Studio({ data, status, editable }: { data: StudioData; status: A
 
   return (
     <div ref={rootRef} className="flex min-w-0 flex-col gap-4">
-      {/* celular: o vídeo pronto vem primeiro */}
       {data.video_url && (
         <div className="md:hidden">
           <Preview data={data} job={renderJob} primary={previewPrimary} layout="top" />
         </div>
       )}
 
-      {/* trilha em fileira (celular e tablet), grudada sob a barra do topo */}
       <div className="sticky z-20 -mx-4 bg-bg/90 px-4 py-2 backdrop-blur-md max-lg:top-[calc(48px+env(safe-area-inset-top))] sm:-mx-6 sm:px-6 lg:top-0 lg:-mx-8 lg:px-8 xl:hidden">
         <StepStrip ctx={ctx} selected={selected} done={done} total={total} />
       </div>
@@ -617,7 +598,6 @@ type DetailCtx = {
 
 /* ------------------------------------------------------------------ trilha */
 
-/** Texto curto sob o nome da etapa na trilha. */
 function railSub(ctx: DetailCtx, slug: SkillSlug): { text: string; tone?: "danger" | "caution" } {
   const st = ctx.states[slug];
   if (st === "running") return { text: cap(ctx.jobOf(slug)?.note ?? "Rodando") };
@@ -674,7 +654,6 @@ function StepRail({ ctx, selected, done, total }: { ctx: DetailCtx; selected: Sk
   );
 }
 
-/** A mesma trilha, em fileira rolável (celular e tablet). A etapa escolhida fica sempre à vista. */
 function StepStrip({ ctx, selected, done, total }: { ctx: DetailCtx; selected: SkillSlug; done: number; total: number }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -749,7 +728,6 @@ function StepDetail({ ctx, skill }: { ctx: DetailCtx; skill: Skill }) {
   const prev = SKILLS[idx - 1];
   const next = SKILLS[idx + 1];
 
-  // ações da etapa: no cabeçalho (tablet e computador) e numa barra grudada embaixo (celular)
   const actions: ReactNode = editing ? (
     <>
       <Button type="button" variant="ghost" onClick={ctx.cancelEdit} disabled={busy === "save"}>
@@ -786,7 +764,6 @@ function StepDetail({ ctx, skill }: { ctx: DetailCtx; skill: Skill }) {
   ) : null;
 
   const pillText = st === "running" && typeof job?.progress === "number" ? `Rodando ${Math.round(job.progress)}%` : RAIL_LABEL[st];
-  // a etapa pede uma decisão agora (rodar, tentar de novo, aprovar, salvar): no celular a ação gruda embaixo
   const urgent = Boolean(editing) || st === "ready" || st === "failed" || (st === "done" && !autopilot);
 
   return (
@@ -923,14 +900,13 @@ function StepDetail({ ctx, skill }: { ctx: DetailCtx; skill: Skill }) {
 
       {actions && !urgent && <div className="flex flex-wrap items-center gap-2 px-4 pb-4 md:hidden">{actions}</div>}
 
-      {/* editando (tablet e computador): Cancelar e Salvar grudam no pé da tela até o fim do texto */}
+      {/* editando: Cancelar e Salvar grudam no pé da tela até o fim do texto */}
       {editing && (
         <div className="sticky bottom-[var(--ui-bottom)] z-10 hidden items-center justify-end gap-2 rounded-b-xl border-t border-edge bg-s1/95 px-5 py-3 backdrop-blur-md md:flex">
           {actions}
         </div>
       )}
 
-      {/* celular: a ação que a etapa pede fica presa ao alcance do polegar enquanto a etapa está na tela */}
       {actions && urgent && (
         <div className="sticky bottom-[calc(var(--ui-bottom)+12px)] z-10 mx-2 mb-3 flex items-center gap-1 rounded-xl border border-edge2 bg-s2/95 p-2 shadow-pop backdrop-blur-md md:hidden">
           {actions}
@@ -958,7 +934,6 @@ function StepDetail({ ctx, skill }: { ctx: DetailCtx; skill: Skill }) {
   );
 }
 
-/** Etapa rodando ou na fila: recado do agente, barra de andamento e há quanto tempo. */
 function JobCard({ skill, job, status, video }: { skill: SkillSlug; job: JobProgress | undefined; status: AiStatus; video: StudioData["video"] }) {
   const queued = job?.status !== "running";
   const waitingUpdate = queued && job?.note === "esperando o agente se atualizar";
@@ -1031,7 +1006,6 @@ function JobCard({ skill, job, status, video }: { skill: SkillSlug; job: JobProg
       {status.online ? (
         <SlowHint since={job?.started_at ?? null} skill={skill} usual={slow} />
       ) : (
-        // o computador dormiu ou o Viral3D fechou no meio da etapa
         <p className="flex items-start gap-2 text-ui text-caution">
           <Icon name="alert" size={14} className="mt-[3px] flex-none" />
           <span>O agente parou de dar sinal. Se ele não voltar, a etapa é marcada como falha em até {patience(skill).fail} minutos e você pode tentar de novo.</span>
@@ -1041,13 +1015,9 @@ function JobCard({ skill, job, status, video }: { skill: SkillSlug; job: JobProg
   );
 }
 
-/**
- * Minutos até o aviso de demora (`warn`) e até o servidor dar a etapa como perdida (`fail`, o heartbeat em
- * src/lib/store.ts): o render e a direção de cena (guia longo, JSON grande) têm mais tempo que as outras.
- */
+/** Minutos até o aviso de demora (`warn`) e até o servidor dar a etapa como perdida (`fail`, ver src/lib/store.ts). */
 const patience = (skill: SkillSlug) => (skill === "animacao" ? { warn: 30, fail: 90 } : skill === "cenas" ? { warn: 20, fail: 40 } : { warn: 6, fail: 20 });
 
-/** Texto de quanto costuma levar; passa a avisar quando a etapa já passou muito disso. */
 function SlowHint({ since, skill, usual }: { since: string | null; skill: SkillSlug; usual: string }) {
   const now = useNow();
   const min = since && now !== null ? (now - new Date(since).getTime()) / 60_000 : 0;
@@ -1062,7 +1032,6 @@ function SlowHint({ since, skill, usual }: { since: string | null; skill: SkillS
   return <p className="text-ui text-fg2">{usual}</p>;
 }
 
-/** Etapa que ainda não pode rodar: diz o que falta e leva até lá. */
 function Blocked({ ctx, skill }: { ctx: DetailCtx; skill: Skill }) {
   const missing = skill.needs.filter((n) => ctx.states[n] !== "approved" && ctx.states[n] !== "done" && ctx.states[n] !== "skipped");
   return (
@@ -1099,7 +1068,6 @@ function Blocked({ ctx, skill }: { ctx: DetailCtx; skill: Skill }) {
   );
 }
 
-/** Etapa pronta para rodar: o que ela faz e com que IA. */
 function Ready({ ctx, skill }: { ctx: DetailCtx; skill: Skill }) {
   const { data, status } = ctx;
   const local = LOCAL_RUNNER[skill.slug];
@@ -1124,9 +1092,8 @@ function Ready({ ctx, skill }: { ctx: DetailCtx; skill: Skill }) {
 /* ------------------------------------------------------------------ vídeo final */
 
 /**
- * Player 9:16. A capa é o JPG que o agente envia junto do vídeo (agente 8 em diante). Sem ela (vídeos antigos):
- * o primeiro quadro costuma ser vazio (a cena ainda está entrando), então a capa é o quadro de 2 s e, no
- * primeiro play, o vídeo volta para o começo.
+ * Player 9:16. Sem a capa do agente (vídeos antigos) o primeiro quadro costuma ser vazio, então a capa é o quadro
+ * de 2 s e, no primeiro play, o vídeo volta para o começo.
  */
 function FinalVideo({ src, poster, label }: { src: string; poster: string | null; label: string }) {
   const fresh = useRef(true);
@@ -1263,7 +1230,6 @@ function Raw({ value, label = "Ver o conteúdo bruto" }: { value: unknown; label
   );
 }
 
-/** Rótulo pequeno sobre um bloco. */
 function Label({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="flex min-h-5 items-center justify-between gap-3">
@@ -1474,7 +1440,7 @@ function Narracao({ o, audioUrl, fallbackVoice }: { o: Obj; audioUrl: string | n
 }
 
 type Word = { start: number; end: number; text: string };
-/** Junta as palavras em frases: quebra no ponto final, numa pausa longa, na vírgula de uma frase comprida ou a cada 16 palavras. */
+/** Quebra no ponto final, numa pausa longa, na vírgula de uma frase comprida ou a cada 16 palavras. */
 function phrases(words: Word[]) {
   const out: Word[][] = [];
   let cur: Word[] = [];
@@ -1557,9 +1523,8 @@ type SceneChip = { icon: IconName; text: string; title: string; base: string; co
 type SceneCard = { start: number | null; end: number | null; title: string; chips: SceneChip[] };
 
 /*
- * Nomes em português das palavras da direção de cena. v2: os ids de public/agent-render/vocab.js (STAGES, CAMERAS,
- * TRANSITIONS, EFFECTS, KINDS), escritos aqui para não levar o vocabulário inteiro para o navegador; v1: câmeras e
- * peças do motor antigo. Palavra que não está aqui (vocabulário novo) aparece como veio.
+ * Nomes em português da direção de cena. v2: os ids de public/agent-render/vocab.js, copiados para não levar o
+ * vocabulário ao navegador; v1: motor antigo. Palavra desconhecida aparece como veio.
  */
 const STAGE_PT: Record<string, string> = {
   terra: "terra",
@@ -1643,7 +1608,6 @@ function readScene(raw: unknown): SceneCard {
   const add = (icon: IconName, text: string, title: string) => {
     const t = text.trim();
     if (!t) return;
-    // peças repetidas viram uma só, com a contagem ("cilindro ×5")
     const same = chips.find((c) => c.icon === icon && c.base === t);
     if (same) {
       same.count += 1;
@@ -1655,7 +1619,7 @@ function readScene(raw: unknown): SceneCard {
   if (camera) add("camera", ptOf(CAMERA_PT, camera), "Câmera");
   const stage = str(s.stage);
   if (stage && stage !== "nenhum") add("grid", ptOf(STAGE_PT, stage), "Palco");
-  // versão 2: objetos com nome (prop do catálogo, objeto montado ou emoji); versão 1: peças (emoji, texto, forma)
+  // v2: objetos com nome (prop, objeto montado ou emoji); v1: peças (emoji, texto, forma)
   for (const item of arr(s.objects)) {
     const x = obj(item);
     const kind = str(x.kind);

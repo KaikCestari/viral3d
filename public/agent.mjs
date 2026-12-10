@@ -1,23 +1,10 @@
 #!/usr/bin/env node
-// Viral3D — agente que roda as etapas dos vídeos.
-//
-// Normalmente ele sobe sozinho junto com o app (npm start → modo "local").
-// Para usar a IA de OUTRO computador, rode lá o comando "connect" com o
-// endereço do painel e a chave mostrada em Painel → Computador.
-//
-// O painel envia tarefas (pesquisa, roteiro…); este programa roda cada uma no
-// Claude Code ou no Codex já instalado e logado aqui, e devolve o resultado.
-// O login do Claude/ChatGPT nunca sai desta máquina.
+// Viral3D — agente que roda as etapas dos vídeos no Claude Code ou no Codex desta máquina.
+// O login do Claude/ChatGPT nunca sai daqui.
 //
 // Uso:
-//   node viral3d.mjs connect --token CHAVE --url https://seusite [--engine claude|codex] [--gl MODO]
-//       conecta e instala em segundo plano: pode fechar o terminal, e ele volta
-//       sozinho quando o computador ligar. Use --foreground para rodar preso ao terminal.
-//       --gl força o modo de vídeo do render (angle, angle-egl, egl, vulkan, swangle, swiftshader; "auto" desfaz).
-//       No agente que sobe junto com o app, o mesmo ajuste é a variável VIRAL3D_GL.
-//   node ~/.viral3d/viral3d.mjs status   mostra se está rodando
-//   node ~/.viral3d/viral3d.mjs logs     últimas linhas de atividade
-//   node ~/.viral3d/viral3d.mjs stop     para e remove do segundo plano
+//   node viral3d.mjs connect --token CHAVE --url https://seusite [--engine claude|codex] [--gl MODO] [--foreground]
+//   node ~/.viral3d/viral3d.mjs status | logs | stop
 //
 // Requer Node 18+. Sem dependências.
 
@@ -37,16 +24,11 @@ const POLL_MS = 3000;
 const BEAT_MS = 20000;
 const UPDATE_MS = 30 * 60 * 1000; // de quanto em quanto tempo procura versão nova
 const JOB_TIMEOUT_MS = 15 * 60 * 1000;
-// A direção de cena da v2 (guia longo e um JSON grande) leva bem mais que as outras etapas de texto: no Opus com
-// esforço alto, uns 12 minutos. Tem limite próprio, abaixo dos 40 minutos que o painel espera por ela.
+// A direção de cena leva bem mais (uns 12 min no Opus com esforço alto); fica abaixo dos 40 min que o painel espera.
 const SCENES_TIMEOUT_MS = 30 * 60 * 1000;
-// 2 = voz e legendas · 3 = voz neural · 4 = animação 3D · 5 = navegador (postagem) · 6 = cenas dirigidas no painel
-// 7 = modelo e esforço por tarefa, andamento de cada etapa · 8 = renderizador v2 (manifest, capa do vídeo)
-// (ao mudar, mude também AGENT_VERSION em src/lib/store.ts)
+// ao mudar, mude também AGENT_VERSION em src/lib/store.ts
 const VERSION = 9;
 
-// Voz: a neural da Microsoft (pela internet, sem custo) é a padrão; se ela falhar,
-// o Piper gera a voz aqui mesmo. A transcrição (Whisper) roda sempre local.
 const DEFAULT_VOICE = "pt-BR-AntonioNeural";
 const PIPER_RELEASE = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2";
 const VOICE = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pt/pt_BR/faber/medium/pt_BR-faber-medium";
@@ -55,25 +37,17 @@ const WHISPER_MODEL = "onnx-community/whisper-base_timestamped";
 const WIN = process.platform === "win32";
 
 /**
- * Segredos do painel que chegam pelo ambiente (o agente local herda o ambiente do servidor, com o .env.local):
- * a chave de acesso ao painel, a senha, o token do app desktop e as chaves dos apps das redes. O agente só
- * precisa da chave dele (guardada aqui antes de limpar); a IA, o npm e o render não precisam de nenhum.
- * Saem do ambiente deste processo logo no começo, então nenhum comando aberto daqui recebe essas variáveis.
- * Ficam as que os programas usam: HOME, PATH, proxy, tela (DISPLAY/WAYLAND), XDG_*, ANTHROPIC_API_KEY etc.
+ * Segredos do painel herdados do ambiente do servidor: saem deste processo logo no começo, para que nenhum
+ * comando aberto daqui (IA, npm, render) os receba.
  */
 const PANEL_SECRET = /^(VIRAL3D_(SENHA|TOKEN|DESKTOP_TOKEN)|CRON_SECRET|[A-Z0-9_]*_(APP|CLIENT)_SECRET)$/i;
-/**
- * Chaves de API das IAs: só os CLIs das IAs (claude, codex) as recebem. O npm (scripts de instalação de pacotes
- * de terceiros), o render, a voz e a transcrição rodam sem elas.
- */
+/** Chaves de API das IAs: só os CLIs das IAs as recebem; npm, render, voz e transcrição rodam sem elas. */
 const AI_KEY = /^(ANTHROPIC_(API_KEY|AUTH_TOKEN)|OPENAI_API_KEY)$/i;
 const AI_CLIS = new Set(["claude", "codex"]);
 const PANEL_TOKEN = process.env.VIRAL3D_TOKEN;
 for (const key of Object.keys(process.env)) if (PANEL_SECRET.test(key)) delete process.env[key];
-// Modo local (subiu junto com o servidor): a chave de API que chega aqui é a reserva do servidor, do .env.local,
-// e não do usuário. Com ela no ambiente, o Claude Code deixaria o login desta máquina e cobraria tudo da chave.
-// Só passa para os CLIs com VIRAL3D_AGENT_USE_API_KEY=1; no agente de outro computador ("connect"/"run") fica
-// como está, porque ali a chave do ambiente é a do próprio usuário.
+// Modo local: a chave do ambiente é a reserva do servidor, não do usuário; com ela o Claude Code deixaria o login
+// desta máquina e cobraria tudo da chave. Só passa com VIRAL3D_AGENT_USE_API_KEY=1.
 if (process.argv[2] === "local" && process.env.VIRAL3D_AGENT_USE_API_KEY !== "1") {
   for (const key of Object.keys(process.env)) if (AI_KEY.test(key)) delete process.env[key];
 }
@@ -111,10 +85,8 @@ const sh = (bin, args, opts = {}) => spawnSync(bin, args, { encoding: "utf8", sh
 const works = (bin) => sh(bin, ["--version"], { stdio: "ignore" }).status === 0;
 
 /**
- * Caminho completo de um programa: o serviço em segundo plano não herda o PATH do terminal.
- * Procurado aqui mesmo, pasta por pasta: no Windows o `where` imprime na página de código do console e
- * devolvia C:\Users\João trocado. No Windows valem só .exe, .cmd, .bat e .com (o npm também cria um
- * "claude" sem extensão, que é para o Git Bash).
+ * Caminho completo de um programa (o serviço não herda o PATH do terminal). Não usa `where`: no Windows ele
+ * imprime na página de código do console e corrompe nomes com acento.
  */
 function whereIs(bin, PATH = process.env.PATH) {
   const exts = WIN ? (process.env.PATHEXT || ".COM;.EXE;.BAT;.CMD").split(";").filter((e) => /^\.(exe|cmd|bat|com)$/i.test(e)) : [""];
@@ -134,10 +106,8 @@ function whereIs(bin, PATH = process.env.PATH) {
 }
 
 /**
- * Como rodar um programa no Windows sem passar os argumentos pelo cmd.exe, que não sabe aspas: o JSON
- * Schema do Claude e caminhos com espaço (C:\Users\Maria Silva) chegavam desmontados. Um .exe roda direto.
- * Um atalho do npm ou do pnpm (claude.cmd, codex.cmd) roda o .js que ele chamaria, com este mesmo Node. Só um .cmd
- * desconhecido ainda passa pelo cmd.exe, com cada argumento protegido.
+ * Roda um programa no Windows sem passar os argumentos pelo cmd.exe, que não sabe aspas (JSON Schema e
+ * caminhos com espaço chegavam desmontados). Atalhos .cmd do npm/pnpm rodam o .js direto com este Node.
  */
 const CMD_META = /([()\][%!^"`<>&|;, *?])/g;
 function winSpawnSpec(file, args) {
@@ -183,10 +153,9 @@ async function api(cfg, route, body) {
   return json;
 }
 
-/** Comandos em execução (IA, npm, render). Quando o agente é encerrado, eles vão junto. */
 const LIVE = new Set();
 
-/** Manda um sinal para um comando e tudo o que ele abriu (a IA abre outros processos; o render abre um navegador). */
+/** Sinal para o comando e tudo o que ele abriu (a IA abre outros processos; o render, um navegador). */
 function killTree(child, signal = "SIGKILL") {
   if (!child?.pid) return; // mesmo com o líder já encerrado, o grupo pode ter sobrado (o navegador do render)
   try {
@@ -198,9 +167,8 @@ function killTree(child, signal = "SIGKILL") {
 }
 
 /**
- * Encerra um comando com calma: primeiro pede (SIGTERM), e só força (SIGKILL) se ele não sair.
- * O npm desfaz a instalação pela metade e o Remotion fecha o navegador dele; derrubados à força,
- * deixariam pastas vazias em node_modules e um navegador órfão. No Windows não há pedido: é sempre à força.
+ * SIGTERM e, se não sair, SIGKILL: derrubados à força, npm e Remotion deixariam pastas vazias em node_modules
+ * e um navegador órfão. No Windows é sempre à força.
  */
 const GRACE_MS = 3000;
 function stopTree(child) {
@@ -226,9 +194,8 @@ function shutdown(code = 0) {
 }
 
 /**
- * Encerrado pelo painel, pelo serviço ou por Ctrl+C: não deixa a IA, o npm nem o render rodando sozinhos
- * (cada comando roda no próprio grupo, então o Ctrl+C do terminal não chega até eles).
- * SIGHUP só quando há terminal: rodando com nohup, fechar o terminal não deve derrubar o agente.
+ * Encerrado: não deixa IA, npm nem render órfãos (cada comando roda no próprio grupo, e o Ctrl+C não chega neles).
+ * SIGHUP só com terminal: rodando com nohup, fechar o terminal não deve derrubar o agente.
  */
 let handlersOn = false;
 function stopOnSignals() {
@@ -238,19 +205,15 @@ function stopOnSignals() {
 }
 
 /* ------------------------------------------------ andamento da tarefa (o que o painel mostra enquanto espera) */
-// O agente faz uma tarefa por vez: o recado e a porcentagem são sempre da tarefa em andamento.
-// tell("gravando a narração") troca o recado; tell("renderizando o vídeo", 40) manda também a porcentagem.
+// Uma tarefa por vez: tell("gravando a narração") troca o recado; tell("renderizando o vídeo", 40) manda a porcentagem.
 let tell = () => {};
-// O painel avisou que a tarefa não existe mais (vídeo apagado, prazo esgotado): os comandos dela param.
 let canceled = false;
 const CANCELED = "tarefa cancelada no painel";
 const WATCH_MS = 15000;
 
 /**
- * Liga o andamento de uma tarefa. O recado novo vai na hora (são poucos por tarefa); a porcentagem, no máximo
- * a cada 3 segundos. De tempos em tempos pergunta ao painel se a tarefa ainda vale: sem isso, apagar um vídeo
- * no meio do render deixaria o computador trabalhando à toa por vários minutos.
- * Devolve a função que desliga tudo no fim da tarefa.
+ * Liga o andamento de uma tarefa (porcentagem no máximo a cada 3 s) e pergunta ao painel se a tarefa ainda vale,
+ * para não seguir renderizando um vídeo apagado. Devolve a função que desliga tudo.
  */
 function startProgress(cfg, job, watch) {
   let on = true, note = null, value = null, sentAt = 0, late = null;
@@ -272,7 +235,6 @@ function startProgress(cfg, job, watch) {
       const wait = 3000 - (Date.now() - sentAt);
       if (v !== value && (body.note || wait <= 0)) body.progress = value = v;
       else if (v !== value) {
-        // cedo demais para outro aviso: o último valor vai quando o intervalo fechar
         clearTimeout(late);
         late = setTimeout(() => tell(null, v), wait);
       }
@@ -291,7 +253,7 @@ function startProgress(cfg, job, watch) {
   };
 }
 
-/** Roda um comando passando o texto pela entrada padrão e devolve o que ele imprimiu. `limitMs` troca o limite de tempo padrão. */
+/** Roda um comando passando o texto pela entrada padrão. `limitMs` troca o limite de tempo padrão. */
 function run(cfg, bin, args, input, cwd, raw = false, extraEnv = {}, onData = null, limitMs = null) {
   stopOnSignals();
   if (canceled) return Promise.reject(new Error(CANCELED));
@@ -300,7 +262,6 @@ function run(cfg, bin, args, input, cwd, raw = false, extraEnv = {}, onData = nu
   let verbatim = false;
   let shell = false;
   if (WIN && !raw) {
-    // caminhos completos (o Node, a voz) já rodam direto; programas pelo nome são procurados no PATH
     const found = file !== bin && fs.existsSync(file) ? file : whereIs(bin, cfg.path || process.env.PATH);
     if (found) ({ file, args: argv, verbatim } = winSpawnSpec(found, args));
     else shell = true; // não achou: deixa o cmd procurar, como antes
@@ -341,20 +302,18 @@ function run(cfg, bin, args, input, cwd, raw = false, extraEnv = {}, onData = nu
   });
 }
 
-/** Limite de uso da conta da IA: vira um aviso que o usuário entende. */
 function friendly(why) {
   if (!/hit your .{0,30}limit|usage limit|rate.?limit|quota/i.test(why)) return why;
   const when = why.match(/resets?\s+(?:at\s+)?([^·(\n]+)/i)?.[1]?.trim();
   return `a conta da IA atingiu o limite de uso${when ? ` (volta ${when})` : ""}. Tente de novo depois ou troque de IA em Conectores → Computador.`;
 }
 
-/** Motivo de um comando ter falhado. O Claude Code devolve o motivo em JSON na saída mesmo quando sai com erro. */
+/** Motivo da falha. O Claude Code devolve o motivo em JSON na saída mesmo quando sai com erro. */
 function explainFailure(out, err) {
   try {
     const j = JSON.parse(out.trim());
     if (typeof j?.result === "string" && j.result.trim()) return friendly(j.result);
   } catch { /* não era JSON */ }
-  // a linha útil costuma ser a do "Error:", não a pilha no fim
   const lines = (err || out).trim().split("\n");
   return friendly(lines.find((l) => /\b(Error|error):/.test(l)) ?? lines.slice(-3).join(" "));
 }
@@ -368,17 +327,13 @@ function extractJson(text) {
 }
 
 /* ------------------------------------------------ IA de cada tarefa (modelo e esforço escolhidos no painel) */
-// O painel manda em cada tarefa o programa (job.engine), o modelo (job.model: um apelido como "opus" ou o nome
-// completo; vazio = o padrão do programa) e o esforço de raciocínio (job.effort). Viram argumentos de linha de
-// comando, então só passa o que tem cara de nome de modelo.
+// Modelo e esforço viram argumentos de linha de comando, então só passa o que tem cara de nome de modelo.
 const EFFORTS = { low: "baixo", medium: "médio", high: "alto", xhigh: "muito alto", max: "máximo" };
 const modelOf = (job) => (typeof job.model === "string" && /^[\w.\-[\]]{1,60}$/.test(job.model) ? job.model : null);
 const effortOf = (job) => (typeof job.effort === "string" && job.effort in EFFORTS ? job.effort : null);
 
-/** Como a IA da tarefa aparece no registro: "Claude Code · sonnet · esforço médio". */
 const aiLabel = (engine, job) => [engineName(engine), modelOf(job), effortOf(job) && engine !== "codex" ? `esforço ${EFFORTS[job.effort]}` : null].filter(Boolean).join(" · ");
 
-/** Falha com um modelo escolhido à mão: diz qual foi e o que fazer, em vez de só repassar o erro do programa. */
 function modelFailure(e, engine, job) {
   const model = modelOf(job);
   if (!model || canceled || !/model/i.test(String(e?.message))) return e;
@@ -387,10 +342,8 @@ function modelFailure(e, engine, job) {
 }
 
 /**
- * Modelo que respondeu de verdade, pelo relatório de uso do Claude Code (um item por modelo usado).
- * Pode haver mais de um: na pesquisa, o Claude Code resume as páginas com um modelo menor, que às vezes
- * escreve mais que o principal. Vale o modelo pedido, se ele aparece no relatório; senão, o que mais pesou
- * na conta (é o principal que carrega a conversa inteira).
+ * Modelo que respondeu de verdade, pelo relatório de uso. Na pesquisa o Claude Code usa também um modelo menor:
+ * vale o pedido, se aparece; senão, o que mais pesou na conta.
  */
 function modelUsed(res, asked) {
   const usage = res?.modelUsage;
@@ -404,7 +357,6 @@ function modelUsed(res, asked) {
   return names.sort((a, b) => num(usage[b]?.costUSD) - num(usage[a]?.costUSD) || num(usage[b]?.outputTokens) - num(usage[a]?.outputTokens))[0];
 }
 
-/** Limite de tempo da tarefa de texto: a direção de cena tem o seu (SCENES_TIMEOUT_MS); as outras, o padrão. */
 const limitOf = (job) => (job.skill === "cenas" ? SCENES_TIMEOUT_MS : null);
 
 // Cada tarefa roda numa pasta vazia e sem acesso a arquivos ou comandos:
@@ -419,7 +371,6 @@ async function runClaude(cfg, job, cwd) {
   try {
     out = await run(cfg, "claude", effort ? [...args, "--effort", effort] : args, job.prompt, cwd, false, {}, null, limitOf(job));
   } catch (e) {
-    // Claude Code antigo (sem --effort) ou modelo que não aceita o ajuste: roda sem ele, no esforço padrão
     if (!effort || canceled || !/effort/i.test(String(e?.message))) throw modelFailure(e, "claude", job);
     log(c.dim("este Claude Code não aceitou o ajuste de esforço; rodando no padrão dele"));
     out = await run(cfg, "claude", args, job.prompt, cwd, false, {}, null, limitOf(job)).catch((e2) => { throw modelFailure(e2, "claude", job); });
@@ -454,7 +405,6 @@ async function download(url, file, headers) {
   fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
 }
 
-/** Baixa o gerador de voz e a voz em português na primeira vez (cerca de 90 MB). */
 async function ensurePiper() {
   const dir = path.join(DIR, "piper");
   const bin = path.join(dir, "piper", WIN ? "piper.exe" : "piper");
@@ -481,13 +431,12 @@ const wavSeconds = (file) => {
   return Math.max(0, (b.length - 44) / (b.readUInt32LE(24) * b.readUInt16LE(22) * 2));
 };
 
-/** Voz neural (MP3). Precisa de internet; o serviço não é oficial e pode falhar. */
+/** Voz neural (MP3). O serviço não é oficial e pode falhar. */
 async function ttsNeural(cfg, text, file, voice, rate = "+0%", pitch = "+0Hz") {
   const dir = await ensureRuntime(cfg, ["msedge-tts"], "a voz neural");
   tell("gravando a narração");
   const script = path.join(dir, "edge.mjs");
   fs.writeFileSync(script, EDGE_SCRIPT);
-  // o serviço às vezes corta a conexão no meio: tenta de novo antes de desistir
   let last;
   for (let i = 0; i < 3; i++) {
     try {
@@ -506,8 +455,8 @@ async function ttsNeural(cfg, text, file, voice, rate = "+0%", pitch = "+0Hz") {
 }
 
 /**
- * Voz da ElevenLabs (MP3), com a conta da pessoa: a chave chega junto da tarefa e não é guardada aqui.
- * Sem reserva de propósito: se a ElevenLabs falhar, trocar por outra voz mudaria o vídeo sem a pessoa saber.
+ * Voz da ElevenLabs com a chave da pessoa (não é guardada). Sem reserva de propósito: trocar de voz mudaria o
+ * vídeo sem a pessoa saber.
  */
 async function ttsEleven(text, file, spec) {
   if (!spec.api_key || !/^[A-Za-z0-9]{8,40}$/.test(String(spec.voice || ""))) throw new Error("voz da ElevenLabs sem chave ou sem id");
@@ -545,14 +494,12 @@ async function ttsEleven(text, file, spec) {
   throw last;
 }
 
-/** Voz local de reserva (WAV). */
 async function ttsLocal(cfg, text, file) {
   try {
     const { bin, model } = await ensurePiper();
     await run(cfg, bin, ["--model", model, "--output_file", file, "--sentence_silence", "0.3"], text, path.dirname(bin), true);
     return VOICE_NAME + " · local";
   } catch (e) {
-    // no Mac, se o gerador não rodar, usa a voz em português do próprio sistema
     if (process.platform !== "darwin") throw e;
     const aiff = file.replace(/\.wav$/, ".aiff");
     await run(cfg, "say", ["-v", "Luciana", "-o", aiff], text, os.tmpdir(), true);
@@ -568,7 +515,6 @@ async function runTts(cfg, job, storage) {
   const dir = path.join(DIR, "media", job.video_id);
   fs.mkdirSync(dir, { recursive: true });
   const base = `narracao-${job.id.slice(0, 8)}`;
-  // a voz é fixa e vem do painel; assim dá para trocar sem atualizar este programa
   const spec = job.schema || {};
   const wanted = spec.voice || DEFAULT_VOICE;
 
@@ -649,7 +595,6 @@ const words = (r.chunks ?? []).map((c) => ({ start: +c.timestamp[0].toFixed(2), 
 process.stdout.write("\\n@@JSON@@" + JSON.stringify({ text: r.text.trim(), words }));
 `;
 
-// voz neural: lê o texto da entrada padrão e grava um MP3
 const EDGE_SCRIPT = `
 import fs from "node:fs";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
@@ -672,26 +617,21 @@ process.exit(0);
 
 const RUNTIME_DIR = () => path.join(DIR, "runtime");
 const pkgName = (p) => (p.lastIndexOf("@") > 0 ? p.slice(0, p.lastIndexOf("@")) : p);
-/** Versão exata pedida ("react@19.3.1" → "19.3.1"); null quando o pedido não fixa a versão ("msedge-tts", "react@19"). */
 const pinnedVersion = (p) => /@(\d+\.\d+\.\d+(?:-[\w.]+)?)$/.exec(p.slice(1))?.[1] ?? null;
-/** Versão instalada de um pacote em <dir>/node_modules, ou null. */
 function installedVersion(dir, name) {
   try { return JSON.parse(fs.readFileSync(path.join(dir, "node_modules", ...name.split("/"), "package.json"), "utf8")).version ?? null; } catch { return null; }
 }
-// pacotes fixados que já foram reinstalados nesta execução e continuaram em outra versão: não tenta a cada vídeo
 const pinRetried = new Set();
 
 /**
- * Pasta com os pacotes npm que o programa instala sob demanda (voz neural, Whisper, render).
- * Pacote pedido com versão exata ("three@0.187.0") precisa estar nessa versão: se o instalado for outro
- * (um runtime antigo, com "three" sem versão), reinstala uma vez, gravando a versão exata no package.json.
+ * Pasta dos pacotes npm instalados sob demanda. Pacote com versão exata que estiver em outra versão é
+ * reinstalado uma vez.
  */
 async function ensureRuntime(cfg, packages, label) {
   const dir = RUNTIME_DIR();
   fs.mkdirSync(dir, { recursive: true });
   if (!fs.existsSync(path.join(dir, "package.json"))) fs.writeFileSync(path.join(dir, "package.json"), '{"name":"viral3d-runtime","private":true,"type":"module"}');
-  // Só conta como instalado o que o npm terminou: ele grava a dependência no package.json no fim da instalação.
-  // Uma instalação interrompida deixa pastas vazias em node_modules, que não podem passar por pacote pronto.
+// Só conta o que está no package.json: uma instalação interrompida deixa pastas vazias em node_modules.
   let saved = {};
   try { saved = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8")).dependencies ?? {}; } catch {}
   const folder = (p) => path.join(dir, "node_modules", ...pkgName(p).split("/"));
@@ -706,11 +646,10 @@ async function ensureRuntime(cfg, packages, label) {
     log(c.dim(`${what}… ${missing.join(" ")}`));
     tell(what);
     for (const p of missing) if (!fs.existsSync(path.join(folder(p), "package.json"))) fs.rmSync(folder(p), { recursive: true, force: true });
-    // versão exata no package.json: uma instalação futura de outro pacote não troca a versão fixada
     const args = ["install", "--no-audit", "--no-fund", ...(missing.some(pinnedVersion) ? ["--save-exact"] : []), ...missing];
     const npmCli = process.env.VIRAL3D_NPM_CLI; // o app desktop traz o npm junto: não depende do Node do sistema
     if (npmCli) {
-      // os scripts de instalação dos pacotes chamam "node": que seja o Node do app, não um antigo do sistema
+      // os scripts de instalação chamam "node": que seja o do app, não um antigo do sistema
       const shims = process.env.VIRAL3D_NODE_SHIMS;
       const PATH = shims ? [shims, cfg.path || process.env.PATH].filter(Boolean).join(path.delimiter) : undefined;
       await run(cfg, process.execPath, [npmCli, ...args], "", dir, true, PATH ? { PATH } : {});
@@ -727,10 +666,8 @@ async function runStt(cfg, job, storage) {
   const rel = job.prompt.trim();
   if (!/^[0-9a-f-]{36}\/[\w.-]+$/.test(rel)) throw new Error("a narração ainda não foi gravada");
   const file = path.join(DIR, "media", ...rel.split("/"));
-  // gravado em outro computador? baixa o áudio
   if (!fs.existsSync(file)) await download(`${storage.url}/${rel}`, file, { apikey: storage.key, authorization: `Bearer ${storage.key}` });
   const dir = await ensureRuntime(cfg, ["@huggingface/transformers", "mpg123-decoder"], "o Whisper");
-  // o modelo do Whisper (uns 80 MB) é baixado na primeira vez e fica guardado junto do pacote
   const cached = fs.existsSync(path.join(dir, "node_modules", "@huggingface", "transformers", ".cache", ...WHISPER_MODEL.split("/")));
   tell(cached ? "ouvindo a narração (Whisper)" : "baixando o Whisper (só na primeira vez) e ouvindo a narração");
   const script = path.join(dir, "whisper.mjs");
@@ -742,13 +679,11 @@ async function runStt(cfg, job, storage) {
 }
 
 /* ------------------------------------------------ vídeo (Remotion · renderizador v2) */
-// O renderizador vem do painel: /agent-render/manifest.json lista os arquivos (baixados para <runtime>/renderer)
-// e os pacotes npm, com versão exata. Esta lista é a reserva, para um manifest sem pacotes válidos.
+// Os arquivos e pacotes vêm de /agent-render/manifest.json no painel; esta lista é a reserva.
 const RENDER_PACKAGES = [
   "remotion@4.0.547", "@remotion/renderer@4.0.547", "@remotion/bundler@4.0.547", "@remotion/three@4.0.547",
   "react@19.3.1", "react-dom@19.3.1", "three@0.187.0", "@react-three/fiber@9.8.2",
 ];
-// pacote npm com versão exata: vira argumento do npm, então só passa o que tem essa cara
 const PINNED_PACKAGE = /^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*@\d+\.\d+\.\d+(-[\w.]+)?$/i;
 // limites do que o painel pode mandar como renderizador (hoje são uns 40 arquivos e 2 MB)
 const RENDERER_MAX_FILES = 400;
@@ -756,9 +691,8 @@ const RENDERER_MAX_FILE = 16 * 1024 * 1024;
 const RENDERER_MAX_TOTAL = 64 * 1024 * 1024;
 
 /**
- * Caminho de um arquivo do manifest dentro de <runtime>/renderer, ou null se ele tentar sair de lá: caminho
- * absoluto, "..", barra invertida, ":" (unidade do Windows), caracteres de controle, nomes ocultos, e as pastas
- * que o agente guarda (public, com a narração, e node_modules, com o cache do webpack).
+ * Caminho de um arquivo do manifest dentro de <runtime>/renderer, ou null se ele tentar sair de lá
+ * ou tocar em public/ (narração) e node_modules/.
  */
 function rendererPath(rdir, rel) {
   if (typeof rel !== "string" || !rel || rel.length > 200) return null;
@@ -770,10 +704,7 @@ function rendererPath(rdir, rel) {
   return full.startsWith(root + path.sep) ? full : null;
 }
 
-/**
- * Lê o manifest do renderizador no painel e confere tudo o que veio nele antes de gravar qualquer coisa.
- * Devolve { manifest, packages, stamp, fresh }: `fresh` = a cópia em <runtime>/renderer já é essa versão.
- */
+/** Lê e confere o manifest antes de gravar algo. `fresh` = a cópia em <runtime>/renderer já é essa versão. */
 async function rendererManifest(cfg, rdir) {
   const res = await fetch(new URL("/agent-render/manifest.json", cfg.url)).catch(() => null);
   if (!res?.ok) throw new Error(`não consegui baixar o renderizador do painel (manifest.json${res ? `, HTTP ${res.status}` : ""})`);
@@ -794,7 +725,7 @@ async function rendererManifest(cfg, rdir) {
   return { manifest: m, packages: listed ? m.packages : RENDER_PACKAGES, stamp, fresh };
 }
 
-/** Corpo da resposta, parando assim que passa de `cap` bytes (o Content-Length pode faltar: o limite vale do mesmo jeito). */
+/** Corpo da resposta, parando ao passar de `cap` bytes (o Content-Length pode faltar). */
 async function readCapped(res, cap, rel) {
   const tooBig = () => new Error(`o arquivo ${rel} do renderizador é grande demais`);
   if (Number(res.headers.get("content-length")) > cap) throw tooBig();
@@ -819,7 +750,6 @@ async function readCapped(res, cap, rel) {
   return Buffer.concat(parts, n);
 }
 
-/** Baixa todos os arquivos do manifest para a memória: { got: [[rel, buf]], total, intact }. Nada é gravado aqui. */
 async function fetchRenderer(cfg, m) {
   const got = [];
   let total = 0;
@@ -838,11 +768,8 @@ async function fetchRenderer(cfg, m) {
 }
 
 /**
- * Baixa todos os arquivos do manifest e só então troca a pasta <runtime>/renderer: some tudo o que havia, menos
- * public/ (a narração) e node_modules/ (o cache do webpack, que deixa o próximo empacotamento rápido).
- * Se o conjunto não bate com o resumo do manifest (o painel mudou no meio do download), lê o manifest e baixa
- * de novo uma vez; se ainda não bater, falha sem tocar na pasta: nunca renderiza com arquivos de duas versões.
- * Devolve o manifest que valeu (o do painel agora).
+ * Baixa tudo e só então troca <runtime>/renderer (mantendo public/ e node_modules/). Se o conjunto não bater
+ * com o resumo do manifest, tenta mais uma vez; senão falha: nunca renderiza com arquivos de duas versões.
  */
 async function downloadRenderer(cfg, rdir, info) {
   let { manifest: m, stamp } = info;
@@ -870,10 +797,7 @@ async function downloadRenderer(cfg, rdir, info) {
 // Modos de vídeo (WebGL) que o navegador do render aceita. VIRAL3D_GL (ou --gl no connect) força um deles.
 const GL_MODES = ["angle", "angle-egl", "egl", "swangle", "swiftshader", "vulkan"];
 
-/**
- * Modo de vídeo fixado por quem sabe qual funciona na própria máquina (VIRAL3D_GL ou --gl), ou null.
- * Sem ele, o próprio renderizador testa os modos da plataforma e guarda o que funcionou em <runtime>/gl.json.
- */
+/** Modo de vídeo fixado (VIRAL3D_GL ou --gl), ou null: o renderizador testa e guarda o que funcionou em gl.json. */
 function forcedGl(cfg) {
   const forced = String(process.env.VIRAL3D_GL || cfg.gl || "").trim().toLowerCase();
   if (GL_MODES.includes(forced)) {
@@ -885,10 +809,8 @@ function forcedGl(cfg) {
 }
 
 /**
- * Quantas abas desenham o vídeo ao mesmo tempo. Cada uma leva algumas centenas de MB: com pouca memória livre,
- * uma só (esta máquina pode travar); com bastante, até 4. No Linux vale o MemAvailable, que conta o cache que o
- * sistema devolve na hora (o os.freemem() não conta). No macOS o os.freemem() conta só páginas zeradas e quase
- * sempre é pequeno: lá vale uma fração da memória total.
+ * Quantas abas desenham ao mesmo tempo (centenas de MB cada). No Linux vale o MemAvailable (o os.freemem() não
+ * conta o cache); no macOS, uma fração da memória total, porque lá o os.freemem() quase sempre é pequeno.
  */
 function renderConcurrency() {
   let free = os.freemem();
@@ -903,7 +825,6 @@ function renderConcurrency() {
   return Math.max(1, Math.min(byMemory, os.cpus().length || 1));
 }
 
-/** Envia um arquivo para o armazenamento do painel. */
 async function upload(storage, rel, file, type) {
   const res = await fetch(`${storage.url}/${rel}`, {
     method: "POST",
@@ -914,16 +835,14 @@ async function upload(storage, rel, file, type) {
 }
 
 /**
- * Renderiza o vídeo. O painel manda em job.schema: { style, format, topic, graph, audio_path, words, duration, music_mood? },
- * com `graph` já normalizado no formato v2 (scenes[].title/objects/stage...). O renderizador roda num processo
- * próprio (node renderer/run.mjs, na pasta do runtime) e só lê esses dados: nada do grafo é executado.
+ * Renderiza o vídeo a partir de job.schema (graph já no formato v2). O renderizador roda num processo próprio
+ * e só lê esses dados: nada do grafo é executado.
  */
 async function runRender(cfg, job, storage, cwd) {
   const spec = job.schema || {};
   if (!spec.audio_path) throw new Error("a narração ainda não foi gravada");
   const scenes = spec.graph?.scenes;
   if (!Array.isArray(scenes) || !scenes.length) throw new Error("as cenas ainda não foram dirigidas: rode a Direção de cena antes da animação");
-  // cenas da versão anterior (headline, elements): o renderizador novo não sabe desenhar
   const v2 = (s) => s && typeof s === "object" && !("headline" in s) && !("elements" in s) && typeof s.title === "string" && Array.isArray(s.objects);
   if (!scenes.every(v2)) throw new Error("as cenas foram feitas no motor antigo: refaça a Direção de cena");
   const duration = Number(spec.duration);
@@ -941,13 +860,11 @@ async function runRender(cfg, job, storage, cwd) {
     await downloadRenderer(cfg, rdir, manifest);
   }
 
-  // 2. narração, em renderer/public (o run.mjs procura lá pelo nome)
   tell("baixando a narração");
   const ext = /^\.(mp3|wav)$/i.test(path.extname(spec.audio_path)) ? path.extname(spec.audio_path).toLowerCase() : ".mp3";
   const audio = `narracao${ext}`;
   await download(`${storage.url}/${spec.audio_path}`, path.join(rdir, "public", audio), { apikey: storage.key, authorization: `Bearer ${storage.key}` });
 
-  // 3. render, com a capa (um quadro do começo, com o título) feita no mesmo navegador logo depois do vídeo
   const props = path.join(cwd, "props.json");
   const out = path.join(cwd, "video.mp4");
   const poster = path.join(cwd, "poster.jpg");
@@ -986,7 +903,6 @@ async function runRender(cfg, job, storage, cwd) {
   }
   if (!fs.existsSync(out) || fs.statSync(out).size < 1000) throw new Error("o renderizador terminou sem gravar o vídeo");
 
-  // 4. envia o vídeo e, se saiu, a capa (sem capa o vídeo vale do mesmo jeito)
   tell("enviando o vídeo", 99);
   const id8 = job.id.slice(0, 8);
   const video_path = `${job.video_id}/video-${id8}.mp4`;
@@ -1004,8 +920,7 @@ async function runRender(cfg, job, storage, cwd) {
 }
 
 /* ------------------------------------------------ navegador local (postagem pela IA) */
-// Um Chromium com perfil próprio em ~/.viral3d/navegador: você entra nas redes uma vez e o login fica salvo.
-// Para postar, o Claude Code (ou o Codex) controla esse navegador pelo Playwright MCP, lendo a tela como uma pessoa.
+// Chromium com perfil próprio em ~/.viral3d/navegador; a IA o controla pelo Playwright MCP.
 const CDP_PORT = Number(process.env.VIRAL3D_CDP_PORT || 9333);
 const CDP = `http://127.0.0.1:${CDP_PORT}`;
 const PLAYWRIGHT_MCP = "@playwright/mcp@0.0.86";
@@ -1013,7 +928,6 @@ const LOGIN_PAGES = ["https://www.instagram.com/accounts/login/", "https://www.t
 
 const browserUp = () => fetch(`${CDP}/json/version`).then((r) => r.ok).catch(() => false);
 
-/** Chrome/Chromium/Edge já instalado; se não houver, baixa o Chromium do Playwright (uma vez). */
 /** Navegador em snap (Ubuntu): o confinamento não deixa ele usar o perfil do Viral3D, que fica numa pasta oculta. */
 function isSnap(exe) {
   try {
@@ -1044,7 +958,6 @@ async function browserPath(cfg) {
   return exe;
 }
 
-/** Abre (ou reaproveita) o navegador visível com a porta de controle ligada. */
 async function ensureBrowser(cfg, urls = []) {
   if (await browserUp()) {
     for (const u of urls) await fetch(`${CDP}/json/new?${encodeURI(u)}`, { method: "PUT" }).catch(() => {});
@@ -1053,8 +966,7 @@ async function ensureBrowser(cfg, urls = []) {
   const exe = await browserPath(cfg);
   const profile = path.join(DIR, "navegador");
   fs.mkdirSync(profile, { recursive: true });
-  // o navegador vive além do agente e abre outros programas (links, apps): não leva as variáveis internas do
-  // Viral3D, como ELECTRON_RUN_AS_NODE (faria apps feitos em Electron abrirem como Node) e as chaves locais
+  // o navegador vive além do agente: não leva variáveis internas (ELECTRON_RUN_AS_NODE faria apps Electron abrirem como Node)
   const env = { ...process.env };
   for (const key of Object.keys(env)) if (/^(VIRAL3D_|ELECTRON_RUN_AS_NODE$|NODE_OPTIONS$|PORT$|HOSTNAME$|NODE_ENV$)/i.test(key)) delete env[key];
   const child = spawn(exe, [`--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--window-size=1280,900", ...urls], { detached: true, stdio: "ignore", env });
@@ -1070,10 +982,7 @@ const POST_STEPS = {
   youtube: "YouTube Shorts: abra https://studio.youtube.com/ , Criar → Enviar vídeos, envie o arquivo, título = o título dado, descrição = a legenda, marque \"Não, não é conteúdo para crianças\", Avançar até Visibilidade, escolha Público e clique em Publicar. Pegue o link do vídeo mostrado no fim.",
 };
 
-/**
- * A IA parou no meio de uma postagem: ela pode ter publicado antes de cair.
- * Só não avisa quando dá para saber que nem começou (o Claude Code informa tempo de uso zero).
- */
+/** A IA parou no meio de uma postagem e pode ter publicado; só não avisa se o uso foi zero. */
 function midway(e) {
   let started = true;
   try { started = Number(JSON.parse(e.output).duration_api_ms ?? 1) > 0; } catch { /* sem como saber */ }
@@ -1086,7 +995,7 @@ async function runPost(cfg, job, engine, storage, cwd) {
   const targets = (p.targets || []).filter((t) => POST_STEPS[t]);
   if (!targets.length) throw new Error("nenhuma rede para postar");
   // o vídeo vai para a pasta da tarefa: é a única pasta que o navegador pode ler
-  // o nome do arquivo sai do título: as redes usam esse nome como descrição quando a legenda não entra
+  // as redes usam o nome do arquivo como descrição quando a legenda não entra
   const ext = path.extname(p.media_path) || ".mp4";
   const slug = String(p.title || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
   const name = (slug || path.basename(p.media_path, ext)) + ext;
@@ -1149,10 +1058,7 @@ Regras:
   return { results: res.structured_output && typeof res.structured_output === "object" ? res.structured_output : extractJson(String(res.result ?? "")) };
 }
 
-/**
- * Roda uma tarefa. `current` é a IA em uso no painel e `engines` as instaladas aqui.
- * A IA de cada tarefa vem do painel dentro dela (job.engine): pode ser diferente por vídeo e não troca a do painel.
- */
+/** Roda uma tarefa. A IA vem em job.engine e pode ser diferente por vídeo. */
 async function handle(cfg, job, current, storage, engines = []) {
   // defesa: versões antigas do painel mandavam "$schema", que o Claude Code recusa
   if (job.schema && typeof job.schema === "object") delete job.schema.$schema;
@@ -1160,12 +1066,11 @@ async function handle(cfg, job, current, storage, engines = []) {
   const engine = engines.includes(job.engine) ? job.engine : current;
   const tool = kind === "tts" ? "voz" : kind === "stt" ? "Whisper local" : kind === "render" ? "animação" : kind === "post" ? `navegador · ${engineName(engine)}` : kind === "browser" ? "navegador" : aiLabel(engine, job);
   log(`${c.hot("▶")} ${job.skill} ${c.dim(`(${tool})`)}`);
-  // o render grava o vídeo na pasta da tarefa: fica no disco (pasta do runtime), porque em vários Linux o /tmp é memória RAM
+  // fica no disco: em vários Linux o /tmp é memória RAM
   const base = kind === "render" ? path.join(RUNTIME_DIR(), "tmp") : os.tmpdir();
   fs.mkdirSync(base, { recursive: true });
   const cwd = fs.mkdtempSync(path.join(base, kind === "render" ? "job-" : "viral3d-"));
   canceled = false;
-  // postagem e login no navegador não têm andamento e nunca são interrompidos pela metade daqui
   const stop = startProgress(cfg, job, kind !== "post" && kind !== "browser");
   try {
     const output =
@@ -1181,7 +1086,6 @@ async function handle(cfg, job, current, storage, engines = []) {
     log(`${c.ok("✓")} ${job.skill} concluída${job.model_used ? c.dim(` (modelo ${job.model_used})`) : ""}`);
   } catch (e) {
     stop();
-    // o programa da IA sumiu do computador (desinstalado, ou o PATH mudou): diz isso em vez de "spawn ENOENT"
     const missing = kind === "llm" && e?.code === "ENOENT";
     const why = canceled ? CANCELED : missing ? `o ${engineName(engine)} não foi encontrado neste computador: instale, faça login e reinicie o Viral3D` : e.message;
     log(`${c.err("✕")} ${job.skill}: ${why}`);
@@ -1195,10 +1099,7 @@ async function handle(cfg, job, current, storage, engines = []) {
 
 const clientName = () => `${os.hostname()} · ${os.platform()}`;
 
-/**
- * Atualização automática: baixa o programa do painel e, se mudou, troca o arquivo
- * instalado e reinicia. Só vale para a cópia instalada em segundo plano.
- */
+/** Atualização automática da cópia instalada em segundo plano: troca o arquivo e reinicia. */
 let busy = false;
 async function selfUpdate(cfg) {
   if (busy || !fs.existsSync(SELF)) return;
@@ -1215,10 +1116,7 @@ async function selfUpdate(cfg) {
   } catch {}
 }
 
-/**
- * Laço principal: avisa que está online e fica pegando tarefas.
- * `autoUpdate`: cópia instalada em segundo plano, que se troca pela versão nova quando o painel avisa.
- */
+/** Laço principal. `autoUpdate`: cópia em segundo plano, que se troca pela versão nova quando o painel avisa. */
 async function loop(cfg, local = false, autoUpdate = false) {
   stopOnSignals();
   // o painel abre o agente local com um pipe no stdin; se o painel morrer, o pipe fecha e o agente sai junto
@@ -1228,7 +1126,6 @@ async function loop(cfg, local = false, autoUpdate = false) {
     process.stdin.on("error", () => shutdown(0));
     process.stdin.resume();
   }
-  // informa quais IAs existem aqui; o painel responde qual usar
   let engines = installedEngines();
   let current = cfg.engine;
   const follow = (wanted) => {
@@ -1241,7 +1138,6 @@ async function loop(cfg, local = false, autoUpdate = false) {
     engines = installedEngines();
     const r = await api(cfg, "heartbeat", { client: clientName(), engine: cfg.engine, engines, version: VERSION });
     follow(r.engine);
-    // o painel está numa versão mais nova que este programa: busca a atualização agora, sem esperar a checagem periódica
     if (autoUpdate && Number(r.agent_version) > VERSION && Date.now() - askedUpdate > 5 * 60 * 1000) {
       askedUpdate = Date.now();
       await selfUpdate(cfg);
@@ -1252,7 +1148,6 @@ async function loop(cfg, local = false, autoUpdate = false) {
   let warned = false;
   for (;;) {
     try {
-      // versão e IAs vão junto: o painel decide o que entregar sem depender do último sinal de vida
       const { job, engine, storage } = await api(cfg, "claim", { version: VERSION, engines });
       if (warned) log(c.ok("conexão com o painel restabelecida"));
       warned = false;
@@ -1288,7 +1183,6 @@ function startDetached() {
   fs.writeFileSync(pidPath(), String(child.pid));
 }
 
-/** Instala e inicia em segundo plano. Devolve como ficou: "boot" (volta ao ligar) ou "sessao". */
 function installService() {
   fs.mkdirSync(DIR, { recursive: true });
   const me = fileURLToPath(import.meta.url);
@@ -1343,9 +1237,8 @@ WantedBy=default.target
   }
 
   if (WIN) {
-    // um .vbs roda o programa sem abrir janela; a tarefa agendada chama ele a cada login
     fs.writeFileSync(vbsPath(), `CreateObject("WScript.Shell").Run """${node}"" ""${SELF}"" run", 0, False\r\n`);
-    // sem o cmd: o Node põe o /tr entre aspas ("wscript.exe \"C:\...\""), que o schtasks entende; pelo cmd ele chegava partido em dois
+    // sem o cmd: pelo cmd o /tr chegava partido em dois
     const r = sh("schtasks", ["/create", "/tn", SERVICE, "/sc", "onlogon", "/tr", `wscript.exe "${vbsPath()}"`, "/f"], { shell: false });
     sh("wscript.exe", [`"${vbsPath()}"`]);
     return r.status === 0 ? "boot" : "sessao";
@@ -1369,7 +1262,6 @@ function uninstallService() {
     sh("schtasks", ["/delete", "/tn", SERVICE, "/f"], { stdio: "ignore" });
     fs.rmSync(vbsPath(), { force: true });
   }
-  // processo solto (modo "sessao")
   try {
     const pid = Number(fs.readFileSync(pidPath(), "utf8"));
     if (pid && pid !== process.pid) process.kill(pid);
@@ -1390,7 +1282,6 @@ async function connect() {
   if (flags.url && flags.url !== true) cfg.url = flags.url;
   if (!cfg.token || !cfg.url) throw new Error("passe --token e --url (copie o comando do painel).");
   cfg.engine = pickEngine(flags.engine || cfg.engine);
-  // modo de vídeo do render (o mesmo que VIRAL3D_GL), para quem sabe qual funciona nesta máquina; "auto" volta ao automático
   if (flags.gl && flags.gl !== true) cfg.gl = flags.gl === "auto" ? undefined : String(flags.gl);
   // guarda os caminhos: em segundo plano o PATH do terminal não existe
   cfg.bins = { claude: whereIs("claude"), codex: whereIs("codex") };
@@ -1424,7 +1315,6 @@ async function main() {
     case "connect":
       return connect();
     case "local": {
-      // iniciado pelo próprio app (npm start): mesmo processo de vida do painel
       const url = process.env.VIRAL3D_URL, token = PANEL_TOKEN;
       if (!url || !token) throw new Error("modo local precisa de VIRAL3D_URL e VIRAL3D_TOKEN.");
       const found = installedEngines();
@@ -1435,7 +1325,6 @@ async function main() {
       return loop(cfg, true);
     }
     case "run": {
-      // chamado pelo serviço em segundo plano
       const cfg = loadConfig();
       if (!cfg.token || !cfg.url) throw new Error("sem configuração; rode o comando connect do painel.");
       toFile = true;
@@ -1462,7 +1351,6 @@ async function main() {
       return console.log(text.trim().split("\n").slice(-40).join("\n") || "sem atividade registrada ainda.");
     }
     case "selftest": {
-      // confere a voz e as legendas aqui mesmo, sem depender do painel
       const cfg = loadConfig();
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "viral3d-teste-"));
       const text = "O céu não é azul. Ele é violeta, e o seu olho está te enganando.";

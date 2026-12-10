@@ -4,7 +4,6 @@ import { buildJob, fitScenes, isAiSkill, narrationSeconds, spokenLines, type AiS
 import { finishBrowserJob, getBrowserJob, getJob, getPost, setPostStatus, createPost, enqueueJob, getVideo, logEvent, nextFor, pendingJob, posts, publishSettings, steps } from "@/lib/store";
 import { alignWords } from "@/lib/timing";
 
-/** Contexto que as etapas usam: tema, estilo e as saídas já prontas. */
 export function videoContext(videoId: string): VideoContext | null {
   const v = getVideo(videoId);
   if (!v) return null;
@@ -23,10 +22,8 @@ export function videoContext(videoId: string): VideoContext | null {
 }
 
 /**
- * Acabamento que o servidor dá ao resultado de uma tarefa antes de salvar:
- * - narração: guarda as falas exatas que viraram áudio (o roteiro pode ser editado depois);
- * - legendas: troca o texto que o Whisper ouviu pelo do roteiro, mantendo os tempos medidos;
- * - direção de cena: encaixa as cenas na duração real da narração.
+ * Acabamento do resultado antes de salvar: narração guarda as falas exatas; legendas trocam o texto do Whisper
+ * pelo do roteiro mantendo os tempos; direção de cena encaixa as cenas na duração real.
  */
 export function refineOutput<S extends AiSkill>(jobId: string, skill: S, output: SkillOutput<S>): SkillOutput<S> {
   if (skill !== "narracao" && skill !== "sincronia" && skill !== "cenas") return output;
@@ -48,7 +45,7 @@ export function refineOutput<S extends AiSkill>(jobId: string, skill: S, output:
   return fitScenes(output as SkillOutput<"cenas">, ctx) as SkillOutput<S>;
 }
 
-/** Põe uma etapa na fila do agente. Devolve o id da tarefa (ou a que já estava na fila). */
+/** Devolve o id da tarefa (ou a que já estava na fila). */
 export function enqueueSkill(videoId: string, skill: string): string | null {
   if (!isAiSkill(skill)) return null;
   const existing = pendingJob(videoId, skill);
@@ -59,13 +56,11 @@ export function enqueueSkill(videoId: string, skill: string): string | null {
   return enqueueJob({ video_id: videoId, skill, ...job });
 }
 
-/** Modo "sem perguntas": enfileira a próxima etapa que dá para rodar. */
 export function enqueueNext(videoId: string) {
   const next = nextFor(videoId);
   if (next && isAiSkill(next)) enqueueSkill(videoId, next);
 }
 
-/** Próximo horário "HH:MM" de Brasília a partir de agora. */
 function nextSlot(time: string) {
   const [h, m] = time.split(":").map(Number);
   const now = new Date();
@@ -75,7 +70,7 @@ function nextSlot(time: string) {
   return at;
 }
 
-/** Postagem automática: quando o vídeo fica pronto (animação + legenda), agenda no próximo horário. */
+/** Quando o vídeo fica pronto (animação + legenda), agenda no próximo horário. */
 export function autoSchedule(videoId: string) {
   const rules = publishSettings();
   if (!rules.auto_post) return;
@@ -91,7 +86,6 @@ export function autoSchedule(videoId: string) {
 
 type PostResult = { ok: boolean; url?: string; error?: string; note?: string };
 
-/** Resultado de uma tarefa do navegador. Na postagem, junta o resultado de cada rede na postagem. */
 export function finishBrowserTask(id: string, output: unknown, error: string | null) {
   const job = getBrowserJob(id);
   if (!job || job.status !== "running") return;

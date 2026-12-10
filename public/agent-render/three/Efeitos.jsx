@@ -1,5 +1,4 @@
-// Efeitos da cena: partículas, fluxo, raios, ondas, chuva, brilhos, anéis, feixe e seta.
-// Baratos de desenhar (malhas instanciadas, material chapado) e sempre função pura do tempo.
+// Efeitos da cena: malhas instanciadas e material chapado, sempre função pura do tempo.
 import React, { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RAD, clamp, easeOut, lerp, luma, mix, num, prog, rnd } from "../lib/util.js";
@@ -27,7 +26,6 @@ const GEO = {
   cone: new THREE.ConeGeometry(0.5, 1, 12).rotateZ(-Math.PI / 2), // ponta em +x
 };
 
-/** Muitas cópias de uma geometria; `preencher(i, O)` posiciona cada uma (devolva false para pular). */
 function Instancias({ geometria, material, n, preencher }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
@@ -46,7 +44,6 @@ function Instancias({ geometria, material, n, preencher }) {
   return <instancedMesh ref={ref} args={[geometria, material, n]} frustumCulled={false} />;
 }
 
-/** Centro e raio de um objeto no instante t (posição animada). */
 function ancora(cena, id, t, tema) {
   const o = id ? cena.objetos.find((x) => x.id === id) : null;
   if (!o) return null;
@@ -55,7 +52,6 @@ function ancora(cena, id, t, tema) {
   return { o, p: [st.pos[0], st.pos[1] + h * o.size * 0.5, st.pos[2]], base: st.pos[1], topo: st.pos[1] + h * o.size, raio: (Math.max(w, d) * o.size) / 2, alt: h * o.size };
 }
 
-/** Orienta O para que o eixo x aponte de a para b, esticado no comprimento. */
 function esticar(a, b, grossura) {
   A.set(a[0], a[1], a[2]); B.set(b[0], b[1], b[2]);
   C.subVectors(B, A);
@@ -83,14 +79,12 @@ export function Efeito({ ef, i, cena, t, tema, mats, camYaw }) {
   const yawCurva = Math.round(camYaw); // a curva da seta é refeita a cada grau de giro da câmera
   const curva = useMemo(() => {
     if (ef.kind !== "seta" || !de || !para) return null;
-    // A seta liga as bordas que se olham NA TELA (direita da câmera = R): sai da lateral de `from` e chega na
-    // lateral de `to`, um pouco à frente deles (F aponta para a câmera), num arco que se curva para a frente
-    // e por cima, para não sumir atrás das figuras. Se os dois estão quase na mesma vertical da tela, ou se
-    // as bordas se cruzam (um na frente do outro), o arco vai de topo a topo, abrindo para o lado.
+    // A seta liga as bordas que se olham NA TELA, num arco à frente e por cima para não sumir atrás das figuras.
+    // Se estão quase na mesma vertical ou as bordas se cruzam, o arco vai de topo a topo.
     const R = new THREE.Vector3(cy, 0, -sy), F = new THREE.Vector3(sy, 0, cy);
     const telaX = (v) => v.x * cy - v.z * sy;
     const meia = (q) => (q.o.info.tipo === "figura" ? 0.46 * q.o.size : q.raio * 0.9);
-    // topo visível: o emoji raramente enche o recorte inteiro (o gato deitado ocupa ~60% da altura)
+    // topo visível: o emoji raramente enche o recorte (o gato deitado ocupa ~60% da altura)
     const topo = (q) => q.o.y + (q.o.info.tipo === "figura" ? 0.95 * q.o.size : q.alt);
     const pos = (q) => new THREE.Vector3(q.o.x, q.o.y, q.o.z);
     const dx = telaX(para.o) - telaX(de.o);
@@ -113,7 +107,6 @@ export function Efeito({ ef, i, cena, t, tema, mats, camYaw }) {
     return { c, fimTubo, geo: new THREE.TubeGeometry(c, 32, 0.042, 8, false) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ef.kind, de?.o, para?.o, yawCurva]);
-  // a curva muda com o ângulo da câmera: a geometria antiga é liberada
   useLayoutEffect(() => () => curva?.geo.dispose(), [curva]);
   useLayoutEffect(() => {
     if (curva) curva.geo.setDrawRange(0, Math.floor((curva.geo.index.count * clamp(easeOut(prog(te, 0, 0.5)) * curva.fimTubo, 0, 1)) / 3) * 3);
@@ -196,7 +189,7 @@ export function Efeito({ ef, i, cena, t, tema, mats, camYaw }) {
       }
       const c = de ? de.p : [0, 0.9, 0];
       const r0 = de ? de.raio * 0.7 : 0.25;
-      // os anéis ficam perto da fonte (no máximo ~1,7× o tamanho dela): não atravessam título, número nem legenda
+      // os anéis ficam perto da fonte (≤ ~1,7× o tamanho dela): não atravessam título nem legenda
       const rMax = de ? clamp(Math.max(de.raio, de.alt * 0.5) * 1.7 + 0.15, r0 + 0.2, 0.95) : 0.9;
       return (
         <group position={c} rotation={[0, camYaw * RAD, 0]}>
@@ -280,7 +273,6 @@ export function Efeito({ ef, i, cena, t, tema, mats, camYaw }) {
           </>
         );
       }
-      // só origem: uma seta que desce do alto e aponta para o objeto, acima de tudo o que estiver em cima dele
       const teto = Math.max(de.topo, tetoDaSeta(cena.objetos, de.o));
       const y = teto + 0.16 + Math.abs(Math.sin(te * 3)) * 0.07 + (1 - easeOut(prog(te, 0, 0.35))) * 0.8;
       return (
@@ -295,13 +287,13 @@ export function Efeito({ ef, i, cena, t, tema, mats, camYaw }) {
   }
 }
 
-/** Estrelas do palco "espaço": pontos fixos em volta da cena, piscando de leve. Dão paralaxe quando a câmera gira. */
+/** Estrelas do palco "espaço": pontos fixos piscando de leve, que dão paralaxe quando a câmera gira. */
 export function Estrelas({ cena, t, mats, tema }) {
   const cor = tema.mono ? tema.tinta : "#ffffff";
   return (
     <Instancias geometria={GEO.faisca} material={mats.chapado(cor)} n={70} preencher={(k, o) => {
       const s = `${cena.i}st`;
-      // só atrás e dos lados da maquete (vista pela câmera): estrela perto da lente vira um losango enorme na tela
+      // só atrás e dos lados da maquete: estrela perto da lente vira um losango enorme
       const yaw = ((tema.cam?.yaw ?? 0) * Math.PI) / 180, atras = Math.atan2(-Math.cos(yaw), -Math.sin(yaw));
       const a = atras + (rnd(s, k) - 0.5) * Math.PI * 1.4, e = (rnd(s, k + 100) - 0.35) * 1.6, r = 4 + rnd(s, k + 200) * 5;
       o.position.set(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r + 1, Math.sin(a) * Math.cos(e) * r);

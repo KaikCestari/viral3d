@@ -1,16 +1,6 @@
-// Direção de arte: um tema por estilo do Viral3D (os 16 de STYLES em src/lib/content.ts).
-// Cada tema decide material, luz, contorno, câmera, fundo, paleta e tipografia. Só dados e funções
-// de cor: quem desenha é three/ (maquete) e overlay/ (texto).
-//
-// Para ajustar um estilo, mexa aqui. Campos:
-//   tinta/papel/destaque/apoio  cores da casa (texto, etiquetas, efeitos)
-//   pintar(hex, ctx) / vivo(hex) como a cor pedida vira cor do estilo (ver ./cor.js)
-//   mat        material das peças: tipo, facetado (plano), detalhe 0..2, cantos redondos, variação por face
-//   contorno   casco = silhueta (px), vincos = arestas (px), limiar em graus, cor, tracejado, desenha (traço se faz ao entrar)
-//   luz        ambiente, hemisférica, sol (com sombra) e luz de enchimento
-//   cam        lente (fov), altura (pitch), lado (yaw) e quanto a órbita gira
-//   fundo      como o fundo usa a cor de céu da cena
-//   titulo/legenda/rotulo/stat  tipografia de cada camada de texto
+// Direção de arte: um tema por estilo (os 16 de STYLES em src/lib/content.ts). Só dados e funções de cor:
+// quem desenha é three/ e overlay/. Cores e pintar/vivo seguem ./cor.js; o contorno usa casco (silhueta, px)
+// e vincos (arestas, px).
 import { cheio, chapado, metal, traco, vidro, vivo } from "./cor.js";
 
 const F = {
@@ -329,9 +319,8 @@ const TEMAS = {
 };
 
 /**
- * Tamanhos mínimos (px num quadro de 1080 de largura). O vídeo é visto num celular de ~390 pt de largura,
- * ou seja, a 36% deste tamanho: 42 px vira ~15 pt, o menor texto que se lê sem esforço com a mão
- * balançando. Vale para todos os estilos, por cima do que o tema pedir.
+ * Tamanhos mínimos (px num quadro de 1080 de largura). No celular o vídeo aparece a ~36% disso:
+ * 42 px vira ~15 pt, o menor texto que se lê sem esforço.
  */
 export const MINIMOS = { rotulo: 42, statRotulo: 40, legenda: 56, titulo: 56, espacoRotulo: 0.12 };
 
@@ -344,7 +333,7 @@ function comMinimos(t) {
 }
 
 const PRONTOS = new Map();
-/** Tema de um estilo. Estilo desconhecido cai no Isométrico (o mais neutro e legível). */
+/** Tema de um estilo. Estilo desconhecido cai no Isométrico. */
 export function temaDe(estilo) {
   const nome = typeof estilo === "string" && Object.hasOwn(TEMAS, estilo) ? estilo : "Isométrico";
   if (!PRONTOS.has(nome)) PRONTOS.set(nome, comMinimos({ nome, mono: false, palco: "bloco", cenario: null, entradaPadrao: "surgir", palcoPadrao: null, sombraFalsa: 0, ...TEMAS[nome] }));

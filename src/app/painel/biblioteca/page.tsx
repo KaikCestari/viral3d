@@ -15,7 +15,6 @@ export default function BibliotecaPage() {
 async function Biblioteca() {
   await panelSession();
   const videos = videoRows();
-  // duração do vídeo final, para o selo sobre a capa (só dos prontos)
   const durations: Record<string, number> = {};
   for (const v of videos) {
     if (!v.pronto) continue;

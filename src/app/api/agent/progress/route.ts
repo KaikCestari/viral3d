@@ -2,12 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isAgent } from "@/lib/agent";
 import { setJobProgress } from "@/lib/store";
 
-/**
- * O agente conta como vai uma tarefa que está rodando: `progress` (0 a 100) e/ou `note`
- * (o que está acontecendo, em português). O painel mostra os dois enquanto espera.
- * Responde `gone: true` quando a tarefa não está mais rodando (vídeo apagado, tempo esgotado),
- * para o agente parar de gastar a máquina com ela.
- */
+/** Progresso de uma tarefa (`progress` 0–100 e/ou `note`). `gone: true` avisa o agente para parar. */
 export async function POST(request: NextRequest) {
   if (!isAgent(request)) return NextResponse.json({ error: "chave inválida" }, { status: 401 });
   const body = (await request.json().catch(() => null)) as { id?: unknown; progress?: unknown; note?: unknown } | null;

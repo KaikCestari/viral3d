@@ -1,30 +1,13 @@
-// Viral3D · renderizador v2 · executor. Baixado pelo programa de conexão e executado no computador do usuário.
+// Viral3D · renderizador v2 · executor, rodado pelo agente no computador do usuário.
 //
-// Uso (o agente chama assim, com a pasta do runtime como diretório atual):
-//   node renderer/run.mjs <props.json> <saida.mp4> [--poster <capa.jpg>]
-// props.json: { style, format, topic, graph, words: [{ start, end, text }], audio: "narracao.mp3" | null, durationInFrames, fps: 30,
-//               mood?: clima da trilha (texto livre), trilha?: id de TRILHAS (vocab.js) ou false para vídeo sem trilha }
-// A narração fica em renderer/public/<audio>. Trilhas e efeitos sonoros vêm em renderer/sons/ (do manifest).
-//
-// Opções:
-//   --poster <capa.jpg>  depois do vídeo, grava também a capa: um JPEG de um quadro da primeira cena, depois de
-//                        tudo dela ter entrado (com o título, sem legenda nem etiquetas), no mesmo navegador.
-//                        Se a capa falhar, o vídeo vale do mesmo jeito.
-// Extras para pré-visualização (scripts/render-preview.mjs):
-//   --stills 1.5,4,7.2   em vez do vídeo, grava um PNG por instante (em segundos); <saida> é uma pasta
-//                        ("--stills capa" com --poster: só a capa)
+// Uso: node renderer/run.mjs <props.json> <saida.mp4> [--poster <capa.jpg>]
+//   --stills 1.5,4,7.2   (pré-visualização) um PNG por instante em s; <saida> é uma pasta
 //   --scale 0.5          escala da imagem (1 = 1080x1920)
+// Ambiente: RENDER_CONCURRENCY (abas em paralelo, padrão 2), RENDER_GL (força o modo gráfico; sem ela o
+// modo que funcionou fica em <runtime>/gl.json).
 //
-// Variáveis de ambiente:
-//   RENDER_CONCURRENCY   quantas abas desenham em paralelo (padrão 2)
-//   RENDER_GL            força o modo gráfico (angle-egl, vulkan, angle, swangle). Sem ela, este
-//                        arquivo testa os modos da plataforma e guarda o que funcionou em <runtime>/gl.json.
-//
-// A página do vídeo (o pacote do webpack) fica guardada em <runtime>/pacote/<resumo>, onde o resumo junta os
-// arquivos do renderizador e as versões dos pacotes: o próximo vídeo com os mesmos arquivos pula o empacotamento.
-//
-// Saída (uma por linha): @@STAGE@@<o que está fazendo>, @@PROGRESS@@<0 a 100>, @@POSTER@@ (capa gravada)
-// e, no fim, @@DONE@@. Se falhar: uma linha "Error: <mensagem em português>" e código de saída diferente de zero.
+// Saída (uma por linha): @@STAGE@@<etapa>, @@PROGRESS@@<0 a 100>, @@POSTER@@ e, no fim, @@DONE@@.
+// Se falhar: uma linha "Error: <mensagem em português>" e código de saída diferente de zero.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -36,10 +19,7 @@ const TMP = path.join(RUNTIME, "tmp", `r-${process.pid}`);
 const GL_JSON = path.join(RUNTIME, "gl.json");
 const PACOTES = path.join(RUNTIME, "pacote");
 const ID = "Viral3D";
-/**
- * Instante da capa (s): na primeira cena, 0,6 s depois de o último objeto dela entrar (o título já está lá desde o
- * quadro 0), nunca antes de 0,9 s nem depois do fim da cena. Antes era fixo em 1,2 s e pegava objetos entrando.
- */
+/** Instante da capa (s): 0,6 s depois de o último objeto da primeira cena entrar, entre 0,9 s e o fim da cena. */
 function instanteDaCapa(graph, plano) {
   const c = graph?.scenes?.[0];
   if (!c) return 1.2;
@@ -59,7 +39,7 @@ function progresso(p) {
 
 class Falha extends Error {}
 
-/** Recusa a promessa se ela passar do tempo (o modo gráfico errado costuma travar em vez de falhar). */
+/** Recusa a promessa se passar do tempo (o modo gráfico errado costuma travar em vez de falhar). */
 function limite(promessa, ms, mensagem) {
   let relogio;
   return Promise.race([
@@ -80,7 +60,7 @@ function argumentos() {
 
 /* ------------------------------------------------------------ emojis (figuras) */
 
-/** Baixa os SVGs do Twemoji uma vez (cache em disco) e devolve { emoji: dataURL }. Sem rede, devolve o que tiver. */
+/** Baixa os SVGs do Twemoji uma vez (cache em disco). Sem rede, devolve o que tiver. */
 async function prepararEmojis(lista, codigoDoEmoji) {
   const pasta = path.join(RUNTIME, "emoji-cache");
   fs.mkdirSync(pasta, { recursive: true });
@@ -102,7 +82,6 @@ async function prepararEmojis(lista, codigoDoEmoji) {
       if (!/<svg[^>]*\swidth=/.test(svg)) svg = svg.replace("<svg", '<svg width="512" height="512"');
       mapa[emoji] = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
     } catch {
-      // sem a imagem, o renderizador desenha o emoji com a fonte do sistema
     }
   }));
   return mapa;
@@ -129,10 +108,7 @@ function esquecerGl() {
 
 /* ------------------------------------------------------------ pacote da página (guardado entre vídeos) */
 
-/**
- * Resumo do que entra no pacote: os arquivos do renderizador (menos a narração, este executor e o que não é
- * código) e as versões dos pacotes npm que o webpack embute. Mudou qualquer um, o pacote é refeito.
- */
+/** Resumo dos arquivos do renderizador e das versões dos pacotes npm: mudou qualquer um, o pacote é refeito. */
 function resumoDoPacote() {
   const h = crypto.createHash("sha1");
   const varrer = (dir, base) => {
@@ -158,15 +134,13 @@ function resumoDoPacote() {
 const pacoteCompleto = (dir) => fs.existsSync(path.join(dir, "index.html")) && fs.existsSync(path.join(dir, "bundle.js"));
 
 /**
- * Pasta com a página do vídeo pronta para o navegador (o serveUrl do Remotion). Usa a guardada se os arquivos
- * não mudaram; senão empacota numa pasta nova e só depois a põe no lugar (um render interrompido não deixa
- * pacote pela metade). O pacote vai sem a pasta public: a narração de cada vídeo é copiada para ele na hora.
+ * Página do vídeo pronta (serveUrl do Remotion), guardada entre vídeos. Empacota numa pasta nova e só depois
+ * a põe no lugar, para um render interrompido não deixar pacote pela metade.
  */
 async function pacoteDaPagina(bundle) {
   const chave = resumoDoPacote();
   const pronto = path.join(PACOTES, chave);
   fs.mkdirSync(PACOTES, { recursive: true });
-  // pacotes de outras versões dos arquivos e sobras de empacotamentos interrompidos
   for (const nome of fs.readdirSync(PACOTES)) {
     const p = path.join(PACOTES, nome);
     try {
@@ -174,7 +148,6 @@ async function pacoteDaPagina(bundle) {
     } catch { /* outro render pode estar usando */ }
   }
   if (pacoteCompleto(pronto)) {
-    // narrações de renders antigos que não terminaram
     try {
       for (const nome of fs.readdirSync(path.join(pronto, "public"))) {
         const p = path.join(pronto, "public", nome);
@@ -204,8 +177,7 @@ async function main() {
   const { propsFile, saida, op } = argumentos();
   if (!propsFile || !saida) throw new Falha("Faltou dizer o arquivo de instruções e o arquivo de saída do vídeo.");
 
-  // tudo o que é temporário (quadros, perfil do navegador, o pacote enquanto é montado) fica em disco, na pasta
-  // do runtime: em vários Linux o /tmp é memória RAM, e um vídeo inteiro ali pode travar o computador
+  // temporários ficam no disco: em vários Linux o /tmp é memória RAM, e um vídeo inteiro ali pode travar o computador
   fs.mkdirSync(TMP, { recursive: true });
   for (const k of ["TMPDIR", "TMP", "TEMP"]) process.env[k] = TMP;
   limparSobras();
@@ -224,7 +196,6 @@ async function main() {
   const [renderer, { normalizar }, { emojisDoGrafo, codigoDoEmoji }, { FLAT_FORMATS, SFX, TRILHAS, escolherTrilha }] = await Promise.all([
     import("@remotion/renderer"), import("./lib/normalizar.js"), import("./lib/emoji.js"), import("./vocab.js"),
   ]).catch(semPacotes);
-  // o empacotador (webpack) é pesado de carregar: só quando o pacote guardado não serve
   const bundle = async (opcoes) => (await import("@remotion/bundler").catch(semPacotes)).bundle(opcoes);
   const { ensureBrowser, openBrowser, renderMedia, renderStill, selectComposition } = renderer;
 
@@ -233,7 +204,6 @@ async function main() {
   const plano = FLAT_FORMATS.includes(format);
   const durationInFrames = Math.max(30, Math.round(Number(props.durationInFrames) || 300));
   const graph = normalizar(props.graph, { duration: durationInFrames / fps, format });
-  // só um nome de arquivo dentro de renderer/public
   const narracao = typeof props.audio === "string" && /^[\w-][\w.-]*$/.test(props.audio) && fs.existsSync(path.join(AQUI, "public", props.audio)) ? props.audio : null;
   const emojis = await prepararEmojis(emojisDoGrafo(graph), codigoDoEmoji);
 
@@ -254,7 +224,6 @@ async function main() {
   });
   const pacote = await pacoteDaPagina(bundle);
   const serveUrl = pacote.dir;
-  // a narração vai para o public do pacote com um nome só deste render, apagada no fim
   let audio = null;
   if (narracao) {
     audio = `narracao-${process.pid}${path.extname(narracao)}`;
@@ -263,7 +232,6 @@ async function main() {
     fs.copyFileSync(path.join(AQUI, "public", narracao), destino);
     aoSair.push(async () => fs.rmSync(destino, { force: true }));
   }
-  // trilha e efeitos sonoros: os mesmos arquivos em todo vídeo, copiados uma vez para o public do pacote (e lá ficam)
   const sons = { trilha: null, sfx: {} };
   const levar = (nome) => {
     const origem = path.join(AQUI, "sons", nome);
@@ -289,7 +257,6 @@ async function main() {
   };
   aoSair.push(fechar);
 
-  /** Abre o navegador num modo gráfico e desenha um quadro pequeno de verdade: só passa quem desenha. */
   const abrir = async (gl, testar) => {
     await fechar();
     const t0 = Date.now();
@@ -301,7 +268,7 @@ async function main() {
     return { composition, ms: Date.now() - t0 };
   };
 
-  /** Escolhe o modo gráfico. 2D não usa WebGL: vai no modo padrão do navegador. */
+  /** 2D não usa WebGL: vai no modo padrão do navegador. */
   const escolher = async (pular = []) => {
     if (plano && !process.env.RENDER_GL) return { gl: null, ...(await abrir(null, false)) };
     const forcado = process.env.RENDER_GL;
@@ -359,7 +326,7 @@ async function main() {
   try {
     await desenhar();
   } catch (e) {
-    // o modo guardado de outro dia pode ter parado de funcionar (driver atualizado, outro monitor): testa de novo
+    // o modo guardado pode ter parado de funcionar (driver atualizado, outro monitor)
     if (!modo.doCache || process.env.RENDER_GL || e instanceof Falha) throw e;
     esquecerGl();
     modo = await escolher([modo.gl]);
@@ -367,7 +334,7 @@ async function main() {
     await desenhar();
   }
 
-  // capa: um quadro do começo, no mesmo navegador. Falhar aqui nunca derruba o vídeo, que já está gravado.
+  // capa: falhar aqui nunca derruba o vídeo, que já está gravado
   if (op.poster && (!op.stills || soCapa)) {
     const capa = path.resolve(op.poster);
     try {
@@ -394,7 +361,7 @@ async function main() {
 /* ------------------------------------------------------------ limpeza e erros */
 
 const aoSair = [];
-/** Apaga pastas temporárias de renders antigos que não terminaram (mais de 6 horas), as deste arquivo e as do agente (job-*). */
+/** Apaga pastas temporárias de renders que não terminaram (mais de 6 horas). */
 function limparSobras() {
   try {
     const raiz = path.dirname(TMP);
@@ -406,7 +373,7 @@ function limparSobras() {
 }
 async function encerrar(codigo) {
   for (const f of aoSair) await f().catch(() => undefined);
-  // o navegador pode ainda estar saindo (cancelamento): tenta de novo algumas vezes antes de deixar para a próxima limpeza
+  // o navegador pode ainda estar saindo: tenta de novo algumas vezes
   try { fs.rmSync(TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 }); } catch { /* fica para a próxima limpeza */ }
   process.exit(codigo);
 }

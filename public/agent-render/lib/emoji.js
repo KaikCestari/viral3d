@@ -1,8 +1,6 @@
-// Emojis como imagem. O run.mjs baixa os SVGs do Twemoji uma vez (com cache em disco) e manda
-// prontos em props.emojis ({ "🐱": "data:image/svg+xml;base64,..." }): durante o render nada
-// depende de rede. Sem a imagem (computador offline), o emoji é desenhado com a fonte do sistema.
+// Emojis como imagem: o run.mjs manda os SVGs do Twemoji prontos em props.emojis, então o render não depende
+// de rede. Sem a imagem, o emoji é desenhado com a fonte do sistema.
 
-/** Nome do arquivo do Twemoji para um emoji ("1f431", "2600"...). */
 export function codigoDoEmoji(e) {
   const cps = Array.from(String(e || "✨")).map((c) => c.codePointAt(0).toString(16));
   // regra do Twemoji: o seletor fe0f só fica no nome quando o emoji é uma junção (200d)
@@ -23,12 +21,10 @@ export async function carregarEmojis(mapa) {
       await img.decode();
       IMAGENS.set(emoji, img);
     } catch {
-      // fica sem imagem: cai na fonte do sistema
     }
   }));
 }
 
-/** URL para <img> no DOM, ou null se o emoji não veio pronto. */
 export const urlDoEmoji = (mapa, emoji) => (mapa && typeof mapa[emoji] === "string" ? mapa[emoji] : null);
 
 function desenharEmoji(g, emoji, x, y, lado) {
@@ -46,11 +42,8 @@ function desenharEmoji(g, emoji, x, y, lado) {
 }
 
 /**
- * Canvas quadrado com a figura recortada, pronta para virar um totem na maquete.
- *   modo "adesivo"   emoji colorido com borda grossa da cor `borda` (recorte de papel)
- *        "silhueta"  só a forma, preenchida com `cor`
- *        "traco"     só o contorno da forma, na cor `cor`, com miolo `fundo`
- * A figura ocupa 80% do canvas, encostada embaixo (margem de 6%).
+ * Canvas quadrado com a figura recortada para virar um totem na maquete. modo: "adesivo" (borda `borda`),
+ * "silhueta" (preenchida com `cor`) ou "traco" (contorno `cor`, miolo `fundo`).
  */
 export function telaDaFigura(emoji, { modo = "adesivo", borda = "#ffffff", cor = "#111111", fundo = "#ffffff" } = {}) {
   const chave = `${emoji}|${modo}|${borda}|${cor}|${fundo}|${IMAGENS.has(emoji) ? 1 : 0}`;
@@ -90,7 +83,6 @@ export function telaDaFigura(emoji, { modo = "adesivo", borda = "#ffffff", cor =
   return out;
 }
 
-/** Todos os emojis usados num grafo (figuras), sem repetição. */
 export function emojisDoGrafo(graph) {
   const set = new Set();
   for (const s of Array.isArray(graph?.scenes) ? graph.scenes : []) {

@@ -16,7 +16,6 @@ function useInView<T extends Element>(threshold = 0.15) {
   return [ref, seen] as const;
 }
 
-/** Sobe e aparece quando entra na tela; também dispara as `.line` internas. */
 export function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const [ref, seen] = useInView<HTMLDivElement>();
   return (

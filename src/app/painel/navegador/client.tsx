@@ -7,9 +7,6 @@ import { setPostVia } from "../actions";
 
 type Via = "navegador" | "api";
 
-/**
- * Como postar: duas opções em cartão. A escolha muda na hora (otimista) e é salva com setPostVia.
- */
 export function PostViaPicker({ via, desktop }: { via: Via; desktop: boolean }) {
   const [shown, setShown] = useOptimistic(via);
   const [pending, start] = useTransition();

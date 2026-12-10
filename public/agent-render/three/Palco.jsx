@@ -1,14 +1,6 @@
-// Palco: a base em que a maquete se apoia. Também é feito de peças (como os props), então cada
-// estilo o pinta e contorna do seu jeito. `tema.palco` escolhe a versão:
-//   "bloco"     bloco flutuante com as camadas à mostra (padrão)
-//   "laje"      placa fina (estilos de traço e de papel)
-//   "linha"     só a linha do chão (cartazes vistos de frente)
-//   "pedestal"  pedestal de galeria
-//   "disco"     disco baixo de vidro
-//   "aberto"    mundo aberto até o horizonte, com cenário espalhado em volta (Mundo 3D). O chão do mundo é
-//               um só e é desenhado pela Maquete (ChaoDoMundo); aqui ficam só as manchas, o cenário em volta
-//               e os móveis/cômodos, que se apoiam nesse chão (a cena sobe `cena.elev`).
-// Os cômodos (`cozinha`, `sala`) têm duas paredes baixas ao fundo (-x e -z): a câmera olha de +x/+z.
+// Palco: a base em que a maquete se apoia, feita de peças para cada estilo pintar do seu jeito.
+// `tema.palco`: "bloco" (padrão), "laje", "linha", "pedestal", "disco" ou "aberto" (mundo aberto; o chão é
+// desenhado pela Maquete). Os cômodos têm paredes ao fundo (-x e -z): a câmera olha de +x/+z.
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { anel, caixa, cilindro, pedra } from "../props/pecas.js";
@@ -20,21 +12,18 @@ import { ALTURA_PAREDE, CHAO_ABERTO, LADO_DO_BLOCO } from "./mundo.js";
 import { Tracos } from "./Objeto.jsx";
 
 const L = LADO_DO_BLOCO;
-/** Cor do topo de cada palco (o "$" das peças; a IA troca com `ground`). */
-/** No mundo aberto (Mundo 3D) a grama é mais funda: o chão ocupa a tela inteira e não pode ofuscar. */
+/** No mundo aberto a grama é mais funda: o chão ocupa a tela inteira e não pode ofuscar. */
 const TOPO_ABERTO = { terra: "#58ad57", chao: "#58ad57", neve: "#eef5fb", agua: "#3f9fe0" };
 export const TOPO = { terra: "#86d36b", deserto: "#ecc98a", neve: "#ffffff", agua: "#5bbcf5", cidade: "#5a5f6e", mesa: "#f2eee6", bancada: "#f4f2ec", chao: "#8fd16a", cozinha: "#eef0f2", sala: "#c8925a", nenhum: "#e9e6df" };
 
-/** Piso e paredes de um cômodo em corte (lado L, piso no y 0). As paredes ficam no fundo (-x e -z). */
+/** Piso e paredes de um cômodo em corte (lado L, piso no y 0). */
 function pecasDoComodo(stage, lado = L) {
   const m = lado / 2, h = ALTURA_PAREDE, e = 0.06;
   const piso = [];
   if (stage === "cozinha") {
-    // ladrilho xadrez: só as casas escuras sobre o piso claro
     const n = 6, c = lado / n;
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if ((i + j) % 2) piso.push(caixa([-m + c * (i + 0.5), 0.003, -m + c * (j + 0.5)], [c * 0.96, 0.006, c * 0.96], "#c9d3dc", { liso: true }));
   } else {
-    // tábuas de madeira e um tapete redondo
     for (let k = 1; k < 8; k++) piso.push(caixa([0, 0.003, -m + (k * lado) / 8], [lado, 0.006, 0.014], "$-", { liso: true }));
     piso.push(cilindro([0.15, 0.008, 0.2], [1.3, 0.016, 1.0], "#e8743b", { seg: 32, liso: true }), cilindro([0.15, 0.012, 0.2], [1.0, 0.016, 0.72], "#f4c06a", { seg: 32, liso: true }));
   }
@@ -44,7 +33,6 @@ function pecasDoComodo(stage, lado = L) {
     caixa([0, h / 2, -m + e / 2], [lado, h, e], parede), caixa([-m + e / 2, h / 2, 0], [e, h, lado], parede),
     caixa([0, h * 0.42, -m + e + 0.004], [lado, 0.03, 0.008], faixa, { liso: true }), caixa([-m + e + 0.004, h * 0.42, 0], [0.008, 0.03, lado], faixa, { liso: true }),
     caixa([0, h + 0.012, -m + e / 2], [lado, 0.024, e + 0.01], "$-"), caixa([-m + e / 2, h + 0.012, 0], [e + 0.01, 0.024, lado], "$-"),
-    // janela no fundo e um quadro (sala) ou prateleira (cozinha) na parede da esquerda
     caixa([0.35, h * 0.62, -m + e + 0.006], [0.56, h * 0.46, 0.012], "#9fd6f5", { liso: true }),
     caixa([0.35, h * 0.62, -m + e + 0.012], [0.03, h * 0.46, 0.012], "#ffffff", { liso: true }),
     stage === "cozinha"
@@ -53,7 +41,6 @@ function pecasDoComodo(stage, lado = L) {
   ];
 }
 
-/** Empilha camadas de cima para baixo: [[espessura, cor], ...] */
 function camadas(lista, lado = L) {
   let y = 0;
   return lista.map(([h, cor], i) => {
@@ -92,7 +79,6 @@ function pecasDoBloco(stage) {
       return [cilindro([0, -0.1, 0], [17, 0.2, 17], "$", { seg: 48, liso: true })];
     case "cozinha":
     case "sala":
-      // cômodo em corte sobre uma laje de prédio: piso, contrapiso e concreto à mostra
       return [...camadas([[0.08, "$"], [0.1, "#d9d3c6"], [0.07, "#bdb4a3"], [0.3, "#a59a87"]]), ...pecasDoComodo(stage)];
     case "terra":
       return [
@@ -104,7 +90,6 @@ function pecasDoBloco(stage) {
   }
 }
 
-/** Móvel do mundo aberto: pedestal e bancada do tamanho do que está em cima; cômodo como uma laje baixa com paredes. */
 function pecasDoMovel(stage, cena) {
   const elev = cena?.elev ?? 0;
   if (stage === "mesa") {
@@ -148,11 +133,9 @@ function pecasDoPalco(stage, tema, raioDisco, cena) {
         caixa([0, -0.42, 1.006], [0.74, 0.3, 0.012], "#b8924e", { cru: true }), caixa([0, -0.42, 1.014], [0.62, 0.2, 0.008], "#e7c37a", { cru: true }),
       ];
     case "aberto":
-      // o chão do mundo vem da Maquete; aqui só o móvel ou o cômodo, que ficam em cima dele (a cena sobe `elev`)
       return pecasDoMovel(stage, cena);
     case "disco": {
-      // o disco abraça o que está em cena (objeto herói grande, câmera perto), em vez de um tamanho fixo
-      // estúdio escuro: tampo quase preto e só a borda acesa, para o vidro dos objetos brilhar por contraste
+      // o disco abraça o que está em cena; tampo quase preto e borda acesa para o vidro brilhar por contraste
       const d = 2 * (raioDisco || 1.25);
       return [
         cilindro([0, -0.03, 0], [d, 0.06, d], "#0d1533", { seg: 64, cru: true, m: "luz" }),
@@ -165,7 +148,6 @@ function pecasDoPalco(stage, tema, raioDisco, cena) {
   }
 }
 
-/** Manchas mais claras e mais escuras no chão do mundo aberto, na altura `-elev` (o chão fica abaixo do móvel). */
 function manchasDoChao(elev) {
   return Array.from({ length: 9 }, (_, k) => {
     const a = k * 2.39996, r = 1.6 + (k % 5) * 1.9 + (k > 4 ? 1.2 : 0);
@@ -173,20 +155,16 @@ function manchasDoChao(elev) {
   });
 }
 
-/** De que lugar é o chão (para escolher o cenário em volta): o palco, ou o lugar cuja cor o móvel herdou. */
 function lugarDe(stage, chaoMundo) {
   if (CHAO_ABERTO[stage]) return stage;
   return Object.keys(CHAO_ABERTO).find((k) => CHAO_ABERTO[k] === chaoMundo) ?? "chao";
 }
 
-/** O que cresce em volta da cena no mundo aberto, por palco: nomes de props da biblioteca. */
 const ARREDORES = { terra: ["arvore", "pinheiro", "arvore", "pedra"], chao: ["arvore", "pinheiro", "flor", "pedra"], deserto: ["pedra", "pedra", "montanha"], neve: ["pinheiro", "pinheiro", "pedra"], cidade: ["predio", "casa", "arvore"] };
 
 /**
- * Props espalhados num anel em volta da cena, só atrás e dos lados (nunca entre a câmera e a maquete). Nenhum
- * nasce em cima de uma maquete vizinha (`vizinhos`: onde ficam a cena anterior e a seguinte, relativo a esta):
- * as maquetes de uma viagem ficam a 4,6 de distância e o anel vai até 5,9, então sem isso a pedra da próxima
- * cena aparecia no meio desta, por cima do que estava lá, no começo do deslizar.
+ * Props num anel atrás e dos lados da cena (nunca entre a câmera e a maquete), longe das maquetes vizinhas
+ * (`vizinhos`): o anel vai até 5,9 e as maquetes de uma viagem ficam a 4,6.
  */
 function arredoresDe(stage, i, camYawGraus, vizinhos = []) {
   const nomes = ARREDORES[stage];
@@ -202,7 +180,6 @@ function arredoresDe(stage, i, camYawGraus, vizinhos = []) {
     const x = Math.sin(a) * r, z = Math.cos(a) * r;
     const s = (nome === "montanha" ? 1.6 : nome === "predio" ? 1.1 : 0.62) * (0.7 + rnd(`arr${i}s`, k) * 0.6);
     const meia = (Math.max(def.fit.dims[0], def.fit.dims[2]) * s) / 2;
-    // nem em cima da vizinha, nem entre ela e a câmera (de lá a câmera olha na mesma direção, `frente`)
     const tapa = (v) => {
       if (Math.abs(v[1]) >= 1) return false;
       const qx = x - v[0], qz = z - v[2];
@@ -215,7 +192,6 @@ function arredoresDe(stage, i, camYawGraus, vizinhos = []) {
   return out;
 }
 
-/** Cenário próprio de alguns estilos, por baixo do palco: tapete de corte, livro aberto, piso da galeria. */
 function pecasDoCenario(tema, stage) {
   const flutua = FLOATING_STAGES.includes(stage);
   if (tema.cenario === "tapete" && !flutua) {
@@ -263,13 +239,11 @@ export function Palco({ cena, tema, mats, t }) {
   const chao = cleanHex(cena.ground);
   const obj = useMemo(() => ({ main: chao || (tema.palco === "aberto" && TOPO_ABERTO[stage]) || TOPO[stage] || TOPO.nenhum, explicit: !!chao, custom: false }), [chao, stage, tema]);
   const pecas = useMemo(() => pecasDoPalco(stage, tema, cena.raioDisco, cena), [stage, tema, cena]);
-  // mundo aberto: manchas no chão do mundo (que fica `elev` abaixo da maquete) para ele não parecer uma cartolina lisa
   const manchas = useMemo(() => (tema.palco === "aberto" && cena.chaoMundo ? manchasDoChao(cena.elev ?? 0) : []), [tema, cena]);
   const corDoChao = useMemo(() => ({ main: cena.chaoMundo || TOPO.chao, explicit: false, custom: false }), [cena.chaoMundo]);
   const cenario = useMemo(() => pecasDoCenario(tema, stage), [tema, stage]);
   const neutro = useMemo(() => ({ main: tema.neutro, explicit: false, custom: false }), [tema]);
   const flutua = FLOATING_STAGES.includes(stage);
-  // nuvens de fundo no palco "céu": dão escala e profundidade sem pedir nada à IA
   const nuvens = useMemo(() => {
     if (stage !== "ceu" || !NUVEM) return [];
     return [0, 1, 2, 3].map((i) => ({
@@ -278,10 +252,9 @@ export function Palco({ cena, tema, mats, t }) {
   }, [stage, cena.i]);
   const branco = useMemo(() => ({ main: "#ffffff", explicit: false, custom: false }), []);
   const arredores = useMemo(() => (tema.palco === "aberto" && cena.chaoMundo ? arredoresDe(lugarDe(stage, cena.chaoMundo), cena.i, tema.cam.yaw, cena.vizinhos) : []), [tema, stage, cena.i, cena.chaoMundo, cena.vizinhos]);
-  // a cena que chega numa viagem é montada uns 0,4 s antes do corte (t < 0): o cenário em volta cresce em vez de pipocar
+  // a cena de uma viagem é montada ~0,4 s antes do corte (t < 0): o cenário cresce em vez de pipocar
   const cresce = easeOut(prog(t, -0.42, -0.12));
-  // sem bloco por baixo, um plano invisível ainda recebe a sombra: o objeto não fica "colado" no fundo
-  // (só se algo estiver no chão: a sombra de um objeto que flutua longe do chão parece sujeira)
+  // plano invisível que recebe a sombra (só se algo estiver no chão: sombra de quem flutua parece sujeira)
   const apanhaSombra = mats.sombra && !flutua && (pecas.length === 0 || tema.palco === "linha") && !cenario.length && cena.objetos.some((o) => o.y < 0.08);
   return (
     <>

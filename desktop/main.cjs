@@ -1,11 +1,6 @@
 // Viral3D — app desktop (Electron) para Linux, Windows e macOS.
-//
-// O app não reimplementa nada: ele abre o MESMO servidor do `npm start` (o build "standalone" do Next,
-// em resources/viral3d/server) como processo filho, preso a 127.0.0.1, e mostra o painel numa janela.
-// O "node" desse servidor é o próprio binário do Electron com ELECTRON_RUN_AS_NODE=1, então quem instala
-// o app não precisa ter Node. O agente (public/agent.mjs) sobe junto com o servidor, como sempre.
-//
-// Sem dependências: só o Electron e o Node embutido nele.
+// Abre o mesmo servidor do `npm start` (build standalone do Next) preso a 127.0.0.1 e mostra o painel numa
+// janela. O servidor roda no próprio Electron com ELECTRON_RUN_AS_NODE=1: quem instala não precisa de Node.
 "use strict";
 
 const { app, BrowserWindow, Menu, dialog, screen, shell, session, net: enet } = require("electron");
@@ -27,7 +22,7 @@ const BG = "#0b0b0c";
 
 /* ------------------------------------------------------------------ pastas */
 
-/** Pasta de dados locais do sistema (a mesma ideia do Octo): nunca dentro da pasta do programa. */
+/** Pasta de dados locais do sistema: nunca dentro da pasta do programa. */
 function localDataDir() {
   if (WIN) return process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
   if (MAC) return path.join(os.homedir(), "Library", "Application Support");
@@ -44,7 +39,6 @@ const ENV_FILE = path.join(HOME, "config.env");
 const SERVER_LOG = path.join(LOGS, "servidor.log");
 const APP_LOG = path.join(LOGS, "app.log");
 
-// o servidor e o npm ficam fora do asar (o servidor faz chdir para a própria pasta)
 const BUNDLE = app.isPackaged ? path.join(process.resourcesPath, "viral3d") : path.join(__dirname, "..", "dist-desktop", "stage");
 const SERVER_DIR = path.join(BUNDLE, "server");
 const SERVER_JS = path.join(SERVER_DIR, "server.js");
@@ -52,12 +46,10 @@ const NPM_CLI = path.join(BUNDLE, "npm", "bin", "npm-cli.js");
 const NPX_CLI = path.join(BUNDLE, "npm", "bin", "npx-cli.js");
 
 for (const dir of [HOME, LOGS]) fs.mkdirSync(dir, { recursive: true });
-// perfil da janela (cookies, cache) junto do resto: uma pasta só para backup ou para apagar tudo
 app.setPath("userData", path.join(HOME, "janela"));
 app.setAppLogsPath(LOGS);
 app.setName("Viral3D");
-// Windows: mesmo id do atalho criado pelo instalador (appId do electron-builder.yml), para a janela
-// agrupar no ícone certo da barra de tarefas
+// Windows: mesmo id do atalho do instalador (appId do electron-builder.yml), para agrupar no ícone certo
 if (WIN) app.setAppUserModelId("dev.viral3d.app");
 
 function log(...parts) {
@@ -66,7 +58,6 @@ function log(...parts) {
   if (!app.isPackaged) process.stdout.write(line);
 }
 
-/** Corta um log que cresceu demais (guarda a versão anterior em .1). */
 function rotate(file, limit = 2 * 1024 * 1024) {
   try {
     if (fs.statSync(file).size > limit) fs.renameSync(file, `${file}.1`);
@@ -141,8 +132,8 @@ function loadUserEnv() {
 const exists = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
 
 /**
- * Um app aberto pelo ícone não herda o PATH do terminal, e é nele que estão o claude, o codex e o node
- * (~/.local/bin, nvm, Homebrew…). No Linux/macOS perguntamos ao shell de login; a ideia vem do Octo.
+ * Um app aberto pelo ícone não herda o PATH do terminal, onde estão o claude, o codex e o node.
+ * No Linux/macOS perguntamos ao shell de login.
  */
 function loginShellPath() {
   return new Promise((resolve) => {
@@ -157,8 +148,7 @@ function loginShellPath() {
       const line = body.split("\n").find((l) => l.startsWith("PATH="));
       return line ? line.slice(5).trim() : null;
     };
-    // resolve assim que o "env" terminou de imprimir: algo deixado em segundo plano pelo perfil do
-    // usuário pode segurar a saída aberta por muito mais tempo
+    // resolve assim que o "env" termina: algo deixado em segundo plano pelo perfil pode segurar a saída aberta
     const finish = () => {
       if (finished) return;
       finished = true;
@@ -183,10 +173,9 @@ function loginShellPath() {
   });
 }
 
-/** No Windows, lê o Path gravado no registro: quem instalou o Claude Code depois de abrir a sessão já aparece. */
 function registryPath() {
   if (!WIN) return [];
-  // PowerShell devolve o texto em UTF-8 de verdade: pastas com acento (C:\Users\João\...) chegam inteiras
+  // PowerShell devolve UTF-8 de verdade: pastas com acento chegam inteiras
   try {
     const script = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; [Environment]::GetEnvironmentVariable('Path','User'); [Environment]::GetEnvironmentVariable('Path','Machine')";
     const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { encoding: "utf8", windowsHide: true, timeout: 8000 });
@@ -235,7 +224,6 @@ function wellKnownDirs() {
     "/snap/bin",
   ];
   try {
-    // nvm: a versão mais nova instalada
     const base = path.join(home, ".nvm", "versions", "node");
     const newest = fs.readdirSync(base).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop();
     if (newest) dirs.push(path.join(base, newest, "bin"));
@@ -247,7 +235,6 @@ function wellKnownDirs() {
 const APPDIR = process.env.APPDIR && path.isAbsolute(process.env.APPDIR) ? process.env.APPDIR.replace(/\/+$/, "") : null;
 const insideApp = (p) => APPDIR !== null && (p === APPDIR || p.startsWith(`${APPDIR}/`) || p.startsWith("./"));
 
-/** Ambiente dos processos filhos sem o que o AppImage e o Electron acrescentam só para si. */
 function childBaseEnv() {
   const env = { ...process.env };
   if (APPDIR) {
@@ -264,7 +251,7 @@ function childBaseEnv() {
     else delete env.XDG_CURRENT_DESKTOP;
     delete env.ORIGINAL_XDG_CURRENT_DESKTOP;
   }
-  // o runtime do AppImage exporta estas só para si; ARGV0 no ambiente faz o zsh trocar o argv[0] de cada comando
+  // ARGV0 no ambiente faz o zsh trocar o argv[0] de cada comando
   if (APPDIR) for (const key of ["ARGV0", "APPIMAGE", "APPDIR", "OWD"]) delete env[key];
   delete env.CHROME_DESKTOP;
   delete env.NODE_OPTIONS;
@@ -288,10 +275,8 @@ async function resolvePath() {
 }
 
 /**
- * O .cmd é lido pelo cmd.exe na página de código do console (850 no Windows em português), não em UTF-8:
- * um caminho com acento escrito por extenso (C:\\Users\\João\\...) chegaria trocado. Por isso o caminho é
- * escrito a partir de %~dp0 (a pasta do próprio .cmd, que o cmd conhece certinho); a parte relativa costuma
- * ser só ASCII. Se não for, o .cmd passa o console para UTF-8 antes da linha do caminho e volta depois.
+ * O cmd.exe lê o .cmd na página de código do console, não em UTF-8: por isso o caminho parte de %~dp0, e se a
+ * parte relativa não for ASCII o .cmd passa o console para UTF-8 só naquela linha.
  */
 function cmdShim(exe, script) {
   const ascii = (p) => /^[\x20-\x7e]+$/.test(p);
@@ -321,10 +306,8 @@ function cmdShim(exe, script) {
 }
 
 /**
- * "node", "npm" e "npx" de reserva (o PATH os coloca no fim, ou no começo se o Node do sistema for velho).
- * O agente instala as peças de voz, legenda e render com npm, e os scripts de instalação chamam "node".
- * Refeitos a cada abertura porque o caminho do app muda (o AppImage monta numa pasta nova toda vez).
- * Só estes arquivos são tocados: a pasta pode ter outras coisas se VIRAL3D_APP_HOME apontar para um lugar comum.
+ * "node", "npm" e "npx" de reserva para as instalações do agente. Refeitos a cada abertura (o AppImage monta numa
+ * pasta nova toda vez); só estes arquivos são tocados, caso VIRAL3D_APP_HOME aponte para um lugar comum.
  */
 function writeShims() {
   const hasNpm = fs.existsSync(NPM_CLI);
@@ -354,10 +337,8 @@ function writeShims() {
 }
 
 /**
- * Windows: o Viral3D roda o Node sem console (é um app de janela), e todo programa de console que um
- * processo assim abre sem windowsHide ganha uma janela preta piscando: os scripts de instalação do npm,
- * o ffmpeg e o compositor do Remotion, os comandos que o Claude roda. Este arquivo entra em cada Node
- * filho pelo NODE_OPTIONS e faz spawn/exec* esconderem a janela por padrão (windowsHide: false ainda vale).
+ * Windows: filhos de console de um processo sem console abrem uma janela preta piscando. Este arquivo entra em
+ * cada Node filho pelo NODE_OPTIONS e faz spawn/exec* usarem windowsHide por padrão.
  */
 const HIDE_PATCH = path.join(SHIMS, "janelas-ocultas.cjs");
 const HIDE_PATCH_SOURCE = `// Gerado pelo Viral3D a cada abertura: esconde as janelas de console dos programas que o Node abre.
@@ -387,7 +368,6 @@ for (const [name, hasArgs] of [["spawn", true], ["spawnSync", true], ["execFile"
 require("module").syncBuiltinESMExports();
 `;
 
-/** O NODE_OPTIONS que carrega o arquivo acima (só no Windows), ou nada se não deu para gravá-lo. */
 function hidePatchOptions() {
   if (!WIN) return null;
   try {
@@ -401,7 +381,6 @@ function hidePatchOptions() {
   }
 }
 
-/** Um Node do sistema velho demais quebraria as instalações (os scripts chamam "node"): aí o do app vem primeiro. */
 function systemNodeIsOld(dirs) {
   try {
     const r = spawnSync("node", ["--version"], { encoding: "utf8", env: { ...childBaseEnv(), PATH: dirs.join(path.delimiter) }, shell: WIN, windowsHide: true, timeout: 4000 });
@@ -468,7 +447,6 @@ async function status(timeout = 1500) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Sobe o servidor e espera ele responder. Rejeita se ele sair antes ou não responder a tempo. */
 async function startServer() {
   if (!fs.existsSync(SERVER_JS)) {
     throw new Error(app.isPackaged ? `Instalação incompleta: não achei ${SERVER_JS}.` : "Rode `npm run desktop:stage` antes de abrir o app em modo de desenvolvimento.");
@@ -515,7 +493,6 @@ async function startServer() {
   rotate(SERVER_LOG);
   const out = fs.openSync(SERVER_LOG, "a");
   fs.writeSync(out, `\n--- ${new Date().toISOString()} · Viral3D ${app.getVersion()} ---\n`);
-  // stdin é um pipe em que nada é escrito: se o app morrer, o servidor vê o pipe fechar e sai sozinho
   const child = spawn(process.execPath, [SERVER_JS], {
     cwd: SERVER_DIR,
     env: serverEnv,
@@ -606,8 +583,7 @@ function guard(contents) {
       openExternal(url);
       return;
     }
-    // conectar uma rede social (OAuth) acontece inteiro no navegador do sistema: Google e Meta
-    // recusam login em janelas embutidas, e o cookie de ida precisa voltar no mesmo navegador
+    // OAuth das redes vai no navegador do sistema: Google e Meta recusam login em janelas embutidas
     if (/^\/api\/social\/[^/]+\/connect$/.test(new URL(url).pathname)) {
       event.preventDefault();
       pendingOAuth = true;
@@ -629,7 +605,6 @@ function createWindow() {
   const b = state.bounds ?? {};
   const width = Math.max(420, b.width || 1280);
   const height = Math.max(560, b.height || 860);
-  // a posição salva pode ser de um monitor que não está mais ligado: aí a janela abre no centro
   const visible =
     Number.isInteger(b.x) &&
     Number.isInteger(b.y) &&
@@ -662,7 +637,6 @@ function createWindow() {
   win.on("resize", saveBounds);
   win.on("move", saveBounds);
 
-  // ao voltar do navegador depois de conectar uma rede, a tela mostra o resultado
   win.on("focus", () => {
     if (!pendingOAuth) return;
     pendingOAuth = false;
@@ -676,7 +650,6 @@ function createWindow() {
   });
   win.on("closed", () => { win = null; });
 
-  // se o painel falhar ao carregar (servidor reiniciando), tenta de novo em vez de ficar em branco
   win.webContents.on("did-fail-load", (_e, code, desc, url, isMain) => {
     if (!isMain || quitting || code === -3 || !isAppUrl(url)) return; // -3 = navegação cancelada
     log(`falha ao carregar ${url}: ${desc}`);
@@ -700,7 +673,6 @@ function showWindow() {
 
 let asking = false;
 
-/** Antes de fechar, avisa se há trabalho em andamento: fechar o app interrompe o agente. */
 async function requestQuit({ restart = false } = {}) {
   if (quitting || asking) return;
   asking = true;
@@ -712,7 +684,7 @@ async function requestQuit({ restart = false } = {}) {
     if (running > 0 || browser > 0 || scheduled > 0) {
       const lines = [];
       if (running > 0) lines.push(running === 1 ? "Há 1 etapa de vídeo na fila ou em andamento. Ela para agora e continua quando você abrir o app de novo." : `Há ${running} etapas de vídeo na fila ou em andamento. Elas param agora e continuam quando você abrir o app de novo.`);
-      // postagem não recomeça sozinha (poderia publicar duas vezes): fica com erro e o botão de tentar de novo
+      // postagem não recomeça sozinha (poderia publicar duas vezes)
       if (browser > 0) lines.push("O navegador do Viral3D está postando ou esperando para postar. Se uma postagem estiver no meio, ela para e aparece com erro: confira no perfil se ela saiu antes de tentar de novo.");
       if (scheduled > 0) lines.push(scheduled === 1 ? "Há 1 postagem agendada. Ela só é publicada com o app aberto." : `Há ${scheduled} postagens agendadas. Elas só são publicadas com o app aberto.`);
       const opts = { type: "question", message: "Fechar o Viral3D?", detail: lines.join("\n\n"), buttons: ["Continuar aberto", "Fechar mesmo assim"], defaultId: 0, cancelId: 0, noLink: true };
@@ -749,10 +721,7 @@ let updating = false;
 /** Atualização baixada e conferida, aplicada quando o app fecha: { kind: "appimage" | "nsis", file, version }. */
 let pendingUpdate = null;
 
-/**
- * Onde o app consegue se atualizar sozinho: o instalador do Windows e o AppImage do Linux. No macOS isso
- * exige app assinado pela Apple, e .deb/.rpm/.tar.gz são atualizados pelo sistema ou à mão: lá fica o aviso.
- */
+/** Só o instalador do Windows e o AppImage se atualizam sozinhos (no macOS exigiria assinatura da Apple). */
 function autoUpdateAsset(version) {
   if (!app.isPackaged || process.arch !== "x64") return null;
   if (WIN) return { kind: "nsis", name: `Viral3D-${version}-win-x64.exe` };
@@ -760,7 +729,6 @@ function autoUpdateAsset(version) {
   return null;
 }
 
-/** Baixa para `file` calculando o SHA-256 no caminho. */
 async function downloadFile(url, file, onProgress) {
   const res = await enet.fetch(url, { headers: { "user-agent": "Viral3D-desktop" }, signal: AbortSignal.timeout(60 * 60_000) });
   if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
@@ -788,7 +756,6 @@ async function downloadFile(url, file, onProgress) {
   return { sha256: hash.digest("hex"), size: got };
 }
 
-/** Baixa a versão nova, confere tamanho e SHA-256 (arquivo SHA256SUMS da Release) e deixa pronta. */
 async function downloadUpdate(latest, target, version) {
   const asset = (latest.assets ?? []).find((a) => a.name === target.name);
   const sums = (latest.assets ?? []).find((a) => a.name === "SHA256SUMS");
@@ -798,7 +765,7 @@ async function downloadUpdate(latest, target, version) {
   const expected = (await sumsRes.text()).split(/\r?\n/).map((l) => l.trim().split(/\s+\*?/)).find(([, name]) => name === target.name)?.[0]?.toLowerCase();
   if (!expected || !/^[0-9a-f]{64}$/.test(expected)) throw new Error(`o SHA256SUMS não lista ${target.name}`);
 
-  // AppImage: baixa ao lado do arquivo atual, para trocar com um rename (mesma pasta, troca atômica)
+  // AppImage: baixa na mesma pasta, para trocar com um rename atômico
   const file = target.kind === "appimage" ? `${process.env.APPIMAGE}.atualizando` : path.join(UPDATES, target.name);
   if (target.kind === "nsis") {
     fs.rmSync(UPDATES, { recursive: true, force: true });
@@ -819,14 +786,12 @@ async function downloadUpdate(latest, target, version) {
   log(`atualização ${version} baixada e conferida: ${file}`);
 }
 
-/** Troca o programa pela versão baixada. Roda no fim de requestQuit, com o servidor já parado. */
 function applyUpdate(restart) {
   const u = pendingUpdate;
   if (!u) return;
   pendingUpdate = null;
   try {
     if (u.kind === "appimage") {
-      // o AppImage aberto continua montado; o arquivo novo assume o mesmo nome
       fs.renameSync(u.file, process.env.APPIMAGE);
       if (restart) app.relaunch({ execPath: process.env.APPIMAGE });
     } else {
@@ -839,11 +804,7 @@ function applyUpdate(restart) {
   }
 }
 
-/**
- * Procura versão nova nos Releases do GitHub. No Windows e no AppImage, baixa, confere o SHA-256 e reinicia
- * na versão nova (seus vídeos e configurações ficam na pasta de dados, fora do programa). Nos outros
- * formatos, oferece a página de download.
- */
+/** Procura versão nova nos Releases do GitHub; no Windows e no AppImage instala, nos outros oferece a página. */
 async function checkForUpdate(manual = false) {
   const say = (message, detail) => manual && dialog.showMessageBox({ type: "info", message, detail, buttons: ["OK"] });
   if (!REPO || process.env.VIRAL3D_NO_UPDATE) return say("Verificação de atualização desligada.");
@@ -1006,7 +967,6 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   process.on("uncaughtException", fatal);
   process.on("unhandledRejection", (e) => log("promessa rejeitada:", e));
-  // encerramento da sessão ou Ctrl+C no terminal: sem perguntas, mas sem deixar o servidor para trás
   for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) {
     process.on(sig, () => {
       if (quitting) return;
@@ -1049,7 +1009,6 @@ if (!app.requestSingleInstanceLock()) {
     if (quitting) return;
     buildMenu(); // agora com a pasta de dados e o endereço certos
     if (win && !win.isDestroyed()) {
-      // a tela de abertura sai do histórico: "Voltar" não pode cair nela de novo
       win.webContents.once("did-finish-load", () => { if (win && !win.isDestroyed() && !isSplash(win.webContents.getURL())) win.webContents.navigationHistory.clear(); });
       win.loadURL(`${origin}/painel`);
     }

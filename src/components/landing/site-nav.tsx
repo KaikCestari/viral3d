@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from "react";
 import { MenuMorph } from "@/components/fluid/menu-morph/MenuMorph";
 import { Buddy } from "./buddy";
 
-// na ordem em que as seções aparecem na página
 const LINKS = [
   ["#como", "Como funciona"],
   ["#estilos", "Estilos"],
@@ -23,11 +22,7 @@ const ISLAND = { w: 15, z: 0.72 };
 
 type Box = { left: number; right: number };
 
-/**
- * Barra do topo: uma doca escura que cai do alto numa mola e se comporta como uma ilha. Rolando para
- * baixo ela encolhe até sobrar a marca e o botão; rolando para cima, ou com o ponteiro em cima, abre de
- * novo. A pílula laranja escorre até o link apontado e, sem ponteiro, até a seção que está na tela.
- */
+/** Doca do topo: encolhe ao rolar para baixo e abre ao rolar para cima ou com o ponteiro. A pílula segue o link apontado ou a seção na tela. */
 export function SiteNav({ repo }: { repo: string }) {
   const [menu, setMenu] = useState(false);
   const [ready, setReady] = useState(false);
@@ -86,7 +81,6 @@ export function SiteNav({ repo }: { repo: string }) {
     };
   }, []);
 
-  // a doca cai do alto ao carregar
   useSpring(
     { y: ready ? 0 : -110 },
     ({ y }) => {
@@ -95,7 +89,6 @@ export function SiteNav({ repo }: { repo: string }) {
     springs.bouncy,
   );
 
-  // a ilha: a faixa dos links abre e fecha em largura
   const open = !compact || peek;
   const measured = layout.width > 0;
   useSpring(
@@ -108,7 +101,6 @@ export function SiteNav({ repo }: { repo: string }) {
     { ...ISLAND, immediate: !measured },
   );
 
-  // a pílula: cada borda na sua mola
   const box = layout.boxes[pill.at] ?? { left: 0, right: 0 };
   const movingRight = box.left >= (layout.boxes[pill.from]?.left ?? 0);
   const edges = useRef({ left: 0, right: 0 });
@@ -120,7 +112,6 @@ export function SiteNav({ repo }: { repo: string }) {
   useSpring({ v: box.left }, ({ v }) => { edges.current.left = v; paint(); }, { ...(movingRight ? TRAIL : LEAD), immediate: !measured });
   useSpring({ v: box.right }, ({ v }) => { edges.current.right = v; paint(); }, { ...(movingRight ? LEAD : TRAIL), immediate: !measured });
 
-  // o botão de baixar cede sob o dedo e volta com peso
   useSpring(
     { s: cta === "down" ? 0.93 : cta === "hover" ? 1.04 : 1 },
     ({ s }, velocity) => {
@@ -210,7 +201,6 @@ export function SiteNav({ repo }: { repo: string }) {
               <path d="M8 2v9M4 7.5 8 11l4-3.5M3 14h10" />
             </svg>
           </a>
-          {/* no celular as seções ficam no menu: os três traços viram o cartão */}
           <div className="md:hidden" style={MENU_COLORS}>
             <MenuMorph
               open={menu}

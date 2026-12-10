@@ -2,27 +2,21 @@ import "server-only";
 import { getSetting, setSetting } from "@/lib/db";
 import { ELEVEN_PREFIX, type Voice } from "@/lib/voices";
 
-/**
- * Narração pela ElevenLabs, com a conta da própria pessoa. A chave fica só no banco local (ou em
- * ELEVENLABS_API_KEY no .env.local / config.env) e nunca vai para o navegador: o agente a recebe junto da
- * tarefa de narração, na hora de gravar (store.claimJob), e ela não é gravada na fila.
- */
+/** Narração pela ElevenLabs com a conta da pessoa. A chave nunca vai ao navegador: segue com a tarefa ao agente (store.claimJob) e não fica na fila. */
 type Saved = { api_key: string | null; voices: Voice[]; checked_at: string | null };
 const KEY = "elevenlabs";
 const API = "https://api.elevenlabs.io/v1";
 
 const saved = () => getSetting<Saved>(KEY, { api_key: null, voices: [], checked_at: null });
 
-/** Chave em uso: a do arquivo de configuração tem prioridade sobre a salva pelo painel. */
+/** A do arquivo de configuração tem prioridade sobre a salva pelo painel. */
 export const elevenKey = (): string | null => process.env.ELEVENLABS_API_KEY?.trim() || saved().api_key;
 export const elevenFromEnv = () => Boolean(process.env.ELEVENLABS_API_KEY?.trim());
-/** Vozes da conta conectada (lista guardada ao conectar ou atualizar). */
 export const elevenVoices = (): Voice[] => (elevenKey() ? saved().voices : []);
 export const elevenStatus = () => ({ connected: Boolean(elevenKey()), fromEnv: elevenFromEnv(), voices: elevenVoices().length, checkedAt: saved().checked_at });
 
 type ApiVoice = { voice_id?: string; name?: string; labels?: Record<string, string>; preview_url?: string; description?: string };
 
-/** Lista as vozes da conta. Também serve para conferir se a chave vale. */
 async function fetchVoices(key: string): Promise<Voice[]> {
   let res: Response;
   try {
@@ -56,14 +50,12 @@ async function fetchVoices(key: string): Promise<Voice[]> {
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
-/** Confere a chave, guarda e devolve quantas vozes a conta tem. */
 export async function connectEleven(key: string) {
   const voices = await fetchVoices(key);
   setSetting(KEY, { api_key: key, voices, checked_at: new Date().toISOString() } satisfies Saved);
   return voices.length;
 }
 
-/** Busca de novo a lista de vozes (depois de criar ou clonar uma voz na ElevenLabs). */
 export async function refreshEleven() {
   const key = elevenKey();
   if (!key) throw new Error("Conecte a ElevenLabs primeiro.");

@@ -7,10 +7,7 @@ import { FRAME_PATH, FRAME_RADIUS } from "./frame";
 
 export type HeroClip = { slug: string; style: string; topic: string };
 
-/**
- * O herói: um ponto (o tema) flui até virar o quadro 9:16 e o vídeo aparece dentro.
- * Depois os exemplos trocam devagar, como luz mudando na sala.
- */
+/** Um ponto flui até virar o quadro 9:16 e o vídeo aparece dentro; depois os exemplos trocam devagar. */
 export function HeroFrame({ clips, onIndex }: { clips: HeroClip[]; onIndex?: (i: number) => void }) {
   const reduced = useReducedMotion();
   const [shape, setShape] = useState(shapes.dot);
@@ -18,13 +15,12 @@ export function HeroFrame({ clips, onIndex }: { clips: HeroClip[]; onIndex?: (i:
   const [i, setI] = useState(0);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
 
-  // o ponto vira quadro logo depois de pintar
   useEffect(() => {
     const t = setTimeout(() => setShape(FRAME_PATH), reduced ? 0 : 350);
     return () => clearTimeout(t);
   }, [reduced]);
 
-  // troca de exemplo a cada 6 s; para quando a aba some
+  // troca a cada 6 s; para quando a aba some
   useEffect(() => {
     if (!ready || reduced) return;
     let timer = setInterval(() => setI((n) => (n + 1) % clips.length), 6000);

@@ -1,8 +1,5 @@
-// Bichos de corpo inteiro (o assunto mais comum depois do céu). Formato de cada prop e das peças:
-// veja ./index.js e ./pecas.js. Os de quatro patas ficam sentados olhando para a câmera (+z), que é
-// como se reconhece um bicho num relance; peixe e pássaro ficam de perfil, de frente para +x.
-// Para mostrar algo DENTRO do bicho (garganta, coração), o guia manda pôr uma esfera pequena no lugar:
-// o pescoço do gato e do cachorro fica em torno de y 0.62 (num bicho de size 1), um pouco à frente (z 0.1).
+// Bichos de corpo inteiro. Os de quatro patas ficam sentados olhando para a câmera (+z); peixe e pássaro de
+// perfil, para +x. O pescoço do gato e do cachorro fica em torno de y 0.62, z 0.1 (para marcadores).
 import { capsula, caixa, cone, esfera, tubo } from "./pecas.js";
 
 const CLARO = "#fff4e6";

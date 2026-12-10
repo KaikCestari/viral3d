@@ -4,7 +4,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { MEDIA_DIR, localSecret } from "@/lib/db";
 
-/** Caminho relativo seguro dentro de dados/media (sem "..", sem barra inicial). */
 export function safeMediaPath(rel: string): string | null {
   if (!/^[\w-]+(\/[\w.-]+)+$/.test(rel) || rel.split("/").some((p) => p === ".." || p.startsWith("."))) return null;
   const full = path.resolve(/*turbopackIgnore: true*/ MEDIA_DIR, rel);
@@ -13,10 +12,7 @@ export function safeMediaPath(rel: string): string | null {
 
 export const mediaUrl = (rel: string) => `/api/media/${rel}`;
 
-/**
- * Link assinado e temporário: serve para serviços de fora (ex.: a Meta baixar o vídeo para publicar)
- * acessarem um arquivo sem a senha do painel. Só funciona se o site tiver endereço público.
- */
+/** Link assinado e temporário para serviços de fora (ex.: a Meta baixar o vídeo). Só funciona com endereço público. */
 export function signedMediaUrl(rel: string, origin: string, seconds = 7200) {
   const exp = Math.floor(Date.now() / 1000) + seconds;
   const sig = createHmac("sha256", localSecret()).update(`${rel}:${exp}`).digest("base64url");

@@ -9,7 +9,6 @@ import { isHttps } from "@/lib/origin";
 const falhas = { n: 0, ate: 0 };
 const LIVRES = 5;
 
-/** Confere a senha de VIRAL3D_SENHA e guarda um cookie de acesso por 30 dias. */
 export async function login(_: { error?: string }, form: FormData): Promise<{ error?: string }> {
   if (!passwordRequired()) redirect("/painel");
   if (Date.now() < falhas.ate) return { error: "Muitas tentativas erradas. Espere um pouco e tente de novo." };
@@ -20,7 +19,7 @@ export async function login(_: { error?: string }, form: FormData): Promise<{ er
     return { error: "Senha incorreta." };
   }
   falhas.n = 0;
-  // aberto por https (domínio próprio ou túnel da Cloudflare, que avisa pelo X-Forwarded-Proto): o cookie só viaja cifrado
+  // por https (domínio ou túnel, via X-Forwarded-Proto) o cookie só viaja cifrado
   const secure = process.env.NODE_ENV === "production" && (isHttps(await headers()) || (process.env.NEXT_PUBLIC_SITE_URL ?? "").startsWith("https"));
   (await cookies()).set(COOKIE, accessToken(), { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * 30 });
   const next = String(form.get("next") ?? "/painel");

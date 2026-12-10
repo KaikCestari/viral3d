@@ -3,7 +3,6 @@ import { requestOrigin } from "@/lib/origin";
 import { saveSocialAccount } from "@/lib/store";
 import { exchangeCode, isProvider } from "@/lib/social";
 
-/** Volta da rede: troca o código pela conta e guarda (os tokens ficam só no servidor). */
 export async function GET(request: NextRequest, { params }: RouteContext<"/api/social/[provider]/callback">) {
   const { provider } = await params;
   const { searchParams } = request.nextUrl;

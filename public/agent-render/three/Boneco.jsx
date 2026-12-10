@@ -1,7 +1,5 @@
-// Personagem 3D (kind "personagem") e o rosto que fala (motion "falar" em qualquer objeto).
-// O corpo é montado com as mesmas peças e materiais dos outros objetos, então segue o estilo do vídeo
-// (contorno, paleta, sombra). Os membros giram nas juntas conforme o movimento pedido; a boca abre
-// com a narração (three/fala.js). Tudo é função do tempo: nada guarda estado entre quadros.
+// Personagem 3D e o rosto que fala, montados com as mesmas peças dos outros objetos (seguem o estilo).
+// A boca abre com a narração (three/fala.js); tudo é função do tempo.
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { rnd } from "../lib/util.js";
@@ -11,7 +9,6 @@ import { montarModelo } from "./geometria.js";
 const BOLA = new THREE.SphereGeometry(0.5, 18, 12);
 const OPCOES = { encaixar: false };
 
-/** Uma lista de peças desenhada como os outros objetos (corpo, luz, vidro e contorno do estilo). */
 function Malha({ pecas, tema, mats, main, explicit, semente }) {
   const m = useMemo(() => montarModelo(pecas, tema, { main, explicit, custom: false }, { ...OPCOES, semente }), [pecas, tema, main, explicit, semente]);
   const ct = tema.contorno;
@@ -25,7 +22,7 @@ function Malha({ pecas, tema, mats, main, explicit, semente }) {
   );
 }
 
-/** Piscadas: a cada 2,5 a 4,5 s os olhos fecham por 0,12 s (sempre no mesmo lugar para a mesma semente). */
+/** Piscadas: a cada 2,5 a 4,5 s os olhos fecham por 0,12 s (determinístico pela semente). */
 function piscada(t, semente) {
   const periodo = 2.5 + rnd(semente, 3) * 2;
   const u = ((t + rnd(semente, 5) * periodo) % periodo) / periodo;
@@ -33,10 +30,7 @@ function piscada(t, semente) {
   return u > 1 - fim ? 0.12 : 1;
 }
 
-/**
- * Olhos e boca de desenho animado, colados numa superfície que olha para +z.
- *   centro  [x, y, z] do meio do rosto, tam = distância entre os olhos, fala = abertura da boca (0..1)
- */
+/** Olhos e boca colados numa superfície que olha para +z. tam = distância entre os olhos, fala = abertura (0..1). */
 export function Rosto({ centro, tam, t, fala, falando, semente, mats, visor = false }) {
   const olho = tam * 0.62, sobe = tam * 0.35;
   const pisca = piscada(t, semente);
@@ -63,8 +57,8 @@ export function Rosto({ centro, tam, t, fala, falando, semente, mats, visor = fa
 
 const S = Math.sin;
 /**
- * Ângulos das juntas (radianos) no instante ti (segundos desde a entrada).
- * Braço caído aponta para -y: rz > 0 abre o braço direito para fora, rx < 0 leva o braço para a frente.
+ * Ângulos das juntas (rad) no instante ti (s desde a entrada). Braço caído aponta para -y: rz > 0 abre
+ * o braço direito para fora, rx < 0 leva o braço para a frente.
  */
 function pose(motion, ti, fala, fase) {
   const p = { y: 0, rz: 0, ry: 0, cab: [0, 0, 0], bE: [0, 0, -0.07], bD: [0, 0, 0.07], pE: 0, pD: 0 };
@@ -115,7 +109,6 @@ function pose(motion, ti, fala, fase) {
       break;
     }
     case "falar": {
-      // gesticula: as mãos sobem e descem com a voz, alternando
       const g = S(ti * 2.3 + fase);
       p.bD = [-0.55 - fala * 0.35 - Math.max(0, g) * 0.35, 0, 0.32];
       p.bE = [-0.45 - fala * 0.25 - Math.max(0, -g) * 0.35, 0, -0.3];
@@ -128,7 +121,6 @@ function pose(motion, ti, fala, fase) {
   return p;
 }
 
-/** O personagem inteiro. Fica dentro do grupo do objeto (posição, giro e tamanho já aplicados). */
 export function Boneco({ o, t, tema, mats, fala }) {
   const info = o.info;
   const c = info.cast;

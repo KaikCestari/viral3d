@@ -8,7 +8,6 @@ import { createChannel, type FormState } from "../actions";
 
 const DEFAULT_COLOR = "#7cf3c5";
 
-/** Formulário de novo perfil (createChannel: handle, palette, style). Limpa e confirma ao salvar. */
 export function ChannelForm() {
   const [state, action] = useActionState<FormState, FormData>(createChannel, {});
   const [color, setColor] = useState(DEFAULT_COLOR);
@@ -16,7 +15,7 @@ export function ChannelForm() {
   const seen = useRef(state);
 
   useEffect(() => {
-    if (state === seen.current) return; // a tela voltou a aparecer: não repete o recado
+    if (state === seen.current) return;
     seen.current = state;
     if (state.ok) {
       form.current?.reset(); // o onReset volta a cor ao padrão

@@ -18,7 +18,6 @@ export function larguraMedia(fonte, peso, caixaAlta) {
   return k;
 }
 
-/** Quebra em até duas linhas equilibradas. */
 function emLinhas(palavras, maxChars) {
   const total = palavras.join(" ").length;
   if (total <= maxChars || palavras.length < 2) return [palavras];
@@ -32,10 +31,7 @@ function emLinhas(palavras, maxChars) {
 
 const corDe = (tema, c, reserva) => (c === "destaque" ? tema.destaque : c === "tinta" ? tema.tinta : c || reserva);
 
-/**
- * Título no topo. `t` = segundos desde o começo da cena, `resta` = segundos até o fim,
- * `continua` = a cena anterior tinha o mesmo título (não anima de novo), `escuro` = fundo escuro.
- */
+/** Título no topo. `continua` = a cena anterior tinha o mesmo título (não anima de novo). */
 export function Titulo({ cena, t, resta, tema, escuro, continua, some }) {
   const T = tema.titulo;
   const texto = String(cena.title ?? "").trim();
@@ -134,7 +130,7 @@ export function Titulo({ cena, t, resta, tema, escuro, continua, some }) {
 export function lerNumero(valor) {
   const m = /^([^\d-]*)(-?\d[\d.,]*)(.*)$/.exec(String(valor ?? "").trim());
   if (!m || /\d\s*\/\s*\d/.test(valor)) return null;
-  // faixa ("25–150", "10 a 20"): contar de zero só até o primeiro número mostraria "0–150"; fica como texto
+  // faixa ("25–150"): contar de zero mostraria "0–150"; fica como texto
   if (/^\s*(?:[–—-]|a\s|até\s|ou\s|e\s)\s*\d/.test(m[3])) return null;
   let bruto = m[2].replace(/[.,]$/, "");
   let casas = 0;
@@ -200,7 +196,6 @@ export function Stat({ cena, t, tema, escuro }) {
   );
 }
 
-/** Barra fina de progresso no topo: segura a atenção até o fim. */
 export function Progresso({ tema, p }) {
   return <div style={{ position: "absolute", left: 0, top: 0, height: 8, width: `${clamp(p, 0, 1) * 100}%`, background: tema.destaque }} />;
 }

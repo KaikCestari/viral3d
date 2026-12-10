@@ -5,7 +5,6 @@ import { anel, apontar, caixa, cilindro, cupula, esfera, extrusao, prisma, torno
 const orbitas = [0, 60, 120].flatMap((graus, i) => {
   const a = (graus * Math.PI) / 180, t = (72 * Math.PI) / 180;
   const eixo = [-Math.sin(a) * Math.cos(t), Math.cos(a) * Math.cos(t), Math.sin(t)];
-  // dois vetores no plano do anel
   const u = [Math.cos(a), Math.sin(a), 0];
   const v = [eixo[1] * u[2] - eixo[2] * u[1], eixo[2] * u[0] - eixo[0] * u[2], eixo[0] * u[1] - eixo[1] * u[0]];
   const f = (i * 2.1 + 0.6), c = Math.cos(f) * 0.5, s = Math.sin(f) * 0.5;

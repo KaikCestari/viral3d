@@ -8,7 +8,7 @@ import { login } from "./actions";
 export function LoginForm({ next, initial = {} }: { next: string; initial?: { error?: string } }) {
   const [state, action, pending] = useActionState(login, initial);
   const [show, setShow] = useState(false);
-  const [typed, setTyped] = useState(false); // depois de um erro, digitar de novo apaga o aviso
+  const [typed, setTyped] = useState(false);
   const error = !typed && !pending ? state.error : undefined;
 
   return (

@@ -13,7 +13,7 @@ export function ProfilesView({ channels }: { channels: Channel[] }) {
   );
 }
 
-/** O conteúdo da tela sem o título (a página mostra o título antes de ler o banco). */
+/** Sem o título: a página mostra o título antes de ler o banco. */
 export function ProfilesBody({ channels }: { channels: Channel[] }) {
   return (
     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "@usefluid/motion/react";
 
-/** A faixa do topo do cartão: as etapas do vídeo acendendo uma depois da outra, em laço. */
 export function PipelineBand({ steps }: { steps: { name: string; tint: string }[] }) {
   const reduced = useReducedMotion();
   const [lit, setLit] = useState(steps.length);

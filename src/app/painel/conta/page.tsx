@@ -34,7 +34,6 @@ function ContaSkeleton() {
   );
 }
 
-/** Uma faixa da página de ajustes: título e explicação à esquerda, conteúdo à direita (embaixo no celular). */
 function Row({ id, title, description, children }: { id: string; title: string; description: ReactNode; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-t`} className="grid scroll-mt-20 grid-cols-1 gap-4 border-t border-edge py-6 first:border-0 first:pt-0 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
@@ -54,7 +53,7 @@ async function Conta() {
   const saved = profile().name?.trim() ?? "";
   const name = saved || "Este computador";
   const locked = passwordRequired();
-  const desktop = isDesktop(); // app instalado: a configuração fica no config.env
+  const desktop = isDesktop();
 
   return (
     <div className="max-w-[920px]">

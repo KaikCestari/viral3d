@@ -1,5 +1,4 @@
-// Materiais por estilo. Criados uma vez por tela (canvas) e compartilhados por todos os objetos:
-// a cor de cada peça vem dos vértices, então um material serve para a maquete inteira.
+// Materiais por estilo, um por tela: a cor de cada peça vem dos vértices.
 import * as THREE from "three";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { TELA } from "./mundo.js";
@@ -105,7 +104,6 @@ export function criarMateriais(tema) {
   return {
     base, luz, vidro,
     sombra: iluminado ? new THREE.ShadowMaterial({ opacity: 0.2 * (tema.luz.sombra?.forca ?? 1), color: new THREE.Color(tema.tinta) }) : null,
-    /** Material do contorno de silhueta numa cor. */
     casco(cor, espessura = tema.contorno?.casco ?? 2) {
       const chave = `${cor}|${espessura}`;
       if (!cascos.has(chave)) {
@@ -116,7 +114,6 @@ export function criarMateriais(tema) {
       }
       return cascos.get(chave);
     },
-    /** Material de linha grossa (em px de tela) numa cor. */
     linha(cor, largura = tema.contorno?.vincos ?? 2, extra = {}) {
       const chave = `${cor}|${largura}|${JSON.stringify(extra)}`;
       if (!linhas.has(chave)) {
