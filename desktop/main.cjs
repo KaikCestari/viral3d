@@ -804,6 +804,9 @@ function applyUpdate(restart) {
   }
 }
 
+/** Versão recusada com "Agora não" enquanto o app está aberto (a checagem periódica não insiste). */
+let declinedNow = null;
+
 /** Procura versão nova nos Releases do GitHub; no Windows e no AppImage instala, nos outros oferece a página. */
 async function checkForUpdate(manual = false) {
   const say = (message, detail) => manual && dialog.showMessageBox({ type: "info", message, detail, buttons: ["OK"] });
@@ -821,7 +824,7 @@ async function checkForUpdate(manual = false) {
     const tag = String(latest.tag_name ?? "");
     const version = tag.replace(/^v/i, "");
     if (!isNewer(tag, app.getVersion())) return say("Você já está na versão mais recente.", `Viral3D ${app.getVersion()}`);
-    if (!manual && readState().skippedVersion === tag) return;
+    if (!manual && (readState().skippedVersion === tag || declinedNow === tag)) return;
     const page = String(latest.html_url ?? "");
     const openPage = () => openExternal(page.startsWith(`https://github.com/${REPO}/releases/`) ? page : `https://github.com/${REPO}/releases/latest`);
     const target = autoUpdateAsset(version);
@@ -838,6 +841,7 @@ async function checkForUpdate(manual = false) {
       noLink: true,
     });
     if (response === 2) writeState({ skippedVersion: tag });
+    if (response === 1) declinedNow = tag; // "Agora não": só volta a avisar na próxima vez que o app abrir
     if (response !== 0) return;
     if (!auto) return openPage();
     updating = true;
@@ -1013,6 +1017,10 @@ if (!app.requestSingleInstanceLock()) {
       win.loadURL(`${origin}/painel`);
     }
     else showWindow();
-    if (app.isPackaged) setTimeout(() => checkForUpdate(false), 15_000);
+    if (app.isPackaged) {
+      setTimeout(() => checkForUpdate(false), 15_000);
+      // quem deixa o app aberto por dias também recebe o aviso
+      setInterval(() => checkForUpdate(false), 6 * 60 * 60_000).unref();
+    }
   });
 }

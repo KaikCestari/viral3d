@@ -163,7 +163,7 @@ O que muda em relação ao `npm start`:
 - **Endereço local** é `http://127.0.0.1:3939`. É ele que vai no redirect das APIs das redes.
 - **Fechar a janela fecha tudo**: o painel, o agente e o que ele estiver rodando. Se houver etapa em
   andamento ou postagem agendada, o app avisa antes. Postagens agendadas só saem com o app aberto.
-- **Atualizações:** no Windows e no AppImage, o app avisa quando sai uma versão nova, baixa, confere o
+- **Atualizações:** o app confere ao abrir e a cada 6 horas enquanto fica aberto. No Windows e no AppImage, o app avisa quando sai uma versão nova, baixa, confere o
   SHA-256 (arquivo `SHA256SUMS` da Release) e reinicia nela. No macOS, no `.deb`, no `.rpm` e no `.tar.gz`
   ele abre a página de download: instale por cima. `VIRAL3D_NO_UPDATE=1` desliga a verificação.
 
