@@ -70,7 +70,7 @@ function Video3D({ graph, tema, words, tempo, duracao, capa }) {
   );
 }
 
-function Video({ style, format = "explicativo", graph, words, audio, sons, emojis, capa = false }) {
+function Video({ style, format = "explicativo", graph, words, audio, sons, emojis, icones, capa = false }) {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const tempo = frame / fps, duracao = durationInFrames / fps;
@@ -83,7 +83,7 @@ function Video({ style, format = "explicativo", graph, words, audio, sons, emoji
   return (
     <AbsoluteFill style={{ background: plano ? "#0b0b0c" : tema.fundo.cor ?? tema.papel, overflow: "hidden" }}>
       {!pronto ? null : plano
-        ? <Plano format={format} graph={cenas} words={falas} tempo={tempo} duracao={duracao} tema={tema} emojis={emojis} capa={!!capa} />
+        ? <Plano format={format} graph={cenas} words={falas} tempo={tempo} duracao={duracao} tema={tema} emojis={emojis} icones={icones} capa={!!capa} />
         : <Video3D graph={cenas} tema={tema} words={falas} tempo={tempo} duracao={duracao} capa={!!capa} />}
       {audio && !capa ? <Html5Audio src={staticFile(audio)} /> : null}
       {pronto && !capa ? <Som sons={sons} graph={cenas} words={falas} duracao={duracao} /> : null}
@@ -95,7 +95,7 @@ function Root() {
   return (
     <Composition
       id="Viral3D" component={Video} fps={FPS} width={1080} height={1920} durationInFrames={300}
-      defaultProps={{ style: "Isométrico", format: "explicativo", topic: "", graph: { scenes: [] }, words: [], audio: null, sons: null, emojis: {}, durationInFrames: 300, fps: FPS, capa: false }}
+      defaultProps={{ style: "Isométrico", format: "explicativo", topic: "", graph: { scenes: [] }, words: [], audio: null, sons: null, emojis: {}, icones: {}, durationInFrames: 300, fps: FPS, capa: false }}
       calculateMetadata={({ props }) => ({ durationInFrames: Math.max(30, Math.round(Number(props.durationInFrames) || 300)) })}
     />
   );

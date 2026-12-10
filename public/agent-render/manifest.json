@@ -1,6 +1,6 @@
 {
-  "version": 29,
-  "hash": "9f36eafcfd85c8bb",
+  "version": 34,
+  "hash": "fb5adca5e8bd1136",
   "packages": [
     "remotion@4.0.547",
     "@remotion/renderer@4.0.547",
@@ -16,6 +16,7 @@
   "files": [
     "app.jsx",
     "flat/Cards.jsx",
+    "flat/Cards3D.jsx",
     "flat/index.jsx",
     "fonts/BricolageGrotesque.woff2",
     "fonts/Fredoka.woff2",
@@ -28,8 +29,12 @@
     "fonts/PlayfairDisplay-Italic.woff2",
     "fonts/PlayfairDisplay.woff2",
     "fonts/SpaceGrotesk.woff2",
+    "icones/LICENSE-phosphor.txt",
+    "icones/nomes.js",
+    "icones/ph.json",
     "lib/emoji.js",
     "lib/fontes.js",
+    "lib/icone.js",
     "lib/normalizar.js",
     "lib/util.js",
     "overlay/Fundo.jsx",

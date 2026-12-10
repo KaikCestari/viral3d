@@ -25,6 +25,9 @@ export async function carregarEmojis(mapa) {
   }));
 }
 
+/** A imagem já decodificada do emoji (ou null), para virar textura. */
+export const imagemDoEmoji = (emoji) => IMAGENS.get(emoji) ?? null;
+
 export const urlDoEmoji = (mapa, emoji) => (mapa && typeof mapa[emoji] === "string" ? mapa[emoji] : null);
 
 function desenharEmoji(g, emoji, x, y, lado) {

@@ -270,6 +270,9 @@ function desocultar(objetos, focus) {
   return mexeu;
 }
 
+/** Nome de ícone como a biblioteca escreve: minúsculas, números e hífen ("device-mobile"). */
+const nomeDeIcone = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^(ph|icon|icone)[:\s-]+/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+
 function objeto(bruto, plano, ultimaEntrada) {
   const q = obj(bruto);
   let nome = typeof q.name === "string" ? q.name.trim() : "";
@@ -278,6 +281,12 @@ function objeto(bruto, plano, ultimaEntrada) {
   let emoji = firstEmoji(nome) || firstEmoji(q.emoji);
   let def = null;
 
+  // ícone: só existe nos formatos 2D. Sem nome vira figura (se veio um emoji); no 3D tenta o catálogo de props.
+  let icone = "";
+  if (kind === "icone") {
+    icone = nomeDeIcone(nome);
+    if (!icone || !plano) kind = emoji ? "figura" : "prop";
+  }
   if (kind === "figura" && !emoji) kind = parts.length ? "modelo" : "prop";
   if (kind === "modelo" && !parts.length) kind = "prop";
   if (kind === "personagem") {
@@ -293,7 +302,7 @@ function objeto(bruto, plano, ultimaEntrada) {
       else return null; // nome fora do catálogo, sem peças e sem emoji: não há o que desenhar
     }
   }
-  if (plano) {
+  if (kind === "icone") { nome = icone; parts = []; } else if (plano) {
     if (kind === "prop") { nome = def.emoji; kind = "figura"; } else if (kind === "modelo") {
       const d = findProp(nome);
       if (!d) return null;
