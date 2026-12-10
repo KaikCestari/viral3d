@@ -1,6 +1,6 @@
 {
   "name": "viral3d",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Estúdio open source que transforma um tema em vídeo vertical em 3D, com agentes prontos.",
   "license": "MIT",
   "private": true,

@@ -9,6 +9,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import { imagemDoEmoji } from "../lib/emoji.js";
 import { ICONE_RESERVA, desenhoDoIcone } from "../lib/icone.js";
+import { TELA_H, TELA_W, desenharTela } from "../lib/tela.js";
 import { clamp, easeIn, easeOut, mix, prog, rnd, springAt } from "../lib/util.js";
 
 const W = 1080, H = 1920;
@@ -90,6 +91,79 @@ function Peca({ figura, icones, cor, pos, rot, tam = 1, apagada = 0 }) {
           <meshBasicMaterial map={emoji} transparent toneMapped={false} opacity={1 - apagada} />
         </mesh>
       ) : null}
+    </group>
+  );
+}
+
+/* ------------------------------------------------------------ celular */
+
+const CEL_W = 2.3, CEL_BORDA = 0.06, CEL_RAIO = 0.34;
+const VIDRO_W = CEL_W - CEL_BORDA * 2, VIDRO_H = (VIDRO_W * TELA_H) / TELA_W, CEL_H = VIDRO_H + CEL_BORDA * 2;
+/** Onde fica o alto do celular: ele sobe de baixo e passa do fim do quadro, como nos vídeos de interface. */
+const CEL_TOPO = 0.86;
+
+function cantos(w, h, r) {
+  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+const CEL_CORPO = new THREE.ExtrudeGeometry(cantos(CEL_W, CEL_H, CEL_RAIO), { depth: 0.1, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 4, curveSegments: 20 });
+CEL_CORPO.translate(0, 0, -0.13);
+const CEL_VIDRO = new THREE.PlaneGeometry(VIDRO_W, VIDRO_H);
+const CEL_BOTAO = new RoundedBoxGeometry(0.035, 0.42, 0.06, 3, 0.015);
+
+/** A tela de uma cena: o objeto `tela` e as linhas (callouts) presas a ele. */
+export function telaDaCena(cena) {
+  const tela = (Array.isArray(cena?.objects) ? cena.objects : []).find((o) => o && o.kind === "tela");
+  if (!tela) return null;
+  const linhas = (Array.isArray(cena.callouts) ? cena.callouts : []).filter((k) => k && k.target === tela.id && k.text).map((k) => ({ text: String(k.text), at: Number(k.at) || 0 }));
+  return linhas.length ? { tipo: tela.name, linhas } : null;
+}
+
+function Celular({ tela, titulo, t, tempo, cor, v, fora, lado, selo, icones }) {
+  const quadro = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = TELA_W;
+    canvas.height = TELA_H;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return { g: canvas.getContext("2d"), tex };
+  }, []);
+  // redesenha a cada quadro (o desenho é função do tempo da cena)
+  /* eslint-disable react-hooks/immutability -- canvas e textura são redesenhados a cada quadro */
+  useMemo(() => {
+    const { g, tex } = quadro;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, TELA_W, TELA_H);
+    g.save();
+    g.beginPath();
+    g.roundRect(0, 0, TELA_W, TELA_H, ((CEL_RAIO - CEL_BORDA) / VIDRO_W) * TELA_W);
+    g.clip();
+    desenharTela(g, { tipo: tela.tipo, titulo, linhas: tela.linhas, t, cor });
+    g.restore();
+    tex.needsUpdate = true;
+  }, [quadro, tela, titulo, t, cor]);
+  /* eslint-enable react-hooks/immutability */
+  const sobe = Math.min(1.06, v);
+  const y = CEL_TOPO - CEL_H / 2 - (1 - sobe) * 5.2 - easeIn(fora) * 6 + Math.sin(tempo * 1.1) * 0.03;
+  const vs = clamp(springAt(t - 0.6, { freq: 3, damp: 0.5 }), 0, 1.25);
+  return (
+    <group position={[0, y, 0]} rotation={[-0.07 + (1 - Math.min(1, v)) * 0.5, lado * (1 - Math.min(1, v)) * 0.9 + Math.sin(tempo * 0.7) * 0.11, Math.sin(tempo * 0.5) * 0.012]}>
+      <mesh geometry={CEL_CORPO}>
+        <meshPhysicalMaterial color="#1b1b21" roughness={0.3} metalness={0.85} clearcoat={0.6} clearcoatRoughness={0.25} />
+      </mesh>
+      <mesh geometry={CEL_BOTAO} position={[CEL_W / 2 + 0.035, CEL_H / 2 - 1.1, -0.08]}>
+        <meshStandardMaterial color="#2a2a31" roughness={0.4} metalness={0.8} />
+      </mesh>
+      <mesh geometry={CEL_VIDRO} position={[0, 0, 0.004]}>
+        <meshBasicMaterial map={quadro.tex} transparent toneMapped={false} />
+      </mesh>
+      {selo && !fora ? <Peca figura={selo} icones={icones} cor={cor} pos={[lado * -(CEL_W / 2 + 0.1), CEL_H / 2 + 0.16, 0.32]} rot={[0.08, lado * 0.32 + Math.sin(tempo * 1.1) * 0.16, lado * 0.12]} tam={0.62 * vs} /> : null}
     </group>
   );
 }
@@ -213,6 +287,8 @@ function Principal({ cena, i, t, tempo, icones, cor, entra, sai = 0 }) {
     if (sai) return null;
     return <Anel k={easeOut(prog(t - (cena.stat.at ?? 0), 0, 1.4))} cor={cor} v={v} tempo={tempo} />;
   }
+  const tela = telaDaCena(cena);
+  if (tela) return <Celular tela={tela} titulo={String(cena.title ?? "")} t={t} tempo={tempo} cor={cor} v={v} fora={sai} lado={lado} selo={figuraDaCena(cena, 0)} icones={icones} />;
   const selo = figuraDaCena(cena, 1);
   const vs = clamp(springAt(t - 0.55, { freq: 3, damp: 0.5 }), 0, 1.25);
   const x = lado * (1 - Math.min(1, v)) * 3.4 - lado * fora * 3.6;
