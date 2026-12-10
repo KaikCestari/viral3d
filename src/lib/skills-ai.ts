@@ -275,17 +275,19 @@ Organize o relatório no formato pedido: um item por fato, com a afirmação em 
 Fatos verificados na pesquisa:
 ${pretty(ctx.steps.pesquisa)}
 
-Sua etapa: ganchos. Escreva exatamente 3 aberturas para este vídeo, uma de cada tipo e nesta ordem, para a pessoa escolher:
+Sua etapa: ganchos. Escreva exatamente 5 aberturas para este vídeo, uma de cada tipo e nesta ordem, para a pessoa escolher:
 1. Contradição: afirma o contrário do que todo mundo acredita, e os fatos sustentam ("O céu não é azul.").
 2. Pergunta: algo que a pessoa não sabe responder e passa a querer saber ("Por que o gato ronrona até machucado?").
 3. Número: um dado concreto e inesperado dito logo de cara ("Vinte e seis vezes por segundo.").
+4. Segredo: algo que está na frente de todo mundo e quase ninguém repara ("Seu olho tem um buraco cego agora mesmo.").
+5. Cena: joga a pessoa dentro de uma situação concreta, no presente ("Você está a dez mil metros e a janela trinca.").
 
 O gancho é a primeira coisa que se ouve, antes de qualquer contexto. Ele funciona quando abre uma lacuna (a pessoa sente que falta uma informação e fica para recebê-la) e falha quando entrega tudo, quando é genérico ou quando soa como propaganda. Por isso:
 - Cabe em cerca de 2 segundos de fala: até umas 8 palavras, 10 no máximo. Diga em voz alta na cabeça; se precisar respirar no meio, corte.
 - Vai direto ao fato. Fórmulas como "você sabia que", "neste vídeo", "hoje vamos falar" e "prepare-se" avisam que é mais um vídeo igual aos outros, e o polegar segue.
 - Promete só o que os fatos acima cumprem. Exagero ("ninguém sabe", "a ciência não explica", "vai mudar sua vida") rende clique e, logo depois, comentário de gente corrigindo. Se a pesquisa não sustenta, não escreva.
 - É uma frase para ser falada: número do jeito que se diz, sem símbolo, sem emoji, sem hashtag.
-- Os três partem de fatos ou ângulos diferentes da pesquisa, para que a escolha seja de verdade.
+- Os cinco partem de fatos ou ângulos diferentes da pesquisa, para que a escolha seja de verdade.
 
 Em "why", diga em uma frase curta que curiosidade aquele gancho abre e qual fato da pesquisa o sustenta.`;
 

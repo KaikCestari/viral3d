@@ -91,7 +91,7 @@ export async function setVideoAi(videoId: string, ai: string | null): Promise<Ru
   return { ok: true };
 }
 
-/** Marca qual dos 3 ganchos abre o roteiro. */
+/** Marca qual dos ganchos abre o roteiro. */
 export async function chooseHook(videoId: string, index: number): Promise<RunResult> {
   const hooks = store.steps(videoId).find((s) => s.skill === "ganchos");
   if (!hooks) return { ok: false, error: "Rode a etapa de ganchos primeiro." };
