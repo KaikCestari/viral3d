@@ -1,0 +1,9 @@
+# Na Vercel sobe só a landing (VIRAL3D_SITE=landing): nada de dados locais, app desktop nem renderizador
+/dados
+/dist-desktop
+/.next-desktop
+/desktop
+/public/agent.mjs
+/scripts
+/.env*
+/.claude
