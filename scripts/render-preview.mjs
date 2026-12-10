@@ -171,7 +171,7 @@ async function principal() {
       const de = path.resolve(f.pasta, f.audio);
       if (fs.existsSync(de)) { audio = `narracao${path.extname(de)}`; fs.copyFileSync(de, path.join(destino, "public", audio)); } else console.warn(`aviso: narração ${de} não encontrada; o vídeo sai mudo`);
     }
-    const props = { style: f.style, format: f.format, topic: f.topic ?? "", graph: f.graph, words: f.words ?? [], audio, durationInFrames: Math.ceil((f.duration + 0.4) * fps), fps };
+    const props = { style: f.style, format: f.format, topic: f.topic ?? "", graph: f.graph, words: f.words ?? [], audio, durationInFrames: Math.ceil((f.duration + 0.4) * fps), ...(f.criativo ? { criativo: f.criativo, trilha: false } : {}), fps };
     const arquivoProps = path.join(trabalho, `props-${f.nome}.json`);
     fs.writeFileSync(arquivoProps, JSON.stringify(props));
     const etiqueta = `${f.nome}-${slug(f.style)}${op.format ? `-${f.format}` : ""}`;

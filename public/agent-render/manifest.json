@@ -1,6 +1,6 @@
 {
-  "version": 36,
-  "hash": "b4b472b4254f34c7",
+  "version": 39,
+  "hash": "1790ec18d15b03a2",
   "packages": [
     "remotion@4.0.547",
     "@remotion/renderer@4.0.547",
@@ -17,6 +17,7 @@
     "app.jsx",
     "flat/Cards.jsx",
     "flat/Cards3D.jsx",
+    "flat/Criativo.jsx",
     "flat/index.jsx",
     "fonts/BricolageGrotesque.woff2",
     "fonts/Fredoka.woff2",

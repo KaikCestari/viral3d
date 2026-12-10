@@ -34,7 +34,7 @@ function frases(words, cena) {
 }
 
 /** O número do contador, contando de zero, no meio do anel 3D. */
-function Numero({ stat, t, cor, visual }) {
+export function Numero({ stat, t, cor, visual }) {
   const alvo = String(stat.value ?? "").trim();
   const n = Number(alvo.replace(/\./g, "").replace(",", "."));
   const k = easeOut(prog(t - (stat.at ?? 0), 0, 1.4));

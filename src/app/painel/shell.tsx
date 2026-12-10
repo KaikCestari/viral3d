@@ -18,6 +18,7 @@ export const NAV_MAIN: NavItem[] = [
   { href: "/painel/biblioteca", label: "Biblioteca", icon: "library" },
   { href: "/painel/modelos", label: "Modelos", icon: "sparkles" },
   { href: "/painel/fluxo", label: "Postagens", icon: "send" },
+  { href: "/painel/criativos", label: "Criativos", icon: "image" },
 ];
 export const NAV_SETTINGS: NavItem[] = [
   { href: "/painel/conectores", label: "Conectores", icon: "plug" },
@@ -130,7 +131,7 @@ export function PanelShell({
     setMore(false);
   }
 
-  const moreActive = [NAV_MAIN[2], ...NAV_SETTINGS].some((n) => isActive(path, n.href));
+  const moreActive = [NAV_MAIN[2], NAV_MAIN[4], ...NAV_SETTINGS].some((n) => isActive(path, n.href));
 
   return (
     <div className="panel min-h-dvh lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
@@ -192,7 +193,7 @@ export function PanelShell({
 
       <Dialog open={more} onClose={() => setMore(false)} title="Menu" closeLabel="Fechar menu">
         <nav aria-label="Ajustes" className="-mx-1 grid gap-0.5">
-          {[NAV_MAIN[2], ...NAV_SETTINGS].map((n) => (
+          {[NAV_MAIN[2], NAV_MAIN[4], ...NAV_SETTINGS].map((n) => (
             <NavLink key={n.href} item={n} path={path} large onNavigate={() => setMore(false)} />
           ))}
         </nav>

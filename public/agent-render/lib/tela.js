@@ -45,7 +45,10 @@ function barraDoAlto(g, titulo, cor) {
   caixa(g, TELA_W / 2 - 62, 30, 124, 36, 18); g.fillStyle = "#000"; g.fill();
   if (titulo) {
     g.fillStyle = TEXTO;
-    g.font = `800 44px ${SANS}`;
+    // título comprido encolhe até caber; só depois disso é cortado
+    let tam = 44;
+    g.font = `800 ${tam}px ${SANS}`;
+    while (tam > 28 && g.measureText(titulo).width > TELA_W - 88) g.font = `800 ${(tam -= 2)}px ${SANS}`;
     g.textAlign = "left";
     const [t1] = linhasDe(g, titulo, TELA_W - 88, 1);
     g.fillText(t1, 44, 138);
@@ -160,7 +163,7 @@ function ajustes(g, linhas, t, cor) {
     const liga = easeOut(prog(t - l.at, 0.5, 0.8));
     g.save(); g.globalAlpha = e;
     g.font = `600 31px ${SANS}`;
-    const txt = linhasDe(g, l.text, TELA_W - 88 - 150, 2);
+    const txt = linhasDe(g, l.text, TELA_W - 88 - 150, 3);
     const h = 70 + txt.length * 38;
     caixa(g, 44, y, TELA_W - 88, h, 26); g.fillStyle = CARTAO; g.fill();
     g.fillStyle = TEXTO; g.textAlign = "left";

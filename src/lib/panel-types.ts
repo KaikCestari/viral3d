@@ -121,6 +121,24 @@ export type ModeloDraft = {
   example: string;
 };
 export type Modelo = ModeloDraft & { id: string };
+export type CriativoTipo = "post" | "story" | "carrossel";
+/** Uma arte parada (ou as páginas de um carrossel) feita pela IA e desenhada pelo renderizador. */
+export type Criativo = {
+  id: string;
+  topic: string;
+  tipo: CriativoTipo;
+  cor: string;
+  arroba: string;
+  /** "texto": a IA está escrevendo · "arte": o renderizador está desenhando. */
+  phase: "texto" | "arte";
+  status: "queued" | "running" | "done" | "error";
+  error: string | null;
+  note: string | null;
+  legenda: string;
+  files: string[];
+  created_at: string;
+};
+
 export type ChatMsg = { role: "user" | "ai"; text: string };
 export type ModeloChat = {
   id: string;

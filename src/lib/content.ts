@@ -36,7 +36,7 @@ export const FAQ: [string, string][] = [
   ["Preciso criar conta? Onde ficam meus vídeos?", "Não precisa de conta. Cada pessoa tem o próprio banco, que o app cria e guarda no seu computador junto com os vídeos. Nada fica num servidor nosso."],
   ["Preciso saber programar ou mexer com 3D?", "Não. Você escreve o tema em português e o app cuida do resto."],
   ["Qual a duração dos vídeos?", "De 30 segundos a 3 minutos, no formato vertical 9:16."],
-  ["Quais tipos de vídeo ele faz?", "Sete formatos: explicativo com maquetes 3D, falante (o assunto fala com você), vlog com um bonequinho 3D, lista em cards, edit com tipografia cinética, historinha e top lista. Os quatro últimos renderizam em 2D, bem mais rápido."],
+  ["Quais tipos de vídeo ele faz?", "Quatro formatos, todos em 3D: explicativo com maquetes, falante (o assunto fala com você), vlog com um bonequinho e lista em cards, com um celular 3D mostrando a interface do que é dito."],
   ["Ele posta sozinho?", "Pode postar. Ele abre um navegador no seu computador; você entra nas redes uma vez e a IA envia o vídeo e a legenda por você. Automatizar postagens vai contra os termos de algumas redes e pode bloquear a conta, então também dá para usar as APIs oficiais."],
   ["Os vídeos são meus?", "Sim. Você pode postar e monetizar à vontade."],
   ["Posso ajudar no projeto?", "Pode. O código é público no GitHub: abra uma issue para relatar um problema ou sugerir algo, ou mande um pull request."],
@@ -73,17 +73,22 @@ export const VIDEOS: ExampleVideo[] = [
   { slug: "contorno", style: "Contorno", topic: "Por que o avião não cai?", tint: "#6f9bb0", desc: "Desenho técnico em 3D feito só de linha preta sobre fundo branco: as peças se desenham, se separam e se juntam." },
 ];
 
-/** Cada formato muda o roteiro e o render. Os 2D não usam placa de vídeo e renderizam bem mais rápido. */
+/**
+ * Cada formato muda o roteiro e o render. `flat`: a cena é descrita só com título, figuras, tela e número (sem
+ * maquete). `retired`: formato 2D que saiu do app; continua aqui para os vídeos antigos abrirem e refazerem.
+ */
 export type FormatId = "explicativo" | "falante" | "vlog" | "cards" | "edit" | "historinha" | "lista";
-export const FORMATS: { id: FormatId; name: string; desc: string; render: "3d" | "2d" }[] = [
+export const FORMATS: { id: FormatId; name: string; desc: string; render: "3d" | "2d"; flat?: boolean; retired?: boolean }[] = [
   { id: "explicativo", name: "Explicativo 3D", desc: "Maquetes 3D no estilo escolhido explicam o tema, cena a cena.", render: "3d" },
   { id: "falante", name: "Falante 3D", desc: "O próprio assunto ganha olhos e boca e conta a história dele: \"Eu sou o seu fígado...\".", render: "3d" },
   { id: "vlog", name: "Vlog 3D", desc: "Um bonequinho 3D vive o tema num \"um dia na vida\", falando com a câmera.", render: "3d" },
-  { id: "cards", name: "Lista em cards", desc: "Lista narrada em ritmo rápido, com um celular 3D mostrando a interface do que é dito, ícones em peças 3D, contadores e a fala escrita na tela.", render: "2d" },
-  { id: "edit", name: "Edit / motion", desc: "Tipografia cinética: frases curtas batendo na tela no ritmo da fala.", render: "2d" },
-  { id: "historinha", name: "Historinha", desc: "O tema vira uma história com personagem, em páginas de livro ilustrado.", render: "2d" },
-  { id: "lista", name: "Top lista", desc: "Contagem regressiva de 5 itens, um número gigante por cena.", render: "2d" },
+  { id: "cards", name: "Lista em cards", desc: "Lista narrada em ritmo rápido, com um celular 3D mostrando a interface do que é dito, ícones em peças 3D, contadores e a fala escrita na tela.", render: "3d", flat: true },
+  { id: "edit", name: "Edit / motion", desc: "Tipografia cinética: frases curtas batendo na tela no ritmo da fala.", render: "2d", flat: true, retired: true },
+  { id: "historinha", name: "Historinha", desc: "O tema vira uma história com personagem, em páginas de livro ilustrado.", render: "2d", flat: true, retired: true },
+  { id: "lista", name: "Top lista", desc: "Contagem regressiva de 5 itens, um número gigante por cena.", render: "2d", flat: true, retired: true },
 ];
+/** Os formatos que dá para escolher num vídeo novo: só os 3D. */
+export const FORMATS_ATIVOS = FORMATS.filter((f) => !f.retired);
 export const formatOf = (id: string | null | undefined) => FORMATS.find((f) => f.id === id) ?? FORMATS[0];
 
 /** Na ordem do fluxo. `needs`: etapas que precisam estar prontas antes; `ready: false` = ainda não disponível. */
