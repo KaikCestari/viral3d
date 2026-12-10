@@ -9,7 +9,7 @@ export function ProfileForm({ name }: { name: string }) {
   const [state, action] = useActionState<FormState, FormData>(saveProfile, {});
   const seen = useRef(state);
   useEffect(() => {
-    if (state === seen.current) return; // a tela voltou a aparecer: não repete o recado
+    if (state === seen.current) return;
     seen.current = state;
     if (state.ok) toast("Nome salvo", { tone: "ok" });
   }, [state]);

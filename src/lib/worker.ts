@@ -5,7 +5,6 @@ import { DATA_DIR, localSecret } from "@/lib/db";
 
 const g = globalThis as unknown as { __viral3dWorker?: ChildProcess | "off"; __viral3dCron?: NodeJS.Timeout };
 
-/** Publica as postagens agendadas. Roda dentro do app, a cada minuto. */
 export function startScheduler() {
   if (g.__viral3dCron) return;
   let running = false;
@@ -24,10 +23,7 @@ export function startScheduler() {
   g.__viral3dCron.unref();
 }
 
-/**
- * Roda public/agent.mjs em modo "local" como processo filho. Se ele cair, sobe de novo.
- * VIRAL3D_AGENT=off desliga (por exemplo, quando a IA roda em outro computador).
- */
+/** Roda public/agent.mjs como processo filho e sobe de novo se cair. VIRAL3D_AGENT=off desliga. */
 export function startLocalWorker() {
   if (g.__viral3dWorker || process.env.VIRAL3D_AGENT === "off") return;
   const script = path.join(process.cwd(), "public", "agent.mjs");
@@ -45,7 +41,7 @@ export function startLocalWorker() {
   let restarts = 0;
   const start = () => {
     const child = spawn(process.execPath, ["--no-warnings", script, "local"], { env, stdio: ["pipe", "inherit", "inherit"], windowsHide: true });
-    child.stdin?.on("error", () => {}); // nada é escrito nele; só fecha quando este processo termina
+    child.stdin?.on("error", () => {});
     g.__viral3dWorker = child;
     const startedAt = Date.now();
     child.on("exit", (code) => {

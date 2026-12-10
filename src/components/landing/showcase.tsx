@@ -8,7 +8,6 @@ import { FRAME_RADIUS } from "./frame";
 
 export type StyleItem = { slug: string; style: string; topic: string; desc: string; hasSound: boolean };
 
-/** A coisa viva da página: escolha um estilo e o quadro toca aquele vídeo, com ou sem narração. */
 export function Showcase({ items }: { items: StyleItem[] }) {
   const [i, setI] = useState(0);
   const [sound, setSound] = useState(false);

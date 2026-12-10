@@ -10,9 +10,8 @@ export type Download = { os: OsName; note: string; files: { label: string; href:
 type Detected = { os: OsName; file: { label: string; href: string } };
 
 /**
- * Descobre o sistema de quem visita e o instalador certo para ele. Celular e tablet ficam de fora (o app é
- * só para computador). No Mac, o Chrome/Edge contam a arquitetura; o Safari sempre diz "Intel", então sem
- * essa informação vale o Apple Silicon, que é o de todo Mac vendido desde 2020.
+ * Descobre o sistema e o instalador certo (celular e tablet ficam de fora). No Mac, o Safari sempre diz "Intel",
+ * então sem a arquitetura vale o Apple Silicon.
  */
 async function detect(downloads: Download[]): Promise<Detected | null> {
   const nav = navigator as Navigator & {
@@ -52,7 +51,6 @@ function useDetected(downloads: Download[]) {
   return detected;
 }
 
-/** O botão de baixar: encolhe numa bolinha enquanto o navegador pega o arquivo e reabre com o visto. */
 function DownloadButton({ href, label }: { href: string; label: string }) {
   const [state, setState] = useState<MorphButtonState>("idle");
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -72,7 +70,7 @@ function DownloadButton({ href, label }: { href: string; label: string }) {
   );
 }
 
-/** Botão do topo: baixa direto o instalador do sistema de quem visita. Sem sistema reconhecido, leva à seção. */
+/** Baixa direto o instalador do sistema de quem visita; sem sistema reconhecido, leva à seção. */
 export function HeroDownload({ downloads }: { downloads: Download[] }) {
   const detected = useDetected(downloads);
   if (!detected) return <JumpButton to="#instalar">Baixar grátis para PC</JumpButton>;
@@ -82,7 +80,6 @@ export function HeroDownload({ downloads }: { downloads: Download[] }) {
 const ON_ACCENT = { "--fluid-text": "#0b0b0c", "--fluid-accent": "#0b0b0c", "--fluid-on-accent": "#f4f4f5", "--fluid-focus": "#0b0b0c" } as React.CSSProperties;
 const ON_DARK = { "--fluid-text": "var(--color-text)", "--fluid-accent": "var(--color-accent)", "--fluid-on-accent": "#0b0b0c", "--fluid-focus": "var(--color-accent)" } as React.CSSProperties;
 
-/** Instaladores: a pílula escolhe o sistema (já vem no de quem visita) e o cartão mostra os arquivos dele. */
 export function DownloadPicker({ downloads }: { downloads: Download[] }) {
   const detected = useDetected(downloads);
   const [picked, setPicked] = useState<OsName | null>(null);

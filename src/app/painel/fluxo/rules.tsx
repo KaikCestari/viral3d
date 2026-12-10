@@ -18,7 +18,6 @@ const NETWORKS: { id: string; label: string; icon: IconName }[] = [
 ];
 const POST_STEP = SKILLS.find((s) => s.slug === "legenda")?.name ?? "Texto do post";
 
-/** Um passo da regra, em sequência: número, o que acontece e o controle (à direita; embaixo no celular). */
 function Step({ n, title, hint, children, last = false }: { n: number; title: string; hint: string; children?: ReactNode; last?: boolean }) {
   return (
     <div className="relative flex gap-3 pb-5 last:pb-0">
@@ -50,7 +49,7 @@ export function WorkflowForm({ initial, connected }: { initial: Settings; connec
     });
 
   useEffect(() => {
-    if (state === seen.current) return; // a tela voltou a aparecer: não repete o recado
+    if (state === seen.current) return;
     seen.current = state;
     if (state.ok) toast("Regras salvas", { tone: "ok" });
   }, [state]);

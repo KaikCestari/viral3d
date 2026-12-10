@@ -9,7 +9,6 @@ export type Stage = { name: string; time: string; minutes: number; color: string
 
 const MINUTES = { style: "unit", unit: "minute", unitDisplay: "short", maximumFractionDigits: 1 } as const;
 
-/** Para onde vai o tempo de um vídeo: o total rola até o valor e as barras sobem quando a seção aparece. */
 export function Stages({ stages }: { stages: Stage[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, 0.25);

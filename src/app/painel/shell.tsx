@@ -8,18 +8,11 @@ import { Dialog, NewVideoButton, Toaster, requestNewVideo } from "@/components/p
 import { Icon, type IconName } from "@/components/panel/icons";
 import { cx } from "@/components/panel/ui";
 
-/*
- * Moldura do painel.
- * - Computador (a partir de 1024 px): barra lateral fixa com a marca, "Novo vídeo" (tecla N), a navegação
- *   em dois grupos, o que está rodando, o estado do agente e a conta.
- * - Celular e tablet: barra de cima fina (marca e estado) e barra de baixo com Produção, Biblioteca,
- *   Novo vídeo, Postagens e "Mais" (folha com o resto do menu, o estado do agente e a conta).
- * Os blocos que leem o banco (estado, atividade, conta) chegam prontos do layout, como slots.
- */
+/* Moldura do painel: barra lateral no computador (≥ 1024 px); barras de cima e de baixo no celular. Os blocos que leem o banco chegam do layout como slots. */
 
 type NavItem = { href: string; label: string; icon: IconName };
 
-/** Telas do painel. O título de cada tela (PageHeader) deve ser igual ao `label` daqui. */
+/** O título de cada tela (PageHeader) deve ser igual ao `label` daqui. */
 export const NAV_MAIN: NavItem[] = [
   { href: "/painel", label: "Produção", icon: "reel" },
   { href: "/painel/biblioteca", label: "Biblioteca", icon: "library" },
@@ -34,7 +27,6 @@ export const NAV_SETTINGS: NavItem[] = [
 /** compatibilidade: a lista inteira, na ordem do menu */
 export const NAV = [...NAV_MAIN, ...NAV_SETTINGS];
 
-// páginas de detalhe de cada conector contam como "Conectores" no menu
 const CONNECTOR_PATHS = ["/painel/conectores", "/painel/computador", "/painel/navegador"];
 
 function isActive(path: string, href: string) {
@@ -43,7 +35,6 @@ function isActive(path: string, href: string) {
   return path === href || path.startsWith(`${href}/`);
 }
 
-/** Tecla N abre um vídeo novo (fora de campos de texto e sem diálogo aberto). */
 function useNewVideoKey() {
   const router = useRouter();
   const pathname = usePathname();
@@ -62,7 +53,6 @@ function useNewVideoKey() {
   }, [router, pathname]);
 }
 
-/** Ao voltar para a aba (ou desbloquear o celular), busca o estado novo do servidor. */
 function useRefreshOnReturn() {
   const router = useRouter();
   const last = useRef(0);
@@ -78,10 +68,7 @@ function useRefreshOnReturn() {
   }, [router]);
 }
 
-/**
- * Enquanto alguma etapa roda, mantém a moldura (e a tela aberta) em dia a cada 10 s.
- * A tela de produção e o estúdio já se atualizam sozinhos; lá isto não faz nada.
- */
+/** Atualiza a moldura a cada 10 s enquanto alguma etapa roda (a produção e o estúdio já fazem isso sozinhos). */
 export function AutoRefresh({ active }: { active: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -124,13 +111,9 @@ export function PanelShell({
   account,
 }: {
   children: ReactNode;
-  /** estado do agente e IA padrão (barra lateral e folha "Mais") */
   status: ReactNode;
-  /** etapas rodando agora (barra lateral) */
   activity?: ReactNode;
-  /** selo da barra de cima no celular */
   chip?: ReactNode;
-  /** nome da pessoa e "Sair" (barra lateral e folha "Mais") */
   account: ReactNode;
 }) {
   const path = usePathname();
@@ -152,7 +135,6 @@ export function PanelShell({
     <div className="panel min-h-dvh lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
       <a href="#conteudo" className="ui-skip">Pular para o conteúdo</a>
 
-      {/* barra lateral (computador) */}
       <aside className="ui-sidebar" aria-label="Menu do painel">
         <div className="flex h-12 flex-none items-center px-2">
           <Logo href="/painel" className="h-11" />
@@ -182,7 +164,6 @@ export function PanelShell({
       </aside>
 
       <div className="min-w-0">
-        {/* barra de cima (celular e tablet) */}
         <header className="ui-topbar lg:hidden">
           <Logo href="/painel" className="h-11" />
           <div className="flex min-w-0 items-center">{chip}</div>
@@ -193,7 +174,6 @@ export function PanelShell({
         </main>
       </div>
 
-      {/* barra de baixo (celular e tablet) */}
       <nav className="ui-tabbar lg:hidden" aria-label="Telas">
         <TabLink item={NAV_MAIN[0]} path={path} />
         <TabLink item={NAV_MAIN[1]} path={path} />

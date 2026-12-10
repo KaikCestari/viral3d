@@ -19,7 +19,7 @@ const TARGETS: { id: string; label: string; provider: string; icon: IconName }[]
 ];
 const CAPTION_MAX = 2200;
 
-export function Composer({ library, connected, disabled, initialVideoId }: { library: LibraryItem[]; connected: string[]; disabled: boolean; /** vídeo que já vem escolhido (?video= vindo do estúdio) */ initialVideoId?: string }) {
+export function Composer({ library, connected, disabled, initialVideoId }: { library: LibraryItem[]; connected: string[]; disabled: boolean; initialVideoId?: string }) {
   const first = library.find((v) => v.id === initialVideoId) ?? library[0] ?? null;
   const [state, action, pending] = useActionState<FormState, FormData>(createPost, {});
   const [source, setSource] = useState<"library" | "upload">(library.length ? "library" : "upload");
@@ -36,7 +36,7 @@ export function Composer({ library, connected, disabled, initialVideoId }: { lib
   const mediaPath = source === "library" ? picked?.media_path : upload?.path;
 
   useEffect(() => {
-    if (state === seen.current) return; // a tela voltou a aparecer: não repete o recado
+    if (state === seen.current) return;
     seen.current = state;
     if (state.ok) toast(sentWhen === "now" ? "Enviado. O resultado de cada rede aparece no histórico." : "Postagem agendada", { tone: "ok" });
   }, [state, sentWhen]);
@@ -46,7 +46,6 @@ export function Composer({ library, connected, disabled, initialVideoId }: { lib
     if (!file.type.startsWith("video/")) return setUploadError("Envie um arquivo de vídeo (MP4).");
     if (file.size > 500 * 1024 * 1024) return setUploadError("Arquivo grande demais (máximo 500 MB).");
     setUploading(true);
-    // vai para a pasta dados/media deste computador
     const body = new FormData();
     body.append("file", file);
     const res = await fetch("/api/media/upload", { method: "POST", body }).catch(() => null);
@@ -62,7 +61,6 @@ export function Composer({ library, connected, disabled, initialVideoId }: { lib
       <input type="hidden" name="video_id" value={source === "library" ? (picked?.id ?? "") : ""} />
       <input type="hidden" name="when" value={when} />
 
-      {/* 1. vídeo */}
       <Field label="Vídeo" group>
         <div className="grid grid-cols-1 gap-3">
           <Segmented
@@ -164,7 +162,6 @@ export function Composer({ library, connected, disabled, initialVideoId }: { lib
         </div>
       </Field>
 
-      {/* 2. texto */}
       <Field label="Título" hint="Usado no YouTube." optional>
         <Input name="title" placeholder="Título do vídeo" maxLength={100} defaultValue={picked?.topic ?? ""} key={picked?.id ?? "x"} />
       </Field>
@@ -172,7 +169,6 @@ export function Composer({ library, connected, disabled, initialVideoId }: { lib
         <Textarea name="caption" rows={5} placeholder="Legenda do post, com as hashtags" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={CAPTION_MAX} />
       </Field>
 
-      {/* 3. redes */}
       <Field label="Redes" group>
         <div className="grid gap-x-4 sm:grid-cols-2">
           {TARGETS.map((t) => {
@@ -204,7 +200,6 @@ export function Composer({ library, connected, disabled, initialVideoId }: { lib
         </div>
       </Field>
 
-      {/* 4. quando */}
       <Field label="Quando" group hint={when === "later" ? "Horário de Brasília." : undefined}>
         <div className="flex flex-wrap items-center gap-3">
           <Segmented

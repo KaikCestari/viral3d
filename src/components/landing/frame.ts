@@ -1,10 +1,7 @@
-/**
- * O motivo da página: o quadro vertical 9:16, com o mesmo canto do logo (rx 1.2 em 9×16).
- * Em CSS o raio é proporcional à largura e à altura, então o quadro tem a mesma cara em qualquer tamanho.
- */
+/** O quadro 9:16 com o canto do logo (rx 1.2 em 9×16); o raio em CSS é proporcional, então vale em qualquer tamanho. */
 export const FRAME_RADIUS = "13.3% / 7.5%";
 
-/** O quadro desenhado na caixa 120×120 do Fluid (para o Metamorph). Curvas no lugar de arcos. */
+/** O quadro na caixa 120×120 do Fluid (para o Metamorph). Curvas no lugar de arcos. */
 const k = 9 * 0.5523;
 export const FRAME_PATH = [
   "M35.25 0 H84.75",

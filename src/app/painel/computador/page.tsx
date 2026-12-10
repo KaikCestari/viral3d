@@ -42,7 +42,6 @@ const AGENT: Record<"online" | "outdated" | "offline" | "none", { label: string;
   none: { label: "Não conectado", tone: "neutral" }, // curto: divide a linha com o título do cartão
 };
 
-/** "agora", "há 4 min", "há 2 h" ou a data. */
 function ago(iso: string) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
   if (s < 60) return "agora";
@@ -64,7 +63,7 @@ async function Computador() {
   await panelSession();
   const state = agentState();
   const ai = aiStatus();
-  const desktop = isDesktop(); // app instalado: não existe "npm start"
+  const desktop = isDesktop();
   const agent = !ai.engines.length && !ai.online ? "none" : !ai.online ? "offline" : ai.outdated ? "outdated" : "online";
   const current = ai.engine && ai.engine in ENGINES ? ENGINES[ai.engine as EngineId] : null;
   const restart = desktop ? "Feche o Viral3D e abra de novo" : "Reinicie o Viral3D (npm start)";
@@ -75,7 +74,6 @@ async function Computador() {
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
-      {/* estado do agente: primeiro no celular, coluna da direita no computador */}
       <aside className="grid grid-cols-1 content-start gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <Card>
           <CardHeader icon="monitor" title="Agente" actions={<StatusPill tone={AGENT[agent].tone}>{AGENT[agent].label}</StatusPill>} />

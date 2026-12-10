@@ -1,9 +1,7 @@
-// Peças do personagem 3D (kind "personagem"). Só dados: o servidor também lê as medidas daqui.
-// O boneco tem 1 de altura, os pés no chão (y = 0) e olha para +z. Cada membro é uma lista de peças
-// escrita em volta da sua junta (o ombro, o quadril, o pescoço): é ela que gira quando o boneco se mexe.
+// Peças do personagem 3D (o servidor também lê as medidas). 1 de altura, pés em y = 0, olha para +z;
+// cada membro é escrito em volta da sua junta, que é o que gira.
 import { anel, caixa, capsula, cilindro, cone, cupula, esfera } from "../props/pecas.js";
 
-/** Caixa que o boneco ocupa (largura com os braços, altura, profundidade). */
 export const DIMS_PERSONAGEM = [0.48, 1, 0.34];
 
 /** Onde fica cada junta, em relação aos pés (quadril) e ao quadril (o resto). */

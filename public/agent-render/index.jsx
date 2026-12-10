@@ -104,7 +104,6 @@ function Element3D({ el, t, i, frame }) {
 
 /* ------------------------------------------------------------ camada 2D por cima (texto, emoji, números) */
 function project(el) {
-  // posição aproximada na tela a partir de x/y do elemento
   return { left: 540 + clamp(el.x ?? 0, -1, 1) * 330, top: 860 - clamp(el.y ?? 0, -1, 1) * 420 };
 }
 
@@ -219,7 +218,6 @@ const SANS = "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif";
 const firstOf = (scene, kind) => (scene.elements ?? []).find((e) => e.kind === kind);
 
 /** Edit / motion: a fala bate na tela em palavras gigantes; o fundo troca de cor a cada corte. */
-/** Cor clara? (luminância relativa aproximada de um #rrggbb) */
 function isLight(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex ?? ""));
   if (!m) return false;
@@ -235,7 +233,6 @@ function EditScene({ scene, t, index, words, from }) {
   const fg = isLight(bg) || bg === t.accent ? "#0b0b0c" : "#f4f4f5";
   const wipe = spring({ frame, fps: FPS, config: { damping: 18, stiffness: 160 } });
   let said = (words ?? []).filter((w) => w.start <= now && w.start >= scene.start - 0.05).slice(-4);
-  // antes da primeira palavra da cena (ou numa pausa), mostra a manchete para a tela nunca ficar vazia
   if (!said.length) said = String(scene.headline ?? "").split(/\s+/).filter(Boolean).slice(0, 4).map((text) => ({ text, start: from / FPS }));
   // cabe em 920px: fonte pesada em caixa alta ocupa ~0,66 da altura por letra
   const fit = (text, base) => Math.min(base, Math.floor(920 / Math.max(1, text.length * 0.66)));

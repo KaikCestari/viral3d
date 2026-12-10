@@ -5,7 +5,6 @@ export const lerp = (a, b, t) => a + (b - a) * t;
 export const num = (v, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
 export const sat = (v) => clamp(v, 0, 1);
 
-/** Progresso 0..1 de `v` entre `a` e `b`. */
 export const prog = (v, a, b) => (b === a ? (v >= b ? 1 : 0) : sat((v - a) / (b - a)));
 
 export const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -14,10 +13,7 @@ export const easeIn = (t) => t * t * t;
 export const easeOutBack = (t, k = 1.70158) => 1 + (k + 1) * Math.pow(t - 1, 3) + k * Math.pow(t - 1, 2);
 export const smooth = (t) => t * t * (3 - 2 * t);
 
-/**
- * Mola amortecida analítica: 0 → 1 a partir de t = 0 (segundos), com leve passagem do ponto.
- * Função pura do tempo, igual em qualquer quadro (o Remotion desenha os quadros fora de ordem).
- */
+/** Mola amortecida analítica: 0 → 1 a partir de t = 0 (s). Função pura do tempo (quadros fora de ordem). */
 export function springAt(t, { freq = 3.2, damp = 0.55 } = {}) {
   if (t <= 0) return 0;
   const w = freq * Math.PI * 2;
@@ -43,7 +39,6 @@ export function rnd(seed, i = 0) {
 const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 export const isHex = (c) => typeof c === "string" && HEX.test(c.trim());
 
-/** "#abc" ou "#aabbcc" → "#aabbcc" (minúsculo); qualquer outra coisa → "" */
 export function cleanHex(c) {
   if (!isHex(c)) return "";
   let h = c.trim().replace("#", "").toLowerCase();
@@ -87,7 +82,6 @@ export function fromHsl([h, s, l]) {
   };
   return toHex([f(h + 1 / 3), f(h), f(h - 1 / 3)]);
 }
-/** Ajusta saturação (multiplica) e luminosidade (soma) de uma cor. */
 export function tune(hex, sMul = 1, lAdd = 0) {
   const [h, s, l] = hsl(hex);
   return fromHsl([h, s * sMul, l + lAdd]);
@@ -100,20 +94,16 @@ export function rgba(hex, a) {
 }
 
 /* ------------------------------------------------------------ texto */
-/** minúsculas, sem acento, só letras/números e hífen (de no máximo 400 caracteres de entrada) */
+/** minúsculas, sem acento, só letras/números e hífen (no máximo 400 caracteres de entrada) */
 export function slug(s) {
   return String(s ?? "").slice(0, 400)
     .normalize("NFD").replace(/[̀-ͯ]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
-/** Tem cara de emoji? (pictograma, não letra) */
 export function hasEmoji(s) {
   return /\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}]/u.test(String(s ?? ""));
 }
-/**
- * Primeiro emoji completo do texto (com modificadores e junções), ou "". Olha só o começo do texto e no máximo
- * 10 junções: um "emoji" de milhares de caracteres (saída estranha da IA) não passa adiante.
- */
+/** Primeiro emoji completo do texto, ou "". No máximo 10 junções: um "emoji" gigante da IA não passa. */
 export function firstEmoji(s) {
   const m = /(?:\p{Extended_Pictographic}|[\u{1F1E6}-\u{1F1FF}])(?:️|‍\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}]|[\u{1F1E6}-\u{1F1FF}]){0,10}/u.exec(String(s ?? "").slice(0, 200));
   return m ? m[0] : "";
@@ -124,7 +114,6 @@ export function words(s, max) {
 }
 
 /* ------------------------------------------------------------ vetores e listas */
-/** Lista de 3 números a partir de qualquer coisa (número solto vale para os três). */
 export function v3(v, d = [0, 0, 0]) {
   if (typeof v === "number" && Number.isFinite(v)) return [v, v, v];
   if (!Array.isArray(v)) return [d[0], d[1], d[2]];

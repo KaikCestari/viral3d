@@ -6,10 +6,7 @@ import { icons } from "@/components/fluid/icon-morph/IconMorph";
 import { Reveal } from "@/components/landing-client";
 import { Buddy } from "./buddy";
 
-/**
- * Dúvidas: uma pergunta aberta por vez, com o "+" virando "×". O mascote ao lado acompanha o ponteiro,
- * fica curioso quando você chega nas perguntas e contente quando abre uma.
- */
+/** Uma pergunta aberta por vez. O mascote ao lado acompanha o ponteiro. */
 export function Faq({ items, children }: { items: [string, string][]; children: ReactNode }) {
   const [open, setOpen] = useState<number | null>(null);
   const [near, setNear] = useState(false);

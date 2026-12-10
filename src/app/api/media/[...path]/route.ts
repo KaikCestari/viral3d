@@ -4,10 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isAgent } from "@/lib/agent";
 import { MIME, safeMediaPath, validSignature, writeMedia } from "@/lib/media";
 
-/**
- * Arquivos de dados/media. Leitura: pelo painel (o acesso já passou pela senha, se houver),
- * pelo agente local ou por link assinado. Escrita: só o agente local.
- */
+/** Leitura: painel (já passou pela senha), agente local ou link assinado. Escrita: só o agente local. */
 export async function GET(request: NextRequest, { params }: RouteContext<"/api/media/[...path]">) {
   const rel = (await params).path.join("/");
   // quem chega com chave ou assinatura passou direto pela senha: confere aqui
@@ -20,7 +17,6 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/m
   const size = fs.statSync(full).size;
   const type = MIME[path.extname(full).toLowerCase()] ?? "application/octet-stream";
   const range = request.headers.get("range")?.match(/bytes=(\d*)-(\d*)/);
-  // vídeo e áudio pedem pedaços (para avançar e voltar no player)
   if (range) {
     const start = range[1] ? Number(range[1]) : 0;
     const end = Math.min(range[2] ? Number(range[2]) : size - 1, size - 1, start + 4 * 1024 * 1024 - 1);

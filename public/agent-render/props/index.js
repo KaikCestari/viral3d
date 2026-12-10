@@ -1,31 +1,16 @@
-// Biblioteca de props do Viral3D: objetos prontos que a IA chama pelo nome.
-// Só dados. O servidor lê daqui o catálogo (nome, apelidos, descrição) para o guia da IA e para
-// validar as cenas; o renderizador lê as peças e monta a geometria no estilo do vídeo.
+// Biblioteca de props: objetos prontos que a IA chama pelo nome. Só dados; o servidor lê o catálogo e o
+// renderizador monta as peças no estilo do vídeo.
 //
 // COMO ACRESCENTAR PROPS
-// 1. Crie um arquivo nesta pasta (ex.: cozinha.js) que exporta por padrão uma lista de props:
-//      import { caixa, cilindro, esfera } from "./pecas.js";
-//      export default [
-//        { nome: "panela", aliases: ["pot", "cacarola"], desc: "panela com tampa", emoji: "🍲", cor: "#c0c4cc",
-//          pecas: [cilindro([0, 0.2, 0], [0.8, 0.4, 0.8], "$"), esfera([0, 0.46, 0], [0.12, 0.1, 0.12], "#333")] },
-//      ];
-//    nome     minúsculo, sem acento, com hífen (é o que a IA escreve em `name`)
-//    aliases  outros jeitos de pedir o mesmo objeto (com ou sem acento, em inglês, plural)
-//    desc     uma linha em português: aparece no catálogo que a IA lê
-//    emoji    usado nos formatos 2D e como reserva
-//    cor      cor principal padrão: é o "$" das peças, e a IA pode trocá-la com `color`
-//    pecas    lista de peças (formato e ajudantes em ./pecas.js). Escreva em qualquer escala:
-//             o modelo é encaixado sozinho numa caixa de lado 1 com a base no chão.
-//    ar       (opcional) altura sugerida quando o objeto vive no ar (sol, nuvem, avião)
-//    frente   (opcional) true = o objeto se vira sempre para a câmera (ícones chatos: estrela, seta)
-//    oco      (opcional) true = o que fica dentro dele aparece (prato, tigela, copo, mesa). Sem isso o prop é
-//             maciço: o que a IA puser dentro dele é tirado para o lado na normalização (senão some)
-// 2. Importe o arquivo aqui embaixo e acrescente-o em CATEGORIAS.
-// 3. Acrescente o caminho do arquivo em ../manifest.json ("files").
+// 1. Crie um arquivo nesta pasta que exporta por padrão uma lista de props:
+//      { nome: "panela", aliases: ["pot"], desc: "panela com tampa", emoji: "🍲", cor: "#c0c4cc", pecas: [...] }
+//    nome minúsculo, sem acento, com hífen; cor = o "$" das peças; pecas em ./pecas.js (qualquer escala).
+//    Opcionais: ar (altura no ar), frente (sempre virado para a câmera), oco (o que fica dentro aparece).
+// 2. Importe o arquivo aqui e acrescente-o em CATEGORIAS.
+// 3. Acrescente o caminho em ../manifest.json ("files").
 // 4. Veja o resultado:  node scripts/render-preview.mjs props panela,sol --style "Isométrico"
 //
-// Regras de bolso: 6 a 25 peças por prop; silhueta reconhecível de longe (o vídeo é visto no
-// celular); poucas cores (2 a 4) e "$" na parte que faz sentido recolorir.
+// Regras de bolso: 6 a 25 peças; silhueta reconhecível no celular; 2 a 4 cores.
 import ceu from "./ceu.js";
 import natureza from "./natureza.js";
 import cidade from "./cidade.js";
@@ -44,7 +29,6 @@ export const CATEGORIAS = [
   { id: "bichos", nome: "Bichos", props: bichos },
 ];
 
-/** Catálogo plano: cada prop com a categoria e o encaixe (escala e medidas) já calculados. */
 export const PROPS = CATEGORIAS.flatMap((cat) =>
   (Array.isArray(cat.props) ? cat.props : [])
     .filter((p) => p && typeof p.nome === "string" && Array.isArray(p.pecas) && p.pecas.length)
@@ -59,10 +43,7 @@ for (const p of PROPS) {
   }
 }
 
-/**
- * Acha um prop pelo nome que a IA escreveu: exato, apelido, sem acento, singular/plural
- * ou uma palavra do nome ("aviao-comercial" → aviao). Devolve undefined se não reconhecer.
- */
+/** Acha um prop pelo nome que a IA escreveu (exato, apelido, sem acento, plural ou uma palavra do nome). */
 export function findProp(name) {
   const k = slug(name);
   if (!k) return undefined;

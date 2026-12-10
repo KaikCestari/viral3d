@@ -13,10 +13,7 @@ process.emitWarning = ((w: string | Error, ...rest: unknown[]) => {
 const { DatabaseSync } = process.getBuiltinModule("node:sqlite") as typeof import("node:sqlite");
 type DatabaseSync = Db;
 
-/**
- * Banco local do Viral3D: um arquivo SQLite em `dados/` (SQLite nativo do Node, nada para instalar).
- * Cada instalação é de uma pessoa só; não há contas.
- */
+/** Banco local: um SQLite em `dados/` (SQLite nativo do Node). Instalação de uma pessoa só, sem contas. */
 export const DATA_DIR = path.resolve(/*turbopackIgnore: true*/ process.env.VIRAL3D_DATA ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "dados"));
 export const MEDIA_DIR = path.join(/*turbopackIgnore: true*/ DATA_DIR, "media");
 
@@ -143,7 +140,6 @@ function open() {
   fs.mkdirSync(MEDIA_DIR, { recursive: true });
   const db = new DatabaseSync(path.join(/*turbopackIgnore: true*/ DATA_DIR, "viral3d.db"));
   db.exec("pragma journal_mode = wal; pragma foreign_keys = on; pragma busy_timeout = 5000;");
-  // migrações simples por número de versão
   const version = (db.prepare("pragma user_version").get() as { user_version: number }).user_version;
   for (let v = version; v < SCHEMA.length; v++) {
     db.exec("begin");
@@ -163,9 +159,8 @@ function open() {
 const g = globalThis as unknown as { __viral3dDb?: DatabaseSync };
 export const db = () => (g.__viral3dDb ??= open());
 
-// O node:sqlite devolve as linhas sem protótipo, e o React recusa esse tipo de objeto em props de componentes
-// do cliente e em respostas de server actions ("Only plain objects… null prototypes are not supported").
-// As linhas saem daqui já como objetos comuns, para nenhuma consulta depender de quem a chama lembrar disso.
+// O node:sqlite devolve linhas sem protótipo, que o React recusa em props de cliente e em respostas de
+// server actions ("null prototypes are not supported"): aqui elas já saem como objetos comuns.
 export const all = <T>(sql: string, ...params: SQLInputValue[]) => db().prepare(sql).all(...params).map((row) => ({ ...row })) as T[];
 export const get = <T>(sql: string, ...params: SQLInputValue[]) => {
   const row = db().prepare(sql).get(...params);
@@ -192,10 +187,7 @@ export function setSetting(key: string, value: unknown) {
   run("insert into settings (key, value) values (?, ?) on conflict (key) do update set value = excluded.value", key, JSON.stringify(value));
 }
 
-/**
- * Segredo local: autentica o agente nas rotas /api/agent e assina links de mídia.
- * Gerado na primeira vez e guardado em dados/ (nunca sai da máquina).
- */
+/** Autentica o agente nas rotas /api/agent e assina links de mídia. Gerado na primeira vez; nunca sai da máquina. */
 export function localSecret(): string {
   const file = path.join(/*turbopackIgnore: true*/ DATA_DIR, "segredo-local");
   try {

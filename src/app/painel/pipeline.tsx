@@ -16,14 +16,11 @@ import { jobStatus, runSkillAction, type RunResult } from "./video/[id]/actions"
 import type { AgentState } from "./views/pipeline";
 
 /*
- * Tela de produção, a parte que mexe:
- * - NewVideoPanel: o "novo vídeo". Sem nenhum vídeo, fica aberto na página; depois, abre num diálogo
- *   (folha de baixo no celular) pelo botão "Novo vídeo", pelo "+" da barra, pela tecla N ou por /painel?novo=1.
- * - PipelineBoard: um vídeo por linha, com capa, etapas, o que está acontecendo agora e a próxima ação.
- *   Enquanto algo roda, atualiza sozinho (a moldura não faz isso nesta tela).
+ * Tela de produção: NewVideoPanel (aberto na página sem vídeos; depois num diálogo, pelo botão, pelo "+",
+ * pela tecla N ou por /painel?novo=1) e PipelineBoard (um vídeo por linha; atualiza sozinho enquanto algo roda).
  */
 
-/** Etapas que aparecem na barra (as que existem no painel; "Publicar" ainda não). */
+/** "Publicar" ainda não aparece na barra. */
 const PIPE = SKILLS.filter((s) => s.ready);
 const skillName = (slug: string) => SKILLS.find((s) => s.slug === slug)?.name ?? slug;
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -58,7 +55,7 @@ export function NewVideoPanel({
     el?.focus({ preventScroll: true });
   });
 
-  // no computador o cursor já vai para o tema; no celular não (o teclado cobriria a folha)
+  // no celular não foca: o teclado cobriria a folha
   useEffect(() => {
     if (open && window.matchMedia("(pointer: fine)").matches) topicRef.current?.focus();
   }, [open]);
@@ -116,7 +113,6 @@ export function PipelineBoard({ videos, agent, online }: { videos: VideoRow[]; a
     };
   }, []);
 
-  // enquanto algo roda ou está na fila, busca o estado novo a cada 4 s (só com a aba visível)
   const live = Object.keys(pending).length > 0 || videos.some((v) => v.jobs.length > 0);
   useEffect(() => {
     if (!live) return;
@@ -126,7 +122,6 @@ export function PipelineBoard({ videos, agent, online }: { videos: VideoRow[]; a
     return () => clearInterval(t);
   }, [live, router]);
 
-  /** Acompanha uma tarefa recém-criada: atualiza o quadro assim que ela termina ou falha. */
   async function watch(videoId: string, jobId: string) {
     for (let i = 0; i < 600 && alive.current; i++) {
       await sleep(3000);
@@ -235,7 +230,6 @@ type Activity =
 function activityOf(v: VideoRow): Activity {
   const running = v.jobs.filter((j) => j.status === "running");
   if (running.length) {
-    // a que informa porcentagem (o render) é a mais interessante de mostrar
     const job = running.find((j) => typeof j.progress === "number") ?? running[0];
     return { kind: "running", job, more: running.length - 1 };
   }
@@ -283,7 +277,6 @@ function VideoLine({
         <Link href={href} data-row className="line-clamp-2 text-body font-medium text-fg outline-none before:absolute before:inset-0 before:content-[''] sm:line-clamp-1">
           {v.topic}
         </Link>
-        {/* no celular os selos descem para a linha de baixo em vez de cortar o formato */}
         <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-cap text-fg3">
           <span className="truncate">
             {formatOf(v.format).name} · {v.style}
@@ -378,7 +371,7 @@ function Poster({ v, act, className }: { v: VideoRow; act: Activity; className?:
   );
 }
 
-/** Quadro do vídeo pronto, para os vídeos sem capa (antes do agente 8). Só pede o arquivo quando a linha aparece na tela. */
+/** Quadro do vídeo pronto, para vídeos sem capa. Só pede o arquivo quando a linha aparece na tela. */
 function Thumb({ src }: { src: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [show, setShow] = useState(false);
@@ -438,7 +431,7 @@ function StepsBar({ v }: { v: VideoRow }) {
 
 /* ------------------------------------------------------------------ o que está acontecendo */
 
-/** Relógio que só existe no navegador (no servidor não há "agora" estável). Avança a cada 15 s. */
+/** Relógio só do navegador (no servidor não há "agora" estável). Avança a cada 15 s. */
 const clock = {
   subscribe(cb: () => void) {
     const t = setInterval(cb, 15_000);
@@ -484,7 +477,6 @@ function ActivityCell({
   let progress: number | null = null;
   let progressLabel = "";
   let action: React.ReactNode = null;
-  // no celular, o erro precisa de espaço: o botão desce para baixo do texto
   let stack = false;
 
   if (pending && act.kind !== "running" && act.kind !== "queued") {
@@ -539,7 +531,7 @@ function ActivityCell({
     title = "Parado";
     sub = "Nada para rodar agora";
   }
-  // uma etapa pode falhar enquanto outra roda: sem esta linha, a falha só aparecia como um traço vermelho
+  // uma etapa pode falhar enquanto outra roda: sem isto a falha só aparecia como um traço vermelho
   const alsoFailed =
     act.kind !== "failed" && v.failed.length
       ? v.failed.length === 1

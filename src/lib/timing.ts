@@ -1,21 +1,14 @@
-/*
- * Tempo real de cada cena do roteiro, medido na narração gravada.
- * O roteiro só tem uma estimativa ("0:08"); o Whisper marcou o segundo de cada palavra falada.
- * Aqui as duas coisas se encontram, para a direção de cena cortar junto com a fala.
- * Sem dependências: roda no servidor e em testes soltos.
- */
+/* Tempo real de cada cena, medido na narração gravada (o Whisper marca o segundo de cada palavra). Sem dependências. */
 
 export type TimedWord = { start: number; end: number; text: string };
 export type SceneTiming = {
-  /** segundo em que a fala da cena começa (a primeira é sempre 0) */
+  /** a primeira é sempre 0 */
   start: number;
-  /** segundo em que a cena seguinte começa (a última vai até o fim da narração) */
+  /** a última vai até o fim da narração */
   end: number;
-  /** palavras ditas na cena, com o segundo em que cada uma começa */
   words: TimedWord[];
 };
 
-/** Compara palavras sem ligar para acento, caixa ou pontuação. */
 const norm = (s: string) =>
   s
     .normalize("NFD")
@@ -29,18 +22,13 @@ const same = (a: string, b: string) => a === b || (a.length >= 4 && b.length >= 
 const tokens = (text: string) => text.trim().split(/\s+/).filter(Boolean);
 const round = (n: number) => Math.round(n * 100) / 100;
 
-/**
- * Acha onde cada cena começa na lista de palavras do Whisper.
- * Primeiro estima pela proporção de palavras (o Whisper pode juntar ou separar algumas);
- * depois procura ali perto as duas primeiras palavras da cena, para acertar o corte.
- */
+/** Estima pela proporção de palavras e procura ali perto as duas primeiras palavras da cena para acertar o corte. */
 export function sceneTimings(scenes: { narration: string }[], words: TimedWord[], duration: number): SceneTiming[] {
   const total = Math.max(0, duration);
   if (!scenes.length) return [];
   const counts = scenes.map((s) => Math.max(1, tokens(s.narration).length));
   const sum = counts.reduce((a, b) => a + b, 0);
 
-  // sem legendas: divide o tempo pela quantidade de palavras de cada cena
   if (!words.length) {
     let acc = 0;
     return scenes.map((_, i) => {
@@ -89,10 +77,8 @@ export function sceneTimings(scenes: { narration: string }[], words: TimedWord[]
   });
 }
 
-/** Formato enxuto para o prompt: "0.30 O · 0.48 céu · 0.76 devia". */
 export const compactWords = (words: TimedWord[]) => words.map((w) => `${w.start.toFixed(2)} ${w.text}`).join(" · ");
 
-/** Divide um intervalo entre palavras, dando mais tempo às mais compridas. */
 function spread(texts: string[], from: number, to: number): TimedWord[] {
   const weights = texts.map((t) => Math.max(1, norm(t).length));
   const sum = weights.reduce((a, b) => a + b, 0);
@@ -105,7 +91,6 @@ function spread(texts: string[], from: number, to: number): TimedWord[] {
   });
 }
 
-/** Casa as palavras do roteiro de uma cena com as que o Whisper ouviu nela e herda os tempos. */
 function alignScene(script: string[], heard: TimedWord[], from: number, to: number): TimedWord[] {
   if (!script.length) return [];
   if (!heard.length) return spread(script, from, to);
@@ -145,11 +130,7 @@ function alignScene(script: string[], heard: TimedWord[], from: number, to: numb
   return out;
 }
 
-/**
- * Legendas com o texto exato do roteiro e o tempo medido na gravação.
- * O Whisper acerta o tempo, mas erra palavras ("arqueiris", "morrona"); o roteiro é o que foi dito de fato.
- * `lines` são as falas na ordem em que foram gravadas (uma por cena).
- */
+/** Legendas com o texto do roteiro e o tempo do Whisper (que acerta o tempo mas erra palavras). */
 export function alignWords(lines: string[], heard: TimedWord[], duration: number): TimedWord[] {
   const timings = sceneTimings(lines.map((narration) => ({ narration })), heard, duration);
   const out: TimedWord[] = [];

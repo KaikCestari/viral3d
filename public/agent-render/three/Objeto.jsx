@@ -1,5 +1,4 @@
 // Um objeto da cena: prop da biblioteca, modelo montado pela IA ou figura (emoji em pé).
-// Tudo o que se move é calculado a partir do tempo recebido: nenhum estado entre quadros.
 import React, { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
@@ -47,7 +46,6 @@ function texturaDaFigura(emoji, tema, cor) {
   return TEXTURAS.get(chave);
 }
 
-/** Estado animado de um objeto (posição, giro e escala) já com o "olhar para a câmera" dos ícones chatos. */
 export function estadoDoObjeto(o, t, tema, camYaw) {
   const st = animar(o, t, { semente: o.id, entradaPadrao: tema.entradaPadrao !== "surgir" ? tema.entradaPadrao : null });
   if (!st.visivel) return st;
@@ -79,7 +77,6 @@ export function Objeto({ o, t, tema, mats, camYaw, fala = 0 }) {
   if (!st.visivel) return null;
   if (info.tipo === "ponto") return <Brilho o={o} t={t} tema={tema} mats={mats} pos={st.pos} />;
   const falando = o.motion === "falar" && info.tipo !== "personagem";
-  // quem fala estica um pouco a cada sílaba, como boneco de desenho animado
   const voz = falando ? fala : 0;
   const esc = [o.size * st.esc[0] * (1 - 0.035 * voz), o.size * st.esc[1] * (1 + 0.085 * voz), o.size * st.esc[2] * (1 - 0.035 * voz)];
   const ct = tema.contorno;
@@ -123,17 +120,12 @@ export function Objeto({ o, t, tema, mats, camYaw, fala = 0 }) {
   );
 }
 
-/** Olhos e boca na frente (+z) de um prop ou modelo que fala: "eu sou o seu fígado". */
 function RostoNoObjeto({ dims, t, fala, semente, mats }) {
   const tam = Math.min(dims[0], dims[1]) * 0.3;
   return <Rosto centro={[0, dims[1] * 0.56, dims[2] / 2 + tam * 0.1]} tam={tam} t={t} fala={fala} falando semente={semente} mats={mats} />;
 }
 
-/**
- * Marcador (`ponto`): invisível na maquete. Enquanto uma etiqueta ou um efeito preso a ele está na tela, acende
- * um brilho translúcido que pulsa no lugar marcado (a garganta, a peça dentro da máquina). Sem isso não há nada:
- * antes era uma bola colorida grudada no bicho que ninguém entendia.
- */
+/** Marcador (`ponto`): invisível; acende um brilho que pulsa enquanto uma etiqueta ou efeito preso a ele está na tela. */
 function Brilho({ o, t, tema, mats, pos }) {
   const janelas = Array.isArray(o.janelas) ? o.janelas : [];
   let k = 0;

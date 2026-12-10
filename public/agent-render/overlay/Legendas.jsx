@@ -1,5 +1,4 @@
-// Legenda da fala, sincronizada palavra por palavra, no jeito de cada estilo.
-// Fica sempre na faixa de baixo (acima da interface do app), longe do título e das etiquetas.
+// Legenda da fala, palavra por palavra, sempre na faixa de baixo (acima da interface do app).
 import React, { useMemo } from "react";
 import { clamp, prog, springAt } from "../lib/util.js";
 import { ZONAS } from "../three/mundo.js";
@@ -11,7 +10,6 @@ const FRACA = /^(e|ou|nem|mas|de|do|da|dos|das|o|a|os|as|um|uma|uns|umas|que|em|
 /** Números por extenso: "vinte e cinco mil" é uma coisa só e não se parte entre trechos nem entre linhas. */
 const NUMERAL = /^(zero|dois|duas|três|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|duzentas|trezentos|trezentas|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos|mil|milhão|milhões|bilhão|bilhões|\d[\d.,]*)$/i;
 const numeral = (w) => !!w && (NUMERAL.test(w) || /^(um|uma)$/i.test(w));
-/** Cortar entre `fim` e `prox` parte um número por extenso ("vinte | e cinco", "vinte e | cinco", "cinco | mil")? */
 function parteNumero(ant, fim, prox) {
   if (!prox) return false;
   if (NUMERAL.test(fim) && (/^e$/i.test(prox) || NUMERAL.test(prox))) return true;
@@ -21,19 +19,13 @@ function parteNumero(ant, fim, prox) {
 /** Caracteres por linha no corpo cheio de cada variante (a legenda usa até duas linhas). */
 const LINHA = { karaoke: 19, pecas: 18, frase: 24, caixa: 22 };
 
-/**
- * Agrupa as palavras em trechos legíveis (uma ideia por vez, em até duas linhas): primeiro corta
- * nas frases (pontuação forte ou pausa longa), depois divide cada frase longa em pedaços de tamanho
- * parecido, preferindo cortar numa vírgula e nunca deixando uma palavra sozinha.
- */
+/** Agrupa as palavras em trechos: corta nas frases e divide as longas em pedaços parecidos, nunca deixando uma palavra só. */
 export function agrupar(words, variante) {
   const porLinha = LINHA[variante] ?? LINHA.frase;
-  // trechos curtos (3 a 5 palavras, uma linha e pouco), como nos vídeos que viralizam: a letra fica grande e
-  // o olho lê de uma vez. Antes cabiam duas linhas cheias e a legenda virava parágrafo.
+  // trechos curtos (3 a 5 palavras): a letra fica grande e o olho lê de uma vez
   const max = Math.round(porLinha * 1.3);
   const lista = (Array.isArray(words) ? words : []).filter((w) => w && Number.isFinite(w.start) && String(w.text ?? "").trim())
     .map((w) => ({ start: w.start, end: Number.isFinite(w.end) ? w.end : w.start + 0.3, texto: String(w.text).trim() }));
-  // 1) frases
   const frases = [];
   let atual = [];
   lista.forEach((w, i) => {
@@ -43,7 +35,7 @@ export function agrupar(words, variante) {
     if (/[.!?;:…]["”»)]*$/.test(w.texto)) { frases.push(atual); atual = []; }
   });
   if (atual.length) frases.push(atual);
-  // 2) frases longas em pedaços equilibrados (programação dinâmica sobre os pontos de corte)
+  // frases longas em pedaços equilibrados (programação dinâmica sobre os pontos de corte)
   const grupos = [];
   for (const f of frases) {
     const total = f.reduce((a, w) => a + w.texto.length + 1, -1);
@@ -76,7 +68,6 @@ export function agrupar(words, variante) {
   return grupos.map((g, i) => ({ palavras: g, ini: g[0].start - 0.08, fim: Math.min(grupos[i + 1] ? grupos[i + 1][0].start - 0.08 : Infinity, g[g.length - 1].end + 0.9) }));
 }
 
-/** Divide o trecho em até duas linhas de tamanho parecido. Devolve o índice da primeira palavra da 2ª linha (ou -1). */
 export function quebraDeLinha(textos, porLinha) {
   const total = textos.join(" ").length;
   if (total <= porLinha * 1.2 || textos.length < 2) return -1; // um pouco além cabe numa linha com a letra menor
@@ -91,7 +82,6 @@ export function quebraDeLinha(textos, porLinha) {
 }
 
 const limpar = (s) => s.replace(/[.,;:]+$/, "");
-/** Quanto a legenda pode crescer além do corpo do estilo, agora que os trechos são curtos. */
 const ESCALA = 1.18;
 
 export function Legendas({ words, tempo, tema, escuro }) {
@@ -100,7 +90,7 @@ export function Legendas({ words, tempo, tema, escuro }) {
   const g = grupos.find((x) => tempo >= x.ini && tempo < x.fim);
   if (!g) return null;
   const textos = g.palavras.map((w) => (L.variante === "frase" || L.variante === "caixa" ? w.texto : limpar(w.texto)));
-  // até duas linhas equilibradas (decididas com a pontuação original, que mostra onde a frase respira); o corpo sai da linha mais longa
+  // até duas linhas equilibradas, decididas com a pontuação original; o corpo sai da linha mais longa
   const quebra = quebraDeLinha(g.palavras.map((w) => w.texto), LINHA[L.variante] ?? LINHA.frase);
   const linhas = quebra < 0 ? [[0, textos.length]] : [[0, quebra], [quebra, textos.length]];
   const k = larguraMedia(L.fonte, L.peso, L.caixa === "alta") * (1 + Math.max(0, L.espaco ?? 0));
@@ -125,8 +115,7 @@ export function Legendas({ words, tempo, tema, escuro }) {
     const fimDaLinha = i === textos.length - 1 || i === quebra - 1;
     const estilo = { display: "inline-block", marginRight: fimDaLinha ? 0 : tam * (L.variante === "karaoke" ? 0.34 : 0.26), whiteSpace: "pre" };
     if (L.variante === "pecas") {
-      // as peças entram uma a uma, na palavra dita (o lugar de cada uma já fica reservado: a frase não pula).
-      // Antes as ainda não ditas apareciam apagadas, e no verde do Mundo 3D viravam caixas fantasmas ilegíveis.
+      // as peças entram na palavra dita (o lugar já fica reservado: a frase não pula)
       if (!dita) return <span key={i} style={{ ...estilo, padding: `${tam * 0.1}px ${tam * 0.3}px ${tam * 0.16}px`, marginRight: fimDaLinha ? 0 : 10, marginBottom: 10, visibility: "hidden" }}>{texto}</span>;
       Object.assign(estilo, {
         background: naVez ? fundoAtivo : L.fundo, color: naVez ? corAtiva : L.cor, padding: `${tam * 0.1}px ${tam * 0.3}px ${tam * 0.16}px`, borderRadius: L.raio, boxShadow: L.sombra, marginRight: fimDaLinha ? 0 : 10, marginBottom: 10,

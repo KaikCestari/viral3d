@@ -13,10 +13,8 @@ import { AutoRefresh, PanelShell } from "./shell";
 export const metadata = { title: "Painel · Viral3D" };
 
 /*
- * A moldura lê o banco (estado do agente, o que está rodando, o nome) em trechos dinâmicos, cada um no
- * seu <Suspense>, fora da casca pré-montada no build. `frame()` junta tudo numa leitura só por pedido.
- * O layout não renderiza de novo ao trocar de tela: os dados se renovam com router.refresh() (as telas que
- * acompanham etapas já chamam; a moldura chama ao voltar para a aba e a cada 10 s enquanto algo roda).
+ * A moldura lê o banco em trechos dinâmicos, cada um no seu <Suspense>; `frame()` junta tudo numa leitura
+ * por pedido. Os dados se renovam com router.refresh() (ao voltar para a aba e a cada 10 s enquanto algo roda).
  */
 const frame = cache(async () => {
   await connection();
@@ -49,7 +47,6 @@ const AGENT = {
   none: { text: "Agente não conectado", tone: "neutral", short: "Conectar" },
 } as const;
 
-/** Estado do agente e IA padrão: barra lateral e folha "Mais". Leva a Conectores. */
 async function AgentStatus() {
   const f = await frame();
   const a = AGENT[f.agent];
@@ -77,7 +74,6 @@ async function AgentStatus() {
   );
 }
 
-/** Etapas rodando agora (barra lateral). Some quando não há nada. */
 async function Activity() {
   const f = await frame();
   if (!f.running.length && !f.queued) return <AutoRefresh active={false} />;
@@ -132,7 +128,6 @@ async function TopChip() {
   );
 }
 
-/** Nome da pessoa (leva à Conta) e "Sair", que só existe com senha. */
 async function Account() {
   const f = await frame();
   const name = f.name ?? "Este computador";
@@ -159,10 +154,7 @@ async function Account() {
   );
 }
 
-/*
- * O <Suspense> de fora é obrigatório: a moldura usa usePathname(), que suspende no pré-render das rotas com
- * parâmetro desconhecido (/painel/video/[id]); sem ele o `next build` falha com Cache Components ligado.
- */
+/* O <Suspense> de fora é obrigatório: usePathname() suspende no pré-render de /painel/video/[id] e o `next build` falha com Cache Components. */
 export default function PainelLayout({ children }: LayoutProps<"/painel">) {
   return (
     <Suspense>

@@ -49,7 +49,6 @@ type Result = { ok: boolean; url?: string; error?: string; note?: string };
 
 const brasilia = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 
-/** Uma rede de uma postagem: ícone, nome e o resultado (publicado, falhou ou esperando). Com link, abre o post. */
 function NetworkChip({ id, r }: { id: string; r?: Result }) {
   const cls = cx("inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-cap", r ? (r.ok ? "border-ok/30 text-fg" : "border-danger/35 text-fg") : "border-edge2 text-fg2");
   const body = (
@@ -86,7 +85,6 @@ async function Fluxo({ searchParams }: { searchParams: Promise<Record<string, st
   const posts = loadPosts();
   const settings = publishSettings();
 
-  // vídeos com animação pronta podem ir direto para a postagem
   const library: LibraryItem[] = videoRows().flatMap((v) => {
     if (!v.done.includes("animacao")) return [];
     const mine = steps(v.id);

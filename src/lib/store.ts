@@ -18,7 +18,7 @@ export type Video = {
   mode: "rapido" | "caprichado";
   autopilot: boolean;
   voice: string | null;
-  /** IA escolhida para este vídeo ("claude:opus"…); null = automático (padrão do painel) */
+  /** null = automático (padrão do painel) */
   ai: string | null;
   created_at: string;
   handle: string | null;
@@ -34,15 +34,11 @@ export type Job = {
   web: boolean;
   status: string;
   error: string | null;
-  /** programa que roda a tarefa: "claude" | "codex" | "piper" | "whisper" | "remotion" */
   engine: string | null;
-  /** escolha de IA resolvida na hora em que o agente pegou a tarefa */
+  /** escolha de IA resolvida quando o agente pegou a tarefa */
   ai: string | null;
-  /** modelo passado ao programa; null = o padrão dele */
   model: string | null;
-  /** esforço de raciocínio ("medium" | "high"); só nas etapas de texto */
   effort: string | null;
-  /** modelo que respondeu de verdade ("claude-sonnet-5-5"), informado pelo agente ao terminar */
   model_used: string | null;
   progress: number | null;
   note: string | null;
@@ -55,17 +51,15 @@ export type PublishSettings = { auto_post: boolean; targets: string[]; post_time
 export const profile = () => getSetting<{ name: string | null; voice: string | null }>("profile", { name: null, voice: null });
 export const setProfile = (patch: Partial<{ name: string | null; voice: string | null }>) => setSetting("profile", { ...profile(), ...patch });
 export const enginePref = () => getSetting<string | null>("engine_pref", null);
-/** IA padrão do painel (id de escolha, ver AI_CHOICES); null = automático. */
 export const aiDefault = () => {
   const id = getSetting<string | null>("ai_default", null);
   return aiOf(id) ? id : null;
 };
 export const agentState = () => getSetting<AgentState>("agent_state", { last_seen_at: null, client: null, engine: null, engines: [], version: 1 });
-/** Como postar: pelo navegador local (a IA clica por você) ou pelas APIs oficiais. */
 export const postVia = () => getSetting<"navegador" | "api">("post_via", "navegador");
 export const publishSettings = () => getSetting<PublishSettings>("publish_settings", { auto_post: false, targets: ["instagram"], post_time: "18:00", use_caption: true });
 
-/** IA em uso: a escolhida no painel, se estiver instalada; senão a que o agente sugeriu. */
+/** A escolhida no painel, se estiver instalada; senão a que o agente sugeriu. */
 export function currentEngine(state = agentState()) {
   const chosen = aiOf(aiDefault())?.engine;
   if (chosen && state.engines.includes(chosen)) return chosen;
@@ -73,14 +67,13 @@ export function currentEngine(state = agentState()) {
   return pref && state.engines.includes(pref) ? pref : state.engine;
 }
 
-/** Define a IA padrão do painel (null = automático). O programa em uso acompanha a escolha. */
 export function setAiDefault(id: string | null) {
   const choice = aiOf(id);
   setSetting("ai_default", choice ? choice.id : null);
   if (choice) setSetting("engine_pref", choice.engine);
 }
 
-/** Troca só o programa (Claude Code ou Codex). Se a IA padrão era do outro, passa a ser o padrão deste. */
+/** Se a IA padrão era do outro programa, passa a ser o padrão deste. */
 export function setEnginePref(engine: EngineId) {
   setSetting("engine_pref", engine);
   if (aiOf(aiDefault())?.engine !== engine) setSetting("ai_default", `${engine}:default`);
@@ -88,11 +81,7 @@ export function setEnginePref(engine: EngineId) {
 
 export type ResolvedAi = { ai: string; engine: EngineId; model: string | null; warn: string | null };
 
-/**
- * Qual IA roda uma tarefa de texto: a do vídeo; senão a padrão do painel; senão o programa em uso
- * com o modelo padrão dele. Se o programa escolhido não está instalado no computador conectado,
- * usa o que estiver, com o modelo padrão, e devolve um aviso para o registro.
- */
+/** Vídeo → padrão do painel → programa em uso. Se o escolhido não está instalado, usa o que estiver e devolve um aviso. */
 export function resolveAi(videoAi: string | null, state = agentState()): ResolvedAi {
   const wanted = aiOf(videoAi) ?? aiOf(aiDefault());
   const installed = state.engines.filter((e): e is EngineId => e in ENGINES);
@@ -133,7 +122,7 @@ export function createVideo(v: { topic: string; style: string; format: string; m
 
 export const deleteVideo = (id: string) => run("delete from videos where id = ?", id);
 export const setAutopilot = (id: string, on: boolean) => run("update videos set autopilot = ? where id = ?", on ? 1 : 0, id);
-/** Troca a IA de um vídeo (null = automático). Vale para as tarefas que ainda não começaram. */
+/** Vale para as tarefas que ainda não começaram. */
 export const setVideoAi = (id: string, ai: string | null) => run("update videos set ai = ? where id = ?", aiOf(ai)?.id ?? null, id);
 
 export function steps(videoId: string): Step[] {
@@ -142,7 +131,7 @@ export function steps(videoId: string): Step[] {
   ).map((s) => ({ ...s, output: json(s.output, {}), approved: Boolean(s.approved) }));
 }
 
-/** Salva o resultado de uma etapa. `ai` é a escolha ("claude:opus") e `modelUsed` o modelo que respondeu de verdade. */
+/** `ai` é a escolha ("claude:opus"); `modelUsed` o modelo que respondeu de verdade. */
 export function saveStep(videoId: string, skill: string, output: unknown, approved: boolean, engine: string | null, ai: string | null = null, modelUsed: string | null = null) {
   run(
     `insert into video_steps (video_id, skill, output, approved, engine, ai, model_used, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?)
@@ -156,7 +145,6 @@ export const approveStep = (videoId: string, skill: string) => run("update video
 export const approveAll = (videoId: string) => run("update video_steps set approved = 1 where video_id = ?", videoId);
 export const updateStepOutput = (videoId: string, skill: string, output: unknown) =>
   run("update video_steps set output = ? where video_id = ? and skill = ?", JSON.stringify(output), videoId, skill);
-/** Resultado editado à mão: troca o conteúdo e marca a hora (quem fez a etapa continua o mesmo). */
 export const editStepOutput = (videoId: string, skill: string, output: unknown) =>
   run("update video_steps set output = ?, updated_at = ? where video_id = ? and skill = ?", JSON.stringify(output), now(), videoId, skill);
 
@@ -172,7 +160,6 @@ const openJobs = (videoId?: string) =>
     ...(videoId ? [videoId] : []),
   );
 
-/** Última tentativa de cada etapa (para saber quais terminaram em erro). */
 const lastJobs = (videoId?: string) =>
   all<LastJob>(
     `select video_id, skill, status, error from (
@@ -184,14 +171,7 @@ const lastJobs = (videoId?: string) =>
 
 const mediaPathOf = (v: unknown) => (typeof v === "string" && v ? v : null);
 
-/**
- * O que as telas precisam saber de um vídeo além dos resultados: fila, falhas, próxima etapa e se está pronto.
- * `output` só precisa vir preenchido na animação (arquivo do vídeo e capa) e na direção de cena (motor antigo ou novo).
- *
- * Direção de cena do motor antigo (isLegacyScenes) num vídeo que ainda não foi renderizado: ela não serve ao
- * renderizador novo, então para a próxima etapa conta como não feita (a próxima é refazê-la, nunca a animação).
- * Vídeo antigo já renderizado continua pronto como estava.
- */
+/** Fila, falhas, próxima etapa e se está pronto. Direção de cena do motor antigo num vídeo sem render conta como não feita. */
 function progressOf(done: { skill: string; output: unknown }[], open: OpenJob[], last: LastJob[]) {
   const names = done.map((s) => s.skill);
   const anim = done.find((s) => s.skill === "animacao")?.output as { video_path?: unknown; poster_path?: unknown } | undefined;
@@ -203,7 +183,6 @@ function progressOf(done: { skill: string; output: unknown }[], open: OpenJob[],
   const busy = jobs.map((j) => j.skill);
   const legacy = !pronto && isLegacyScenes(done.find((s) => s.skill === "cenas")?.output);
   const ready = legacy ? names.filter((n) => n !== "cenas") : names;
-  // a falha conta pelo que vale (`ready`): refazer a direção de cena antiga e falhar aparece como falha
   const failed: FailedStep[] = last
     .filter((j) => j.status === "error" && !ready.includes(j.skill) && !busy.includes(j.skill))
     .map((j) => ({ skill: j.skill, error: j.error ?? "A etapa falhou. Tente de novo." }));
@@ -211,7 +190,6 @@ function progressOf(done: { skill: string; output: unknown }[], open: OpenJob[],
   return { pronto, skipped, jobs, busy, failed, next, videoPath, posterPath, legacy };
 }
 
-/** Vídeos com o estado de cada etapa, para o pipeline e a biblioteca. */
 export function videoRows(): VideoRow[] {
   const videos = all<VideoRaw>("select v.*, c.handle from videos v left join channels c on c.id = v.channel_id order by v.created_at desc");
   const allSteps = all<{ video_id: string; skill: string; approved: number; output: string }>("select video_id, skill, approved, output from video_steps");
@@ -220,7 +198,6 @@ export function videoRows(): VideoRow[] {
   return videos.map((raw) => {
     const v = toVideo(raw);
     const mine = allSteps.filter((s) => s.video_id === v.id);
-    // só a animação (arquivo do vídeo e capa) e, antes do render, a direção de cena (motor antigo?) precisam do conteúdo
     const rendered = mine.some((s) => s.skill === "animacao");
     const state = progressOf(
       mine.map((s) => ({ skill: s.skill, output: s.skill === "animacao" || (s.skill === "cenas" && !rendered) ? json(s.output, {}) : null })),
@@ -239,7 +216,6 @@ export function videoRows(): VideoRow[] {
       created_at: v.created_at,
       video_url: state.videoPath ? mediaUrl(state.videoPath) : null,
       poster_url: state.posterPath ? mediaUrl(state.posterPath) : null,
-      // direção de cena antiga num vídeo sem render não conta como feita: o quadro mostra a etapa para refazer
       done: mine.map((s) => s.skill).filter((s) => !(state.legacy && s === "cenas")),
       approved: mine.filter((s) => s.approved && !(state.legacy && s.skill === "cenas")).map((s) => s.skill),
       busy: state.busy,
@@ -252,7 +228,6 @@ export function videoRows(): VideoRow[] {
   });
 }
 
-/** Estado de um vídeo para o estúdio: resultados, fila com andamento, falhas e próxima etapa. */
 export function videoState(videoId: string) {
   const list = steps(videoId);
   return { steps: list, ...progressOf(list, openJobs(videoId), lastJobs(videoId)) };
@@ -263,7 +238,6 @@ type JobRaw = Omit<Job, "schema" | "web"> & { schema: string; web: number };
 const toJob = (j: JobRaw): Job => ({ ...j, schema: json(j.schema, {}), web: Boolean(j.web) });
 
 export const busySkills = (videoId: string) => openJobs(videoId).map((j) => j.skill);
-/** Tarefas na fila ou rodando de um vídeo, com o andamento informado pelo agente. */
 export const videoJobs = (videoId: string): JobProgress[] => openJobs(videoId).map(toProgress);
 
 export function pendingJob(videoId: string, skill: string) {
@@ -282,22 +256,17 @@ export function enqueueJob(j: { video_id: string; skill: string; kind: string; p
 export const jobState = (id: string): JobState =>
   get<NonNullable<JobState>>("select status, error, progress, note from skill_jobs where id = ?", id) ?? null;
 
-/** Tarefa pelo id (a rota de conclusão precisa do vídeo e do texto enviado). */
 export function getJob(id: string): Job | null {
   const j = get<JobRaw>("select * from skill_jobs where id = ?", id);
   return j ? toJob(j) : null;
 }
 
-/**
- * O agente informa o andamento de uma tarefa que está rodando.
- * Devolve false se ela não está mais rodando (vídeo apagado, tempo esgotado): o agente pode parar.
- */
+/** Devolve false se a tarefa não está mais rodando: o agente pode parar. */
 export function setJobProgress(id: string, patch: { progress?: number | null; note?: string | null }): boolean {
   const progress = typeof patch.progress === "number" && Number.isFinite(patch.progress) ? Math.max(0, Math.min(100, Math.round(patch.progress))) : null;
   const note = typeof patch.note === "string" && patch.note.trim() ? patch.note.trim().slice(0, 200) : null;
   const r = run("update skill_jobs set progress = coalesce(?, progress), note = coalesce(?, note) where id = ? and status = 'running'", progress, note, id);
   if (Number(r.changes) > 0) return true;
-  // tarefas do navegador não têm andamento, mas continuam valendo
   return Boolean(get("select id from browser_jobs where id = ? and status = 'running'", id));
 }
 
@@ -308,7 +277,6 @@ export const recentEvents = (limit = 60) => all<AgentEvent>("select * from agent
 
 const ENGINE_LABEL: Record<string, string> = { codex: "ChatGPT (Codex)", claude: "Claude Code", piper: "gerador de voz", elevenlabs: "ElevenLabs", whisper: "Whisper local", remotion: "renderizador" };
 
-/** Recado inicial de cada etapa, mostrado assim que o agente pega a tarefa (ele troca conforme avança). */
 const FIRST_NOTE: Record<string, string> = {
   pesquisa: "pesquisando na web e conferindo as fontes",
   ganchos: "escrevendo os ganchos",
@@ -322,30 +290,21 @@ const FIRST_NOTE: Record<string, string> = {
 };
 
 /**
- * Versão do agente que acompanha este painel (a constante VERSION de public/agent.mjs). O sinal de vida
- * devolve este número: um agente mais antigo, instalado em outro computador, se atualiza ao recebê-lo.
- * 8 = renderizador novo (direção de cena v2, public/agent-render/run.mjs) e capa do vídeo (poster_path).
- * 9 = narração pela ElevenLabs (schema.provider = "elevenlabs").
+ * Versão do agente deste painel (VERSION de public/agent.mjs); um agente mais antigo se atualiza ao recebê-la.
+ * 8 = renderizador da direção de cena v2 e capa; 9 = narração pela ElevenLabs.
  */
 export const AGENT_VERSION = 9;
-/**
- * Versão mínima do agente para cada tipo de tarefa (programas antigos não sabem fazer as novas).
- * Render: só o agente 8 roda o renderizador da direção de cena v2; o 7 desenharia cenas vazias com o antigo.
- */
+/** Render: só o agente 8 roda a direção de cena v2; o 7 desenharia cenas vazias. */
 const MIN_VERSION: Record<string, number> = { llm: 1, tts: 2, stt: 2, render: 8 };
 export const RENDER_AGENT_VERSION = MIN_VERSION.render;
 const ELEVEN_AGENT_VERSION = 9;
-/** A partir desta versão o agente obedece ao modelo escolhido para a tarefa; os anteriores rodavam sempre o padrão do programa. */
+/** Antes desta versão o agente rodava sempre o modelo padrão do programa. */
 export const MODEL_AGENT_VERSION = 7;
 let warnedOldAgent = 0;
 
-/** Recado da tarefa que ficou na fila esperando um agente mais novo. */
 const HOLD_NOTE = "esperando o agente se atualizar";
 
-/**
- * Tarefa que o agente conectado não sabe fazer por ser antigo: fica na fila com um recado e o painel avisa
- * (no máximo a cada 10 minutos). Rodar assim mesmo trocaria, sem ninguém perceber, o modelo que a pessoa escolheu.
- */
+/** Rodar com agente antigo trocaria, sem ninguém perceber, o modelo escolhido: a tarefa espera na fila (aviso no máximo a cada 10 min). */
 function holdForUpdate(held: { job: { id: string; skill: string; note: string | null }; needs: number; choice: string | null }, version: number) {
   if (held.job.note !== HOLD_NOTE) run("update skill_jobs set note = ? where id = ? and status = 'queued'", HOLD_NOTE, held.job.id);
   if (Date.now() - warnedOldAgent < 600_000) return;
@@ -361,11 +320,9 @@ function holdForUpdate(held: { job: { id: string; skill: string; note: string | 
   );
 }
 
-/** O agente avisa que está vivo, quais IAs tem e em que versão está. */
 export function heartbeat(s: { client: string; engine: string; engines: string[]; version: number }) {
   setSetting("agent_state", { last_seen_at: now(), client: s.client.slice(0, 80), engine: s.engine, engines: s.engines, version: s.version } satisfies AgentState);
-  // tarefa parada há muito tempo é dada como perdida (render demora mais; a direção de cena também: o agente
-  // dá até 30 minutos a ela, SCENES_TIMEOUT_MS em public/agent.mjs)
+  // render e direção de cena demoram mais (o agente dá até 30 min à cena: SCENES_TIMEOUT_MS em public/agent.mjs)
   const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
   run(
     `update skill_jobs set status = 'error', error = 'O agente não respondeu a tempo.', finished_at = ?
@@ -397,12 +354,8 @@ export function finishBrowserJob(id: string, result: Record<string, unknown> | n
   run("update browser_jobs set status = ?, result = ?, error = ?, finished_at = ? where id = ? and status = 'running'", error ? "error" : "done", result ? JSON.stringify(result) : null, error, now(), id);
 }
 
-/**
- * Entrega a próxima tarefa da fila (ou null).
- * A IA é decidida aqui, e não quando a tarefa entrou na fila: trocar a IA do vídeo ou a padrão do painel
- * vale para tudo o que ainda não começou.
- */
-/** O que o agente informa junto do pedido de tarefa. Agentes antigos não informam: vale o último sinal de vida. */
+/** A IA é decidida aqui, não ao enfileirar: trocar a IA vale para tudo o que ainda não começou. */
+/** Agentes antigos não informam: vale o último sinal de vida. */
 export type ClaimInfo = { version?: number; engines?: string[] };
 
 export function claimJob(seen: ClaimInfo = {}): Job | null {
@@ -419,15 +372,13 @@ export function claimJob(seen: ClaimInfo = {}): Job | null {
   let who: ResolvedAi | null = null;
   let held: Parameters<typeof holdForUpdate>[0] | null = null;
   for (const j of queued) {
-    // render pedido antes da atualização, com a direção de cena do motor antigo: o renderizador novo
-    // desenharia cenas vazias. Sai da fila com o erro, e o estúdio pede para refazer a direção de cena.
+    // render com direção de cena do motor antigo desenharia cenas vazias: sai da fila com o erro
     if (j.kind === "render" && isLegacyScenes(json<{ graph?: unknown }>(j.schema, {}).graph)) {
       run("update skill_jobs set status = 'error', error = ?, finished_at = ? where id = ? and status = 'queued'", LEGACY_SCENES_ERROR, now(), j.id);
       logEvent(j.skill, "error", LEGACY_SCENES_ERROR);
       continue;
     }
-    // direção de cena pedida antes da atualização: o prompt e o esquema guardados são os do motor antigo, e a
-    // resposta seria recusada na volta. Sai da fila já, sem gastar a IA (muitos minutos no esforço alto).
+    // "cenas" pedida antes da atualização seria recusada na volta: sai da fila sem gastar a IA
     if (j.skill === "cenas" && isLegacyScenesSchema(json<unknown>(j.schema, {}))) {
       run("update skill_jobs set status = 'error', error = ?, finished_at = ? where id = ? and status = 'queued'", LEGACY_JOB_ERROR, now(), j.id);
       logEvent(j.skill, "error", LEGACY_JOB_ERROR);
@@ -460,7 +411,6 @@ export function claimJob(seen: ClaimInfo = {}): Job | null {
     if (!b) return null;
     run("update browser_jobs set status = 'running', started_at = ? where id = ? and status = 'queued'", now(), b.id);
     logEvent("publicar", "info", b.kind === "post" ? "Postando pelo navegador" : "Abrindo o navegador para você entrar nas redes");
-    // mesmo formato das outras tarefas: o agente lê kind e schema; quem clica é a IA padrão do painel
     const poster = resolveAi(null, state);
     return { id: b.id, video_id: "", skill: "publicar", kind: b.kind, prompt: "", schema: json(b.payload, {}), web: false, status: "running", error: null, engine: poster.engine, ai: poster.ai, model: poster.model, effort: null, model_used: null, progress: null, note: null };
   }
@@ -470,7 +420,6 @@ export function claimJob(seen: ClaimInfo = {}): Job | null {
   let label = ENGINE_LABEL[used.engine] ?? used.engine;
   if (who) {
     if (who.warn) logEvent(next.skill, "warn", who.warn);
-    // a direção de cena é a etapa que mais pesa no resultado: sempre no esforço alto
     used = { engine: who.engine, ai: who.ai, model: who.model, effort: next.skill === "cenas" || video?.mode === "caprichado" ? "high" : "medium" };
     label = `${aiOf(who.ai)?.name ?? ENGINE_LABEL[who.engine]} (esforço ${used.effort === "high" ? "alto" : "médio"})`;
   }
@@ -495,13 +444,10 @@ export function claimJob(seen: ClaimInfo = {}): Job | null {
   return job;
 }
 
-/** Nome de modelo informado pelo agente ("claude-sonnet-5-5"): só o que tem cara de nome de modelo é guardado. */
+/** Só guarda o que tem cara de nome de modelo. */
 const cleanModel = (m: string | null | undefined) => (typeof m === "string" && /^[\w.\-\[\]:@/]{1,80}$/.test(m.trim()) ? m.trim() : null);
 
-/**
- * Resultado de uma tarefa. No modo "sem perguntas" a etapa entra aprovada. Devolve o vídeo, se salvou.
- * `modelUsed` é o modelo que respondeu de verdade, quando o programa da IA informa (só nas etapas de texto).
- */
+/** No modo "sem perguntas" a etapa entra aprovada. Devolve o vídeo, se salvou. */
 export function completeJob(id: string, skill: string, output: unknown | null, error: string | null, modelUsed: string | null = null): { video: Video; saved: boolean } | null {
   const job = get<JobRaw>("select * from skill_jobs where id = ? and skill = ? and status = 'running'", id, skill);
   if (!job) return null;
@@ -519,7 +465,6 @@ export function completeJob(id: string, skill: string, output: unknown | null, e
   return { video, saved: true };
 }
 
-/** Próxima etapa que dá para rodar num vídeo (para o modo "sem perguntas"). */
 export const nextFor = (videoId: string): SkillSlug | null => videoState(videoId).next;
 
 /* ------------------------------------------------ redes sociais e postagens */

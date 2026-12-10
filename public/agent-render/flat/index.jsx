@@ -1,7 +1,5 @@
-// Formatos 2D (sem WebGL, renderizam rápido): edit, historinha e lista.
-// Usam do grafo só o que desenham: `title` (a manchete), as figuras (emoji) e `stat` (o número).
-// Tudo é função do tempo recebido; a cena anterior continua montada por baixo enquanto a nova
-// entra, para a troca nunca mostrar fundo vazio (era a faixa preta do renderizador antigo).
+// Formatos 2D (sem WebGL): edit, historinha e lista. Usam só `title`, as figuras e `stat`.
+// A cena anterior continua montada por baixo enquanto a nova entra, para a troca nunca mostrar fundo vazio.
 import React from "react";
 import { AbsoluteFill, Img } from "remotion";
 import { urlDoEmoji } from "../lib/emoji.js";
@@ -9,11 +7,11 @@ import { clamp, easeInOut, easeOut, mix, prog, rgb, springAt } from "../lib/util
 import { Legendas } from "../overlay/Legendas.jsx";
 import { Progresso } from "../overlay/Titulo.jsx";
 import { FONTES } from "../styles/temas.js";
+import { PlanoCards } from "./Cards.jsx";
 
 const ESCURO = "#0b0b0c", CLARO = "#f4f4f5";
 const ENTRADA = 0.6; // segundos em que a cena anterior fica montada por baixo da nova
 
-/** Cor clara? (luminância relativa aproximada de um #rrggbb) */
 function isLight(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex ?? ""));
   if (!m) return false;
@@ -21,20 +19,17 @@ function isLight(hex) {
   return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.6;
 }
 
-/** Corpo que cabe na largura: fonte pesada em caixa alta ocupa ~0,66 da altura por letra. A palavra entra crescendo
- * (no máximo 3% acima do tamanho final), então nunca passa da borda nem durante a animação. */
+/** Corpo que cabe na largura (fonte pesada em caixa alta ≈ 0,66 da altura por letra, +3% na entrada). */
 const fit = (text, base, largura = 860) => Math.min(base, Math.floor(largura / Math.max(1, String(text).length * 0.66)));
 
-/** Distância entre duas cores (0..~1,7, em RGB normalizado). Abaixo de ~0,25 duas telas seguidas parecem a mesma. */
+/** Distância entre duas cores (0..~1,7). Abaixo de ~0,25 duas telas seguidas parecem a mesma. */
 function distCor(a, b) {
   const p = rgb(a), q = rgb(b);
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }
 const SEMELHANTE = 0.28;
 
-/** Ciclo de campos de cor do edit: destaque → escuro → claro → uma quarta cor, sem duas cenas seguidas iguais.
- * A quarta é a cor de apoio mais distante das vizinhas (o claro antes e o destaque depois); se o tema não tiver
- * uma boa, usa o destaque escurecido ou clareado. Destaque quase preto ou quase branco pula o campo igual a ele. */
+/** Ciclo de campos de cor do edit: destaque → escuro → claro → uma quarta cor, sem duas cenas seguidas iguais. */
 function camposDoEdit(tema) {
   const d = tema.destaque;
   const pretoDemais = distCor(d, ESCURO) < SEMELHANTE, brancoDemais = distCor(d, CLARO) < SEMELHANTE;
@@ -53,13 +48,11 @@ const figuras = (cena) => (Array.isArray(cena.objects) ? cena.objects : []).filt
 function Emoji({ emoji, mapa, tam, style }) {
   const url = urlDoEmoji(mapa, emoji);
   if (url) return <Img src={url} style={{ position: "absolute", width: tam, height: tam, ...style }} />;
-  // sem a imagem (computador offline na hora do render): fonte de emoji do sistema
   return <div style={{ position: "absolute", width: tam, height: tam, fontSize: tam * 0.8, lineHeight: `${tam}px`, textAlign: "center", fontFamily: "'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif", ...style }}>{emoji}</div>;
 }
 
 /* ------------------------------------------------------------ edit / motion */
 
-/** A fala bate na tela em palavras gigantes; o campo de cor troca a cada corte. */
 function CenaEdit({ cena, i, t, agora, words, tema, emojis, entra }) {
   const campos = camposDoEdit(tema);
   const bg = campos[i % campos.length];
@@ -101,7 +94,6 @@ function CenaEdit({ cena, i, t, agora, words, tema, emojis, entra }) {
 
 const PAPEL = "#f6efe2";
 
-/** Cada cena é uma página de livro ilustrado: título em cima, figuras no meio, a fala embaixo. */
 function CenaPagina({ cena, i, t: tCena, tema, emojis, entra }) {
   const vira = entra ? easeInOut(prog(tCena, 0, 0.55)) : 1;
   const t = entra ? tCena : tCena + 1.2; // a primeira página já abre montada: o vídeo nunca começa numa folha em branco
@@ -127,7 +119,7 @@ function CenaPagina({ cena, i, t: tCena, tema, emojis, entra }) {
           const x = 540 + clamp(figs.length === 1 && !f.x ? 0 : f.x ?? (k - 1) * 0.6, -1, 1) * 290;
           const alto = clamp(f.y ?? 0, 0, 1.6);
           const y = 960 - alto * 190 + Math.sin(t * 1.7 + k * 1.3) * 14;
-          // a sombra fica no chão: some e encolhe conforme a figura sobe (acima de y 0,8 já não há chão por perto)
+          // a sombra some e encolhe conforme a figura sobe
           const perto = 1 - clamp(alto / 0.8, 0, 1);
           return (
             <React.Fragment key={k}>
@@ -148,13 +140,11 @@ function CenaPagina({ cena, i, t: tCena, tema, emojis, entra }) {
 
 /* ------------------------------------------------------------ top lista */
 
-/** Até onde cada algarismo vai na Inter Black (em em): avanço com o espaçamento -0,06em e a folga lateral
- * do desenho (medido nos quadros: o "5" de 860 px termina ~520 px depois da margem). */
+/** Até onde cada algarismo vai na Inter Black (em em), medido nos quadros. */
 const LARG_ALG = { 0: 0.67, 1: 0.47, 2: 0.62, 3: 0.63, 4: 0.65, 5: 0.62, 6: 0.64, 7: 0.57, 8: 0.65, 9: 0.64 };
 const larguraDoNumero = (n) => [...n].reduce((s, c) => s + (LARG_ALG[c] ?? 0.58), 0);
 
-/** Número gigante, o nome do item e um ícone. O ícone fica à direita do número sem encostar nele:
- * com dois algarismos o número encolhe até sobrar lugar para um ícone de bom tamanho. */
+/** Número gigante, o nome e um ícone; com dois algarismos o número encolhe para caber o ícone. */
 function CenaLista({ cena, i, t: tCena, tema, emojis, entra }) {
   const t = entra ? tCena : tCena + 0.7; // a abertura já começa com a manchete na tela
   const n = String(cena.stat?.value ?? "").replace(/[^\d]/g, "").slice(0, 2);
@@ -194,11 +184,11 @@ function CenaLista({ cena, i, t: tCena, tema, emojis, entra }) {
 
 const CENAS = { edit: CenaEdit, historinha: CenaPagina, lista: CenaLista };
 
-/** Vídeo de um formato 2D no instante `tempo` (segundos). */
 export function Plano({ format, graph, words, tempo, duracao, tema, emojis, capa = false }) {
   const cenas = graph.scenes;
   let i = 0;
   for (let k = 0; k < cenas.length; k++) if (tempo >= cenas[k].start) i = k;
+  if (format === "cards") return <PlanoCards graph={graph} words={words} tempo={tempo} tema={tema} emojis={emojis} capa={capa} />;
   const Cena = CENAS[format] ?? CenaEdit;
   const atual = cenas[i], anterior = cenas[i - 1];
   const t = tempo - atual.start;

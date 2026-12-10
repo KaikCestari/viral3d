@@ -1,9 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
- * Acesso ao painel.
- * - Sem VIRAL3D_SENHA: aberto. O app só escuta em 127.0.0.1, então só este computador acessa.
- * - Com VIRAL3D_SENHA: pede a senha (para rodar em um servidor/VPS ou na rede).
+ * Sem VIRAL3D_SENHA: aberto, e o app só escuta em 127.0.0.1 (só este computador acessa).
+ * Com VIRAL3D_SENHA: pede a senha (servidor/VPS ou rede).
  */
 export const COOKIE = "viral3d_acesso";
 export const password = () => process.env.VIRAL3D_SENHA?.trim() || "";

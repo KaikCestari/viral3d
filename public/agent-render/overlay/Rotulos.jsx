@@ -1,10 +1,5 @@
-// Etiquetas (callouts): texto curto preso a um objeto da maquete por uma linha de chamada.
-// A posição na tela vem da MESMA câmera da maquete (projetada aqui em JS), então a etiqueta
-// acompanha o objeto enquanto a câmera se move. O lugar de cada etiqueta é escolhido uma vez por
-// cena (num instante de referência), para não pular de um quadro para o outro: as etiquetas da
-// cena são planejadas JUNTAS, testando todas as combinações de posições candidatas, e a escolhida
-// é a que não cobre objetos (nem o próprio alvo), abre para o lado em que o alvo está, não cruza
-// linhas entre si nem passa linha por cima de outra etiqueta, e fica fora da coluna de botões do app.
+// Etiquetas (callouts) presas a um objeto por uma linha de chamada, projetadas com a MESMA câmera da maquete.
+// O lugar delas é planejado uma vez por cena, todas juntas, testando as combinações de posições candidatas.
 import React, { useMemo } from "react";
 import { clamp, easeOut, prog, springAt } from "../lib/util.js";
 import { estadoDoObjeto } from "../three/Objeto.jsx";
@@ -16,7 +11,6 @@ const LIMITE_DIREITA = TELA.w - ZONAS.seguroDireita;
 const LIMITE_ESQUERDA = 36;
 const LIMITE_BASE = 1335;
 
-/** Caixa (px) que o texto da etiqueta ocupa. */
 function medir(texto, R) {
   const alta = R.caixa === "alta";
   const k = larguraMedia(R.fonte, R.peso, alta) * (1 + (R.espaco ?? 0));
@@ -25,7 +19,6 @@ function medir(texto, R) {
   return { w: Math.round(texto.length * R.tam * k + pad * 2 + numero), h: Math.round(R.tam * (R.variante === "texto" ? 1.3 : 1.75)), pad };
 }
 
-/** Ponto de ancoragem de um objeto (um pouco acima do meio) no mundo, no instante t da cena. */
 function ancoraDe(cena, o, t, tema, camYaw) {
   const st = estadoDoObjeto(o, t, tema, camYaw);
   if (!st.visivel) return null;
@@ -33,7 +26,7 @@ function ancoraDe(cena, o, t, tema, camYaw) {
   return { ponto: [cena.origem[0] + st.pos[0], cena.origem[1] + st.pos[1] + alto * 0.6, cena.origem[2] + st.pos[2]], raio: Math.max(o.info.dims[0], o.info.dims[1]) * o.size * 0.5, k: st.k };
 }
 
-/** Caixa (px) que um objeto ocupa na tela: as oito quinas projetadas (a figura é um recorte virado para a câmera). */
+/** Caixa (px) que um objeto ocupa na tela: as oito quinas projetadas. */
 function caixaDoObjeto(cena, o, t, tema, camYaw, cam) {
   const st = estadoDoObjeto(o, t, tema, camYaw);
   if (!st.visivel) return null;
@@ -66,12 +59,10 @@ function pontaDaLinha(p, caixa, R) {
 
 const areaComum = (a, b, folga = 0) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) + folga - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) + folga - Math.max(a.y, b.y));
 const dentroDe = (p, c, folga = 0) => p.x > c.x - folga && p.x < c.x + c.w + folga && p.y > c.y - folga && p.y < c.y + c.h + folga;
-/** Os segmentos p1-p2 e q1-q2 se cruzam? */
 function cruzam(p1, p2, q1, q2) {
   const o = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
   return o(p1, p2, q1) !== o(p1, p2, q2) && o(q1, q2, p1) !== o(q1, q2, p2);
 }
-/** O segmento a-b passa por dentro da caixa (encolhida um pouco)? */
 function cortaCaixa(a, b, c, encolhe = 6) {
   const k = { x: c.x + encolhe, y: c.y + encolhe, w: c.w - 2 * encolhe, h: c.h - 2 * encolhe };
   if (k.w <= 0 || k.h <= 0) return false;
@@ -80,10 +71,7 @@ function cortaCaixa(a, b, c, encolhe = 6) {
   return q.some((v, i) => cruzam(a, b, v, q[(i + 1) % 4]));
 }
 
-/**
- * Escolhe, uma vez por cena, onde cada etiqueta fica. Devolve [{ dx, dy, m }] por callout (ou null):
- * o deslocamento da caixa em relação à âncora, que acompanha o objeto quadro a quadro.
- */
+/** Escolhe, uma vez por cena, o deslocamento [{ dx, dy, m }] de cada etiqueta em relação à âncora. */
 function planejar(mundo, cena) {
   const { tema } = mundo;
   const R = tema.rotulo;
@@ -94,13 +82,11 @@ function planejar(mundo, cena) {
   const pose = cameraEm(mundo, cena.ini + tRef);
   const cam = aplicarCamera(novaCamera(), pose);
   const lim = { esq: LIMITE_ESQUERDA, dir: LIMITE_DIREITA, topo: cena.zona.topo - 6, base: LIMITE_BASE };
-  // obstáculos: a caixa de cada objeto visível na tela
   const corpos = cena.objetos.map((o) => {
     const c = caixaDoObjeto(cena, { ...o, enter: "nenhuma" }, tRef, tema, pose.yaw, cam);
     return c ? { id: o.id, ...c } : null;
   }).filter(Boolean);
-  // a seta que desce do alto sobre um objeto (efeito "seta" só com origem) também é obstáculo:
-  // a etiqueta não a cobre (mesma conta de altura do Efeitos.jsx)
+  // a seta só com origem também é obstáculo (mesma conta de altura do Efeitos.jsx)
   for (const ef of Array.isArray(cena.effects) ? cena.effects : []) {
     if (ef?.kind !== "seta" || !ef.from || ef.to) continue;
     const de = cena.objetos.find((o) => o.id === ef.from);
@@ -113,7 +99,6 @@ function planejar(mundo, cena) {
     corpos.push({ id: `seta:${de.id}`, x: Math.min(a.x, b.x) - meia, y: Math.min(a.y, b.y), w: 2 * meia + Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
   }
 
-  // candidatas de cada etiqueta, já com o custo de cada uma sozinha
   const opcoes = lista.map((c) => {
     const o = cena.objetos.find((x) => x.id === c.target);
     const a = o && ancoraDe(cena, { ...o, enter: "nenhuma" }, tRef, tema, pose.yaw);
@@ -122,7 +107,7 @@ function planejar(mundo, cena) {
     if (p.atras) return null;
     const m = medir(String(c.text ?? ""), R);
     const alvo = corpos.find((b) => b.id === c.target);
-    // marcador (`ponto`): as candidatas abrem a partir do objeto em que ele está, senão todas caem em cima dele
+  // marcador (`ponto`): as candidatas abrem a partir do objeto dele, senão todas caem em cima dele
     const dono = o.info?.tipo === "ponto" && o.hospede ? corpos.find((b) => b.id === o.hospede.id) : null;
     const raio = dono ? Math.max(dono.w, dono.h) / 2 : alvo ? Math.max(alvo.w, alvo.h) / 2 : a.raio * p.escala;
     const lista2 = [];
@@ -130,7 +115,6 @@ function planejar(mundo, cena) {
       const caixa = { x: clamp(x, lim.esq, lim.dir - m.w), y: clamp(y, lim.topo, lim.base - m.h), w: m.w, h: m.h };
       const ponta = pontaDaLinha(p, caixa, R);
       let custo = Math.hypot(ponta.x - p.x, ponta.y - p.y) * 0.08;
-      // abre para o lado de fora: alvo à esquerda do centro → etiqueta à esquerda
       if (lado !== 0 && lado !== (p.x < TELA.w / 2 ? -1 : 1)) custo += 45;
       if (caixa.y > p.y) custo += 22; // por cima lê melhor (embaixo fica a legenda)
       if (dentroDe(p, caixa, 12)) custo += 900; // a etiqueta não pode cobrir o ponto que ela aponta
@@ -139,7 +123,7 @@ function planejar(mundo, cena) {
         custo += frac * (b.id === c.target ? 260 : 520);
         if (b.id !== c.target && cortaCaixa(p, ponta, b)) custo += 70;
       }
-      // no dono do marcador (um bicho, uma pessoa), cobrir a cabeça é o pior: se não houver lugar livre, que cubra o corpo
+      // no dono do marcador, cobrir a cabeça é o pior
       if (dono) custo += (areaComum(caixa, { x: dono.x, y: dono.y, w: dono.w, h: dono.h * 0.4 }, 0) / (m.w * m.h)) * 700;
       lista2.push({ caixa, ponta, custo });
     };
@@ -150,7 +134,6 @@ function planejar(mundo, cena) {
     }
     for (const g of [raio * 0.7 + 60, raio + 140]) { add(0, p.x - m.w / 2, p.y - g - m.h); add(0, p.x - m.w / 2, p.y + g); }
     if (dono) {
-      // rente ao contorno do dono: em cima dele e dos dois lados, na altura do marcador
       add(0, p.x - m.w / 2, dono.y - m.h - 24);
       add(-1, dono.x - m.w - 24, p.y - m.h / 2);
       add(1, dono.x + dono.w + 24, p.y - m.h / 2);
@@ -201,7 +184,6 @@ function Marca({ tipo, x, y, cor, fundo, s }) {
   return <circle cx={x} cy={y} r={r * 0.8} fill={cor} stroke={fundo} strokeWidth={fundo ? 3 : 0} />;
 }
 
-/** Todas as etiquetas da cena em curso. `tempo` em segundos do vídeo. */
 export function Rotulos({ mundo, indice, tempo, escuro, some }) {
   const { tema } = mundo;
   const R = tema.rotulo;
@@ -237,7 +219,7 @@ export function Rotulos({ mundo, indice, tempo, escuro, some }) {
     const marca = springAt(te, { freq: 3, damp: 0.5 });
     const op = (1 - some) * clamp(te * 9, 0, 1);
 
-    // de onde a linha sai da etiqueta: a borda mais próxima da âncora (a mesma conta do planejamento)
+    // a mesma conta do planejamento
     const cx = x + m.w / 2, cy = y + m.h / 2;
     const ponta = pontaDaLinha(p, { x, y, w: m.w, h: m.h }, R);
     const fx = ponta.x, fy = ponta.y;

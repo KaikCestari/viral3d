@@ -1,35 +1,21 @@
 #!/usr/bin/env node
-// Pré-visualização do renderizador v2 (public/agent-render/), sem passar pelo site nem pelo agente.
-// Copia os arquivos do manifest para uma pasta de runtime, do mesmo jeito que o agente faz
-// (<runtime>/renderer/...), e chama o mesmo run.mjs que ele chama.
+// Pré-visualização do renderizador v2 sem passar pelo site nem pelo agente: copia os arquivos do manifest
+// para <runtime>/renderer, como o agente faz, e chama o mesmo run.mjs.
 //
 // USO
-//   node scripts/render-preview.mjs stills <fixture.json> [--at 1.5,4,9] [--style "Isométrico"] [--format edit]
+//   node scripts/render-preview.mjs stills <fixture.json> [--at 1.5,4,9|capa] [--style "Isométrico"] [--format edit]
 //                                          [--scale 0.5] [--out <pasta>]
-//       Grava um PNG por instante (segundos). Sem --at: o meio de cada cena. Com --at capa: só a capa (capa.jpg),
-//       do jeito que o agente a grava depois do vídeo (sem legenda nem etiquetas, no quadro escolhido pelo run.mjs).
 //   node scripts/render-preview.mjs video <fixture.json> [--style ...] [--format ...] [--out <arquivo.mp4>] [--poster <capa.jpg>]
-//       Renderiza o vídeo inteiro, com a narração do fixture (campo "audio", caminho relativo ao fixture).
 //   node scripts/render-preview.mjs props [nome,nome,...|todos] [--style ...] [--out <pasta>]
-//       Folha de contato da biblioteca de props: três por imagem, com o nome em etiqueta
-//       (e uma folha única, contato.png, se houver ffmpeg no computador).
 //   node scripts/render-preview.mjs sync
-//       Só copia os arquivos para <runtime>/renderer (útil para testar módulos com os pacotes do runtime).
 //   node scripts/render-preview.mjs manifest [--check]
-//       Reescreve "files" do public/agent-render/manifest.json a partir do que há na pasta e sobe
-//       "version" quando algo mudou. Com --check só confere (sai com erro se estiver desatualizado).
-//       É o ÚNICO comando que grava o manifest (ele fica em public/ e é baixado pelo agente):
-//       stills, video e props montam a lista em memória e só avisam se o arquivo estiver desatualizado.
+//       Reescreve "files" e sobe "version" em public/agent-render/manifest.json. É o ÚNICO comando que grava o
+//       manifest; com --check só confere.
 //
 // OPÇÕES GERAIS
-//   --runtime <pasta>    pasta com node_modules do renderizador (padrão: dados/agente/runtime, a do
-//                        agente local). Os pacotes são os de manifest.json → "packages".
+//   --runtime <pasta>    pasta com node_modules do renderizador (padrão: dados/agente/runtime)
 //   --concurrency <n>    abas em paralelo no vídeo (padrão 2)
 //   --gl <modo>          força o modo gráfico (angle-egl, vulkan, angle, swangle)
-//
-// SAÍDA DO run.mjs (o contrato com o agente): uma por linha em stdout, "@@STAGE@@<texto>",
-// "@@PROGRESS@@<0 a 100>" (inteiro) e, no fim, "@@DONE@@" (sem caminho); nas imagens, "@@STILL@@<arquivo>".
-// Em erro: código de saída 1 e uma linha "Error: <mensagem em português>" em stderr.
 //
 // FIXTURE (scripts/fixtures/*.json)
 //   { topic, style, format, duration (s), audio: "arquivo.mp3" | null, words: [{ start, end, text }], graph: { scenes: [...] } }
@@ -75,7 +61,6 @@ function resumo(files) {
 function lerManifest() {
   try { return JSON.parse(fs.readFileSync(MANIFEST, "utf8")); } catch { return null; }
 }
-/** Manifest calculado a partir da pasta, sem gravar nada: { novo, atual, emDia }. */
 function manifestEmMemoria() {
   const files = arquivosDaPasta();
   const hash = resumo(files);
@@ -99,7 +84,7 @@ function manifest(conferir) {
 
 /* ------------------------------------------------------------ runtime */
 
-/** Copia os arquivos do manifest para <runtime>/renderer, como o agente faz ao baixar (o manifest vai junto, do jeito calculado). */
+/** Copia os arquivos do manifest para <runtime>/renderer, como o agente faz ao baixar. */
 function sincronizar(runtime, m) {
   if (!fs.existsSync(path.join(runtime, "node_modules", "@remotion", "renderer"))) {
     falha(`a pasta ${runtime} não tem os pacotes do renderizador. Instale-os nela com:\n  npm install --prefix "${runtime}" ${m.packages.join(" ")}`);
@@ -111,8 +96,8 @@ function sincronizar(runtime, m) {
     const novo = f === "manifest.json" ? Buffer.from(`${JSON.stringify(m, null, 2)}\n`) : fs.readFileSync(path.join(ORIGEM, f));
     if (!fs.existsSync(para) || !novo.equals(fs.readFileSync(para))) fs.writeFileSync(para, novo);
   }
-  // o que saiu do manifest sai da pasta, menos a narração (public/), o cache do webpack (node_modules/) e o que
-  // começa com ponto (o .manifest do agente: apagá-lo faria o agente baixar tudo de novo no próximo vídeo)
+  // o que saiu do manifest sai da pasta, menos public/, node_modules/ e o que começa com ponto
+  // (apagar o .manifest do agente o faria baixar tudo de novo)
   const vale = new Set([...m.files, "manifest.json"]);
   const varrer = (dir, base) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -217,7 +202,7 @@ async function principal() {
       const trio = pedido.slice(i, i + 3);
       scenes.push({
         start: scenes.length * 3, end: scenes.length * 3 + 3, title: "", stage: "nenhum", ground: "", sky: "", camera: "fixa", focus: "",
-        // y 0.06: todos no chão, lado a lado (com y 0 a normalização levaria sol, nuvem e avião para a altura deles)
+        // y 0.06: com y 0 a normalização levaria sol, nuvem e avião para a altura deles
         objects: trio.map((nome, k) => ({ id: `p${k}`, kind: "prop", name: nome, parts: [], x: (k - (trio.length - 1) / 2) * 0.95, y: 0.06, z: 0, size: 0.7, yaw: 0, color: "", enter: "nenhuma", at: 0, motion: "parado" })),
         callouts: trio.map((nome, k) => ({ target: `p${k}`, text: nome, at: 0.2 })),
         stat: { value: "", unit: "", label: "", at: 0 }, effects: [], transition: "corte",
@@ -230,7 +215,7 @@ async function principal() {
     fs.rmSync(saida, { recursive: true, force: true });
     const r = await rodar(runtime, [arquivoProps, saida, "--stills", scenes.map((_, i) => (i * 3 + 2.2).toFixed(2)).join(","), "--scale", op.scale ?? "0.5"], op);
     if (r.code !== 0) process.exit(r.code ?? 1);
-    // folha única, se houver ffmpeg (são poucas imagens pequenas): recorta a faixa do meio de cada uma e monta em grade
+    // folha única, se houver ffmpeg: a faixa do meio de cada imagem em grade
     const esc = Number(op.scale ?? 0.5), W = Math.round(1080 * esc), H = Math.round(1920 * esc * 0.6);
     const imgs = fs.readdirSync(saida).filter((n) => /^t.*\.png$/.test(n)).sort();
     const colunas = Math.min(4, imgs.length);

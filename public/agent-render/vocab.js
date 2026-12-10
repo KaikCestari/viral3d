@@ -1,9 +1,5 @@
-// Vocabulário da direção de cena do Viral3D (SceneGraph v2): a ÚNICA fonte de verdade.
-// Lido pelo servidor (src/lib/scene-v2.ts: esquema, guia para a IA e normalização)
-// e pelo renderizador (este diretório). Só dados: nada aqui importa three, react ou remotion.
-//
-// Para acrescentar um valor: ponha aqui (id + descrição em português) e ensine o renderizador
-// a desenhá-lo. O guia da IA e a normalização passam a conhecer o valor sozinhos.
+// Vocabulário da direção de cena (SceneGraph v2): a ÚNICA fonte de verdade, lida pelo servidor
+// (src/lib/scene-v2.ts) e pelo renderizador. Só dados: nada aqui importa three, react ou remotion.
 
 /** Limites aplicados na normalização (o esquema não leva limites: os dois CLIs exigem JSON Schema simples). */
 export const LIMITS = {
@@ -25,10 +21,8 @@ export const LIMITS = {
   figuras2d: 3,
 };
 
-/** Formatos 2D: usam só título, figuras (emoji) e o número de destaque. */
-export const FLAT_FORMATS = ["edit", "historinha", "lista"];
+export const FLAT_FORMATS = ["edit", "historinha", "lista", "cards"];
 
-/** Tipos de objeto. */
 export const KINDS = [
   { id: "prop", desc: "objeto pronto da biblioteca; `name` é o nome dele no catálogo" },
   { id: "modelo", desc: "objeto montado por você com peças em `parts`; `name` é um apelido curto" },
@@ -37,7 +31,6 @@ export const KINDS = [
   { id: "ponto", desc: "marcador invisível de um lugar dentro ou na superfície de outro objeto (a garganta do gato, o coração no peito, a peça dentro da máquina): não aparece na maquete, só brilha de leve enquanto uma etiqueta ou um efeito o usa; é alvo de `callouts`, `effects` e `focus`; `name` é um apelido curto e `size` o tamanho do brilho (0.1 a 0.25)" },
 ];
 
-/** Palco: a base em que a maquete fica apoiada. */
 export const STAGES = [
   { id: "terra", desc: "bloco de terra flutuante, grama em cima e camadas de solo à mostra na lateral" },
   { id: "deserto", desc: "bloco de areia e rocha (deserto, praia; com `ground` vira Marte ou a Lua)" },
@@ -53,12 +46,9 @@ export const STAGES = [
   { id: "espaco", desc: "sem chão: espaço escuro com estrelas; tudo flutua (use y > 0)" },
   { id: "nenhum", desc: "sem base: só os objetos sobre o fundo do estilo" },
 ];
-/** Palcos sem chão: nada "apoia", tudo flutua. */
 export const FLOATING_STAGES = ["ceu", "espaco"];
-/** Palcos de dentro de casa (cômodo em corte com paredes ao fundo). */
 export const INDOOR_STAGES = ["cozinha", "sala"];
 
-/** Movimento de câmera da cena (sempre com um leve respiro por cima). */
 export const CAMERAS = [
   { id: "orbita", desc: "gira devagar em volta da maquete; o padrão seguro" },
   { id: "aproximar", desc: "avança para a maquete; com `focus`, termina fechada naquele objeto" },
@@ -71,7 +61,6 @@ export const CAMERAS = [
   { id: "fixa", desc: "parada (só o respiro)" },
 ];
 
-/** Transição para a PRÓXIMA cena. */
 export const TRANSITIONS = [
   { id: "corte", desc: "corte seco com um soco de zoom; o padrão para ritmo rápido" },
   { id: "deslizar", desc: "a câmera viaja de lado até a próxima maquete, num plano só" },
@@ -82,21 +71,13 @@ export const TRANSITIONS = [
   { id: "cortina", desc: "faixas de cor atravessam a tela e trocam a cena; bom para mudar de assunto" },
 ];
 
-/**
- * Quanto cada transição ocupa (segundos) antes e depois do instante do corte: [antes, depois].
- * Usado pelo diretor (three/mundo.js) e pela normalização (tempo de leitura das etiquetas).
- * As janelas nunca passam de 45% da duração das cenas vizinhas.
- */
+/** Quanto cada transição ocupa (s) antes e depois do corte: [antes, depois]. Usado por three/mundo.js e pela normalização. */
 export const TRANSITION_WINDOW = { deslizar: [0.36, 0.46], subir: [0.4, 0.5], descer: [0.4, 0.5], girar: [0.26, 0.38], cortina: [0.22, 0.26] };
-/** Fração máxima de uma cena que a janela da transição pode ocupar. */
 export const TRANSITION_MAX_SHARE = 0.45;
 /** Tempo mínimo (s) de uma etiqueta na tela antes de a cena começar a sair. */
 export const CALLOUT_READ = 1.1;
 
-/**
- * Instante (segundos desde o começo da cena) em que as etiquetas começam a sair: no corte seco
- * ficam até o fim; nas viagens e no giro saem quando a maquete começa a se mexer.
- */
+/** Instante (s desde o começo da cena) em que as etiquetas saem: no corte, no fim; na viagem e no giro, quando a maquete parte. */
 export function calloutDeadline(transition, dur) {
   if (transition === "zoom") return Math.max(0, dur - 0.2);
   const j = TRANSITION_WINDOW[transition];
@@ -104,7 +85,6 @@ export function calloutDeadline(transition, dur) {
   return Math.max(0, dur - Math.min(j[0], dur * TRANSITION_MAX_SHARE) + 0.1);
 }
 
-/** Como o objeto entra em cena. */
 export const ENTRANCES = [
   { id: "surgir", desc: "cresce do nada com um quique; o padrão" },
   { id: "cair", desc: "cai de cima e amassa de leve ao pousar" },
@@ -116,7 +96,6 @@ export const ENTRANCES = [
   { id: "nenhuma", desc: "já está lá quando a cena abre (cenário, ou objeto que continua da cena anterior)" },
 ];
 
-/** Movimento contínuo depois de entrar. */
 export const MOTIONS = [
   { id: "parado", desc: "fica quieto (cenário, prédios, montanhas)" },
   { id: "flutuar", desc: "sobe e desce devagar (o que está no ar)" },
@@ -138,10 +117,7 @@ export const MOTIONS = [
 /** Movimentos que só um personagem faz por inteiro; em outro objeto viram um quique ou um balanço. */
 export const CHARACTER_MOTIONS = ["falar", "acenar", "apontar", "andar", "comemorar", "pensar", "dancar"];
 
-/**
- * Elenco de personagens 3D (kind "personagem"). Cores em hex; `roupa` é trocada pelo \`color\` do objeto.
- * `cabelo` = penteado (curto, comprido, coque, careca, capacete, antena), `extra` = acessório.
- */
+/** Elenco de personagens 3D. Cores em hex; `roupa` é trocada pelo `color` do objeto. */
 export const CAST = [
   { id: "menino", desc: "garoto de camiseta (protagonista padrão, quem vive o vlog)", emoji: "👦", pele: "#f2c29b", cabelo: ["curto", "#3b2416"], roupa: "#3b82f6", calca: "#2d3a5a", extra: null },
   { id: "menina", desc: "garota de rabo de cavalo", emoji: "👧", pele: "#e9b48c", cabelo: ["comprido", "#5a2e14"], roupa: "#ec4899", calca: "#3a2d5a", extra: null },
@@ -166,9 +142,7 @@ export const EFFECTS = [
   { id: "feixe", desc: "um feixe reto de luz ligando `from` a `to` (laser, raio de luz, conexão)" },
   { id: "seta", desc: "uma seta curva que nasce em `from` e aponta para `to`; só com `from`, aponta de cima para ele" },
 ];
-/** Efeitos que só fazem sentido com um objeto de origem. */
 export const EFFECTS_NEED_FROM = ["feixe", "seta", "aneis", "brilhos"];
-/** Efeitos que precisam de destino. */
 export const EFFECTS_NEED_TO = ["feixe"];
 
 /** Peças para montar um `modelo`. `p` = centro da peça, `s` = tamanho total, `r` = rotação em graus. */
@@ -186,7 +160,7 @@ export const SHAPES = [
   { id: "pedra", desc: "pedra facetada irregular; s = [largura, altura, profundidade]" },
 ];
 
-/** Sinônimos aceitos (a IA às vezes responde em inglês ou com acento): viram o id oficial. */
+/** Sinônimos aceitos (a IA às vezes responde em inglês ou com acento). */
 export const ALIASES = {
   kind: { model: "modelo", custom: "modelo", figure: "figura", emoji: "figura", standee: "figura", objeto: "prop", object: "prop", marcador: "ponto", marker: "ponto", anchor: "ponto", ancora: "ponto", point: "ponto", alvo: "ponto", character: "personagem", boneco: "personagem", pessoa: "personagem", avatar: "personagem", mascote: "personagem", person: "personagem" },
   stage: {
@@ -226,8 +200,7 @@ export const ALIASES = {
   },
 };
 
-/** Nomes de cor que a IA às vezes escreve no lugar do #rrggbb. */
-/** O personagem do elenco pelo nome (aceita apelidos: "garoto", "robô", "avó"...). Desconhecido = o protagonista padrão. */
+/** Personagem do elenco pelo nome (aceita apelidos). Desconhecido = o protagonista padrão. */
 const APELIDOS_CAST = { garoto: "menino", crianca: "menino", boy: "menino", kid: "menino", eu: "menino", narrador: "menino", garota: "menina", girl: "menina", mulher: "menina", moca: "menina",
   homem: "adulto", pai: "adulto", mae: "menina", professor: "adulto", professora: "menina", man: "adulto", avo: "vovo", vovozinha: "vovo", idosa: "vovo", vovô: "vovo", grandma: "vovo",
   cientista: "cientista", scientist: "cientista", medico: "cientista", medica: "cientista", doutor: "cientista", cozinheiro: "chef", cook: "chef", astronaut: "astronauta", robot: "robo", robozinho: "robo", ia: "robo", dinossauro: "dino", dinosaur: "dino", trex: "dino" };
@@ -249,11 +222,7 @@ export const COLOR_NAMES = {
 
 export const ids = (list) => list.map((v) => v.id);
 
-/**
- * Notas de direção de arte por estilo, usadas no guia da IA: o que o renderizador faz sozinho
- * naquele estilo e o que a IA deve preferir. `mono` = o estilo desenha tudo numa tinta só
- * e só o que tem `color` ganha cor.
- */
+/** Notas de direção de arte por estilo, para o guia da IA. `mono` = tudo numa tinta só; só o que tem `color` ganha cor. */
 export const STYLE_NOTES = {
   "Anatomia": { mono: false, look: "manual técnico: maquete em corte sobre papel claro, cores sóbrias, contorno fino e etiquetas numeradas presas a cada peça", tips: "Este estilo é sobre nomear partes: ponha 2 ou 3 `callouts` em quase toda cena e use `stat` para medidas. Prefira palcos em bloco (`terra`, `agua`, `cidade`, `deserto`; `cozinha` ou `sala` para o que é de dentro de casa) ou `bancada`, e câmeras `orbita`, `aproximar` com `focus` e `topo`." },
   "Linhas": { mono: true, look: "traço branco fino no fundo preto, desenhado ao vivo; só o que importa acende em néon", tips: "Poucos objetos (2 a 4), grandes e bem separados: o desenho é feito só de linhas. Dê `color` apenas ao objeto de que a fala trata naquele instante; cada cor quer dizer uma coisa e mantém o significado no vídeo inteiro. Palco `nenhum` ou `mesa`. Efeitos `ondas`, `fluxo` e `feixe` ficam ótimos." },
@@ -273,10 +242,7 @@ export const STYLE_NOTES = {
   "Contorno": { mono: true, look: "desenho técnico de linha preta sobre fundo branco, com linhas de chamada pontilhadas", tips: "Objetos grandes e limpos, de 1 a 3 por cena, palco `nenhum` ou `bancada`. `callouts` em toda cena. Dê `color` só ao detalhe em destaque (vira o traço colorido). Câmeras `orbita`, `topo` e `frente`." },
 };
 
-/**
- * Trilhas: laços em sons/trilha-<id>.mp3, sintetizados por scripts/gerar-sons.mjs (sem licença de terceiros).
- * `chaves`: pedaços de palavra procurados no clima da trilha que a IA escreve no texto do post (`music_mood`).
- */
+/** Trilhas sintetizadas por scripts/gerar-sons.mjs (sem licença de terceiros). `chaves` são buscadas no `music_mood`. */
 export const TRILHAS = [
   { id: "curioso", desc: "lo-fi calmo de piano elétrico", chaves: ["lo-fi", "lofi", "calm", "curios", "leve", "piano", "relax", "suave", "chill", "tranquil", "reflex", "aconcheg"] },
   { id: "energico", desc: "pop animado e acelerado", chaves: ["energ", "animad", "pop", "upbeat", "rápid", "rapid", "danç", "danc", "eletr", "agit", "alegre", "feliz", "motiva", "vibrant"] },
@@ -285,9 +251,9 @@ export const TRILHAS = [
   { id: "misterio", desc: "suspense escuro e lento", chaves: ["mistér", "myster", "suspens", "sombri", "escur", "tens", "dark", "assust", "terror", "enigm", "sinistr", "noturn"] },
 ];
 /** Trilha de cada formato quando o clima pedido não casa com nenhuma. */
-export const TRILHA_DO_FORMATO = { explicativo: "curioso", edit: "energico", historinha: "fofo", lista: "energico", falante: "fofo", vlog: "curioso" };
+export const TRILHA_DO_FORMATO = { explicativo: "curioso", edit: "energico", historinha: "fofo", lista: "energico", cards: "energico", falante: "fofo", vlog: "curioso" };
 
-/** Escolhe a trilha pelo clima escrito ("sem trilha" desliga) e, sem pista nenhuma, pelo formato. Devolve o id ou null. */
+/** Trilha pelo clima escrito ("sem trilha" desliga) ou, sem pista, pelo formato. Devolve o id ou null. */
 export function escolherTrilha(clima, formato) {
   const txt = String(clima ?? "").toLowerCase();
   if (/^\s*(sem|nenhuma|desligad|off|none)\b/.test(txt)) return null;
@@ -299,5 +265,4 @@ export function escolherTrilha(clima, formato) {
   return melhor ?? TRILHA_DO_FORMATO[formato] ?? "curioso";
 }
 
-/** Efeitos sonoros em sons/sfx-<id>.mp3 (o renderizador decide onde tocam: overlay/Som.jsx). */
 export const SFX = ["whoosh", "subida", "pop", "baque", "ding", "tique"];

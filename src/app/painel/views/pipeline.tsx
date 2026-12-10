@@ -12,14 +12,11 @@ import type { Voice } from "@/lib/voices";
 
 const PIPE = SKILLS.filter((s) => s.ready);
 
-/** Estado do agente, com as mesmas palavras da moldura: online, desatualizado, desligado, não conectado. */
 export type AgentState = "online" | "offline" | "outdated" | "none";
 export const agentStateOf = (ai: AiStatus): AgentState => (!ai.engines.length && !ai.online ? "none" : !ai.online ? "offline" : ai.outdated ? "outdated" : "online");
 
 export type SocialStatus = {
-  /** como as postagens saem: pelo navegador do agente ou pelas APIs oficiais */
   via: "navegador" | "api";
-  /** contas conectadas pela API (provider e nome exibido) */
   accounts: { provider: string; name: string }[];
 };
 
@@ -36,7 +33,6 @@ export function PipelineView({
   videos: VideoRow[];
   channels: { id: string; handle: string }[];
   defaultVoice?: string | null;
-  /** vozes da ElevenLabs da conta conectada */
   voices?: Voice[];
   ai: AiStatus;
   social: SocialStatus;
@@ -57,7 +53,6 @@ export function PipelineView({
         <StatusStrip ai={ai} agent={agent} social={social} videos={videos} />
 
         {empty ? (
-          // primeiro vídeo: o formulário aberto na página e, ao lado (embaixo no celular), o que vem depois
           <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
             <NewVideoPanel inline channels={channels} defaultVoice={defaultVoice} voices={voices} ai={ai} agent={agent} />
             <HowItWorks />
@@ -78,7 +73,6 @@ export function PipelineView({
 /* ------------------------------------------------------------------ faixa de estado */
 
 function StatusStrip({ ai, agent, social, videos }: { ai: AiStatus; agent: AgentState; social: SocialStatus; videos: VideoRow[] }) {
-  // agente
   const choice = aiOf(ai.ai_default);
   const engine = ai.engine && ai.engine in ENGINES ? ENGINES[ai.engine as EngineId].short : null;
   const aiLabel = choice ? choice.name : engine ? `Automático (${engine})` : "Automático";
@@ -90,7 +84,6 @@ function StatusStrip({ ai, agent, social, videos }: { ai: AiStatus; agent: Agent
   };
   const a = AGENT[agent];
 
-  // redes
   const names = social.accounts.map((x) => x.name);
   const net =
     social.via === "navegador"
@@ -99,7 +92,6 @@ function StatusStrip({ ai, agent, social, videos }: { ai: AiStatus; agent: Agent
         ? { href: "/painel/conectores", title: `${names.length} rede${names.length > 1 ? "s" : ""} conectada${names.length > 1 ? "s" : ""}`, sub: names.join(", ") }
         : { href: "/painel/conectores", title: "Nenhuma rede conectada", sub: "Conecte para postar daqui" };
 
-  // produção
   const ready = videos.filter((v) => v.pronto).length;
   const running = videos.filter((v) => v.jobs.length > 0).length;
   const failed = videos.filter((v) => v.failed.length > 0).length;
@@ -156,7 +148,6 @@ function StripCell({ href, lead, title, sub, subClass }: { href: string; lead: R
   );
 }
 
-/** Tela vazia: as etapas por que cada vídeo passa, para quem está começando. */
 function HowItWorks() {
   return (
     <aside aria-labelledby="como-funciona" className="ui-card ui-card-md grid gap-4 xl:sticky xl:top-8">
@@ -183,7 +174,6 @@ function HowItWorks() {
   );
 }
 
-/** Cores da barra de etapas (só a partir do tablet; no celular as dicas ficam nos rótulos de acessibilidade). */
 function Legend() {
   const items: [string, string][] = [
     ["bg-ok", "aprovada"],
@@ -206,7 +196,6 @@ function Legend() {
 
 /* ------------------------------------------------------------------ carregando */
 
-/** Esqueleto da tela enquanto o banco é lido (fallback do <Suspense> da página). */
 export function PipelineSkeleton() {
   return (
     <>

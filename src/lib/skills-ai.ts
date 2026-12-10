@@ -7,12 +7,10 @@ import { LANGUAGES, voiceOf, voiceSpec } from "@/lib/voices";
 import { aiOf, formatOf, type SkillSlug } from "@/lib/content";
 import { LEGACY_OUTPUT_ERROR, LEGACY_SCENES_ERROR, isLegacyScenes } from "@/lib/scene-graph";
 import { compactWords, sceneTimings, type TimedWord } from "@/lib/timing";
-// direção de cena v2: esquema, guia e normalização (importados por caminho relativo, como o scene-v2 importa o vocabulário)
 import { SceneGraph, normalizeSceneGraph, sceneGuide, type SceneGraphData } from "./scene-v2";
 import { CATEGORIAS } from "../../public/agent-render/props/index.js";
 import { CAMERAS, EFFECTS, ENTRANCES, MOTIONS, SHAPES, STAGES, STYLE_NOTES } from "../../public/agent-render/vocab.js";
 
-/** Caminho de um arquivo no armazenamento local: "<id do vídeo>/<nome>". */
 const MEDIA_PATH = /^[0-9a-f-]{36}\/[\w.-]+$/;
 
 /* ------------------------------------------------ formatos de saída */
@@ -59,43 +57,34 @@ export const Schemas = {
     hashtags: z.array(z.string()).describe("De 5 a 8 hashtags, sem o símbolo #"),
     music_mood: z.string().describe("Clima da trilha sonora, em uma frase"),
   }),
-  // áudio gravado no computador do usuário e enviado para o armazenamento
   narracao: z.object({
     audio_path: z.string().regex(MEDIA_PATH),
     duration_seconds: z.number(),
     voice: z.string(),
-    /** as falas gravadas, uma por cena (anotadas pelo servidor: é o texto exato que virou áudio) */
+    /** anotadas pelo servidor: o texto exato que virou áudio */
     script: z.array(z.string()).optional(),
   }),
-  // tempos palavra a palavra, tirados da narração pelo Whisper
   sincronia: z.object({
     text: z.string(),
     words: z.array(z.object({ start: z.number(), end: z.number(), text: z.string() })),
   }),
-  // direção de cena (v2, src/lib/scene-v2.ts): palcos, objetos e movimentos de cada cena, no tempo da narração
   cenas: SceneGraph,
-  // vídeo final renderizado no computador do usuário
   animacao: z.object({
     video_path: z.string().regex(MEDIA_PATH),
     duration_seconds: z.number(),
     scenes: z.number(),
-    /** capa do vídeo (JPG enviado junto do mp4, a partir do agente 8); capa com caminho estranho é ignorada, o vídeo não */
+    /** capa com caminho estranho é ignorada, o vídeo não */
     poster_path: z.string().regex(MEDIA_PATH).optional().catch(undefined),
   }),
 };
 
-/**
- * Voz fixa da narração (neural da Microsoft). Todos os vídeos saem com ela.
- * Outras em português: pt-BR-FranciscaNeural, pt-BR-ThalitaNeural. Troque por NARRATION_VOICE.
- */
+/** Voz neural da Microsoft usada na narração. Troque por NARRATION_VOICE. */
 export const NARRATION_VOICE = process.env.NARRATION_VOICE || "pt-BR-AntonioNeural";
 
-/** Etapas que não são texto de IA: voz (tts), transcrição (stt) e render. */
 export const JOB_KIND: Partial<Record<AiSkill, "tts" | "stt" | "render">> = { narracao: "tts", sincronia: "stt", animacao: "render" };
 export type AiSkill = keyof typeof Schemas;
 export type SkillOutput<S extends AiSkill = AiSkill> = z.infer<(typeof Schemas)[S]>;
 export const isAiSkill = (s: string): s is AiSkill => s in Schemas;
-/** Etapas que o usuário pode corrigir à mão no estúdio. */
 export const EDITABLE: AiSkill[] = ["ganchos", "roteiro", "storyboard", "legenda"];
 
 export type VideoContext = {
@@ -103,19 +92,16 @@ export type VideoContext = {
   style: string;
   mode: "rapido" | "caprichado";
   handle?: string | null;
-  /** saídas já prontas das etapas anteriores */
   steps: Partial<Record<SkillSlug, unknown>>;
-  /** índice do gancho escolhido pelo usuário */
   hookChoice?: number;
-  /** voz da narração (define também o idioma do vídeo) */
+  /** define também o idioma do vídeo */
   voice?: string | null;
-  /** formato do vídeo: muda a estrutura do roteiro e o render */
   format?: string | null;
-  /** IA escolhida para o vídeo; null = automático (só importa no modo reserva pela API) */
+  /** null = automático (só importa no modo reserva pela API) */
   ai?: string | null;
 };
 
-/** Como cada formato conta a história. Vai junto em ganchos, roteiro, storyboard e direção de cena. */
+/** Vai junto em ganchos, roteiro, storyboard e direção de cena. */
 const FORMAT_BRIEF: Record<string, { name: string; script: string; scenes: string; visual: string }> = {
   explicativo: {
     name: "Explicativo 3D",
@@ -151,6 +137,13 @@ const FORMAT_BRIEF: Record<string, { name: string; script: string; scenes: strin
     scenes: "Cada cena é uma página do livro.",
     visual: "Páginas de livro ilustrado: o personagem e os objetos como figuras grandes e simples sobre papel, uma ação por página.",
   },
+  cards: {
+    name: "Lista em cards (ritmo de reels de ferramentas)",
+    script:
+      "Lista narrada rápida, no tom de quem mostra achados para um amigo: abra dizendo o que são e quantos (\"Essas são as 7 skills do Claude que estão explodindo no GitHub agora.\") com um benefício imediato (\"é tudo de graça\"); depois cada item com o nome e UMA frase concreta do que ele faz por quem ouve (\"A primeira é a Hallmark: tira a cara de feito por IA do seu site.\"). Guarde a favorita ou a mais forte para o fim (\"e a sétima é a minha favorita\"), feche com um número que soma tudo e uma chamada para comentar uma palavra (\"Quer o link de cada uma? Comenta 7 que eu te mando no direct.\"). Frases curtas, fala corrida, sem enrolação entre os itens.",
+    scenes: "Uma cena por item, mais a abertura e o fecho (de 6 a 10 itens).",
+    visual: "Fundo escuro com brilho colorido, barra de capítulos no alto, a fala escrita na tela palavra por palavra e um cartão de interface no centro (ícone do item, contador ou janela de app).",
+  },
   lista: {
     name: "Top lista (contagem regressiva)",
     script:
@@ -161,16 +154,14 @@ const FORMAT_BRIEF: Record<string, { name: string; script: string; scenes: strin
 };
 export const formatBrief = (f?: string | null) => FORMAT_BRIEF[f ?? "explicativo"] ?? FORMAT_BRIEF.explicativo;
 
-/**
- * Tamanho do roteiro. A voz fala umas 2,5 palavras por segundo já contando as pausas;
- * no edit, de frases muito curtas, cada ponto final vira quase um segundo de pausa e a conta cai para ~1,9.
- */
+/** A voz fala ~2,5 palavras por segundo com as pausas; no edit, de frases muito curtas, ~1,9. */
 function scriptSize(ctx: VideoContext) {
   const deep = ctx.mode === "caprichado";
   const edit = ctx.format === "edit";
-  const [min, max] = edit ? [25, 40] : deep ? [60, 90] : [35, 50];
-  const rate = edit ? 1.9 : 2.5;
-  const scenes = ctx.format === "lista" ? "7" : edit ? "10 a 16" : deep ? "12 a 18" : "7 a 11";
+  const cards = ctx.format === "cards";
+  const [min, max] = edit ? [25, 40] : cards ? (deep ? [65, 85] : [50, 70]) : deep ? [60, 90] : [35, 50];
+  const rate = edit ? 1.9 : cards ? 3 : 2.5;
+  const scenes = ctx.format === "lista" ? "7" : cards ? "8 a 12" : edit ? "10 a 16" : deep ? "12 a 18" : "7 a 11";
   const five = (n: number) => Math.round(n / 5) * 5;
   return { min, max, rate, scenes, words: [five(min * rate), five(max * rate)] as const };
 }
@@ -190,17 +181,13 @@ const pretty = (v: unknown) => JSON.stringify(v, null, 2);
 const STYLE_NAMES = Object.keys(STYLE_NOTES);
 const styleKey = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 
-/**
- * Estilo que o renderizador desenha: um dos 16 de public/agent-render/vocab.js (STYLE_NOTES), achado também
- * sem acento ou caixa. Nome desconhecido vira "Isométrico", como o próprio renderizador faz (styles/temas.js).
- */
+/** Um dos 16 estilos de vocab.js (STYLE_NOTES), achado também sem acento ou caixa; desconhecido vira "Isométrico", como no renderizador. */
 export function renderStyle(style: string | null | undefined): string {
   if (style && STYLE_NAMES.includes(style)) return style;
   const key = styleKey(style ?? "");
   return STYLE_NAMES.find((name) => key && styleKey(name) === key) ?? "Isométrico";
 }
 
-/** Cabeçalho comum a todas as etapas: o que é o vídeo. */
 function header(ctx: VideoContext) {
   const fmt = formatBrief(ctx.format);
   return [
@@ -214,7 +201,7 @@ function header(ctx: VideoContext) {
     .join("\n");
 }
 
-/** Pesquisa na web. No computador é um passo só; pela API vira relatório + organização. */
+/** No computador é um passo só; pela API vira relatório + organização. */
 function researchTask(ctx: VideoContext) {
   const count = ctx.mode === "caprichado" ? "6 a 8" : "4 a 6";
   return `${header(ctx)}
@@ -234,10 +221,7 @@ Para cada fato, guarde o título e a URL exata da página que você leu, e não 
 Em "angle", escreva em uma frase o ângulo mais contraintuitivo do tema, aquele que faz alguém parar e pensar "espera, como assim?". É por ele que o vídeo vai começar. Em cada "claim", uma frase curta que se sustenta sozinha, com o número ou a comparação dentro.`;
 }
 
-/*
- * O que o storyboard pode pedir, tirado do vocabulário do renderizador (public/agent-render/vocab.js e props/):
- * um palco, prop ou efeito novo lá aparece aqui sozinho.
- */
+/* Tirado do vocabulário do renderizador: um palco, prop ou efeito novo lá aparece aqui sozinho. */
 const idsOf = (list: { id: string }[], skip: string[] = []) => list.map((v) => v.id).filter((id) => !skip.includes(id)).join(", ");
 const PROP_LIBRARY = (CATEGORIAS as { nome: string; props: { nome: string }[] }[])
   .map((cat) => `${cat.nome.toLowerCase()}: ${cat.props.map((p) => p.nome).join(", ")}`)
@@ -252,7 +236,6 @@ const STORY_PIECES_3D = [
 const STORY_PIECES_2D =
   "- Cada cena tem só três peças: um título curto, de uma a três figuras (emojis grandes, de leitura imediata) e, quando a fala diz um número, um número em destaque. Não há palco, setas, partículas, etiquetas presas a objetos nem movimento de câmera.";
 
-/** O pedido de cada etapa de texto (sem a instrução de formato, que depende de onde roda). */
 function task(skill: AiSkill, ctx: VideoContext, report?: string): string {
   const fmt = formatBrief(ctx.format);
   const flat = formatOf(ctx.format).render === "2d";
@@ -304,7 +287,7 @@ Sua etapa: roteiro. Escreva a narração completa do vídeo, cena por cena. O qu
 
 Tamanho: de ${size.min} a ${size.max} segundos, em ${size.scenes} cenas. A voz fala cerca de ${String(size.rate).replace(".", ",")} palavras por segundo já contando as pausas, então o roteiro inteiro tem de ${size.words[0]} a ${size.words[1]} palavras. Conte as palavras antes de entregar: roteiro comprido é o erro mais comum, e o vídeo que passa do tempo perde gente no fim.${fmt.scenes ? ` ${fmt.scenes}` : ""}${ctx.format === "edit" ? "" : " Cada cena tem de 3 a 7 segundos de fala (umas 8 a 18 palavras): mais longa que isso, a imagem fica parada tempo demais e a atenção cai; mais curta, não dá tempo de ler a tela. A exceção é a cena do gancho, que dura só o que o gancho dura."}
 
-Estrutura, pensada para a pessoa ficar até o fim${["lista", "historinha", "falante", "vlog"].includes(ctx.format ?? "") ? " (adapte ao formato descrito acima, que manda na ordem das cenas)" : ""}:
+Estrutura, pensada para a pessoa ficar até o fim${["lista", "historinha", "falante", "vlog", "cards"].includes(ctx.format ?? "") ? " (adapte ao formato descrito acima, que manda na ordem das cenas)" : ""}:
 1. Gancho (cena 1): o gancho escolhido, palavra por palavra, e só ele.
 2. Promessa (cena 2): uma frase que diz o que a pessoa ganha se ficar, sem entregar a resposta. É ela que transforma curiosidade em compromisso ("E o motivo está dentro do seu olho.").
 3. Desenvolvimento: uma ideia por cena, cada cena puxando a seguinte. Comece pelo que a pessoa já conhece e leve até o que ela não sabe.
@@ -381,11 +364,10 @@ Sua etapa: texto do post. Escreva o que acompanha o vídeo na hora de publicar, 
     case "narracao":
     case "sincronia":
     case "animacao":
-      return ""; // montadas em buildJob
+      return "";
   }
 }
 
-/** Duração da narração gravada (ou a melhor estimativa, se ela ainda não existe). */
 export function narrationSeconds(ctx: VideoContext) {
   const voice = ctx.steps.narracao as SkillOutput<"narracao"> | undefined;
   const sync = ctx.steps.sincronia as SkillOutput<"sincronia"> | undefined;
@@ -393,14 +375,13 @@ export function narrationSeconds(ctx: VideoContext) {
   return voice?.duration_seconds || sync?.words.at(-1)?.end || script?.duration_seconds || 45;
 }
 
-/** As falas na ordem em que foram gravadas: é por elas que as cenas são cortadas. */
+/** É por elas que as cenas são cortadas. */
 export function spokenLines(ctx: VideoContext): string[] {
   const voice = ctx.steps.narracao as SkillOutput<"narracao"> | undefined;
   if (voice?.script?.length) return voice.script;
   return ((ctx.steps.roteiro as SkillOutput<"roteiro"> | undefined)?.scenes ?? []).map((s) => s.narration.trim());
 }
 
-/** Direção de cena: o storyboard vira peças, posições e tempos exatos. */
 function cenasTask(ctx: VideoContext) {
   const fmt = formatBrief(ctx.format);
   const story = (ctx.steps.storyboard as SkillOutput<"storyboard"> | undefined)?.scenes ?? [];
@@ -450,20 +431,12 @@ Guia das peças do renderizador (em caso de dúvida entre o guia e o que está a
 ${sceneGuide({ format: formatOf(ctx.format).id, style: renderStyle(ctx.style), duration, language })}`;
 }
 
-/**
- * Ajusta a direção de cena à narração gravada antes de salvar ou renderizar: normalização da v2 (tempos,
- * sinônimos, limites, ids, sobreposição). Aceita qualquer entrada e nunca falha. Não use numa direção de
- * cena do motor antigo (isLegacyScenes): ela viraria cenas vazias.
- */
+/** Normalização da v2 contra a narração gravada. Não use numa direção de cena do motor antigo: viraria cenas vazias. */
 export function fitScenes(graph: unknown, ctx: VideoContext): SceneGraphData {
   return normalizeSceneGraph(graph, { duration: narrationSeconds(ctx), format: formatOf(ctx.format).id });
 }
 
-/**
- * Confere a direção de cena que a IA devolveu (pelo agente ou pela API) e devolve já normalizada, pronta para salvar.
- * Recusa o formato do motor antigo (tarefa pedida antes da atualização) e resposta sem nenhuma cena, que a
- * normalização transformaria num vídeo vazio.
- */
+/** Recusa o formato do motor antigo e resposta sem cenas (a normalização faria um vídeo vazio). */
 export function acceptScenes(raw: unknown, ctx: VideoContext): { ok: true; graph: SceneGraphData } | { ok: false; error: string } {
   if (isLegacyScenes(raw)) return { ok: false, error: LEGACY_OUTPUT_ERROR };
   const scenes = raw && typeof raw === "object" ? (raw as { scenes?: unknown }).scenes : null;
@@ -474,10 +447,8 @@ export function acceptScenes(raw: unknown, ctx: VideoContext): { ok: true; graph
   return parsed.success ? { ok: true, graph: parsed.data } : { ok: false, error: "As cenas vieram em um formato inesperado. Tente rodar de novo." };
 }
 
-/** A direção de cena salva é do motor antigo e não pode ir para o renderizador novo. */
 export const hasLegacyScenes = (ctx: VideoContext) => isLegacyScenes(ctx.steps.cenas);
 
-/** JSON Schema de uma saída, do jeito que os programas locais aceitam. */
 function jsonSchemaOf(schema: z.ZodType): Record<string, unknown> {
   let full: Record<string, unknown>;
   try {
@@ -495,47 +466,30 @@ function jsonSchemaOf(schema: z.ZodType): Record<string, unknown> {
 const jsonOnly = (schema: object) =>
   `Responda somente com um objeto JSON válido, sem texto antes ou depois e sem bloco de código, seguindo este JSON Schema:\n${JSON.stringify(schema)}`;
 
-/**
- * O que a tarefa de render ("animacao") leva em `job.schema` para o agente (public/agent.mjs, versão 8 em diante).
- * O agente monta com isto o props.json do renderizador: { style, format, topic, graph, words,
- * audio: <arquivo baixado de audio_path>, durationInFrames: calculado de `duration`, fps: 30 }.
- * O agente confere de novo que as cenas são da v2 (title e objects) antes de renderizar.
- */
+/** O que a tarefa "animacao" leva em `job.schema` (public/agent.mjs ≥ 8) para montar o props.json do renderizador. */
 export type RenderSpec = {
-  /** um dos 16 estilos de vocab.js (STYLE_NOTES) */
   style: string;
-  /** "explicativo" | "falante" | "vlog" (3D) | "edit" | "historinha" | "lista" (2D) */
   format: string;
   topic: string;
-  /** direção de cena v2 já normalizada (null só se a etapa não existir, o que o painel não deixa acontecer) */
   graph: SceneGraphData | null;
-  /** narração no armazenamento local ("<id do vídeo>/<arquivo>") */
   audio_path: string;
-  /** palavras com o segundo em que começam e terminam */
   words: TimedWord[];
-  /** duração da narração em segundos */
   duration: number;
-  /** clima da trilha escrito no texto do post: o renderizador escolhe a trilha por ele ("" = a do formato) */
+  /** clima da trilha ("" = a do formato) */
   music_mood: string;
 };
 
-/**
- * Monta a tarefa para rodar no computador do usuário (Claude Code ou Codex de lá).
- * Diferente do modo servidor, a pesquisa é um passo só: o programa local já tem busca na web.
- */
+/** Tarefa para o computador do usuário. A pesquisa é um passo só: o programa local já tem busca na web. */
 export function buildJob(skill: AiSkill, ctx: VideoContext): { kind: "llm" | "tts" | "stt" | "render"; web: boolean; schema: object; prompt: string } {
-  // voz: o "prompt" é o próprio texto a ser falado, cena a cena
   if (skill === "narracao") {
     const scenes = (ctx.steps.roteiro as SkillOutput<"roteiro"> | undefined)?.scenes ?? [];
     return { kind: "tts", web: false, schema: voiceSpec(ctx.voice ?? NARRATION_VOICE, elevenVoices()), prompt: scenes.map((s) => s.narration.replace(/\s+/g, " ").trim()).join("\n") };
   }
-  // legendas: o "prompt" é o caminho do áudio da narração; o idioma vem da voz
   if (skill === "sincronia") {
     const language = voiceOf(ctx.voice).lang.slice(0, 2).toLowerCase();
     return { kind: "stt", web: false, schema: { language }, prompt: (ctx.steps.narracao as SkillOutput<"narracao"> | undefined)?.audio_path ?? "" };
   }
-  // animação: só render. As cenas já foram dirigidas (etapa "cenas") e vão normalizadas para o renderizador v2
-  // (public/agent-render/run.mjs). Direção de cena do motor antigo nunca vai: viraria um vídeo vazio.
+  // animação: só render. Direção de cena do motor antigo nunca vai: viraria um vídeo vazio.
   if (skill === "animacao") {
     if (hasLegacyScenes(ctx)) throw new SkillError(LEGACY_SCENES_ERROR);
     const voice = ctx.steps.narracao as SkillOutput<"narracao"> | undefined;
@@ -565,17 +519,13 @@ const DEFAULT_API_MODEL = "claude-opus-5-5";
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 const WITH_FALLBACK = new Set(["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5"]);
 
-/**
- * Modelo da API para um vídeo: o do Claude escolhido (no vídeo ou como padrão do painel).
- * Escolhas do Codex, "automático" e apelidos sem id de API usam o Opus.
- */
+/** Modelo do Claude escolhido; Codex, "automático" e apelidos sem id de API usam o Opus. */
 export function apiChoice(ai: string | null | undefined): { ai: string; model: string } {
   const choice = aiOf(ai);
   return choice?.engine === "claude" && choice.api ? { ai: choice.id, model: choice.api } : { ai: "claude:opus", model: DEFAULT_API_MODEL };
 }
 
 const fallbackParams = (model: string) => (WITH_FALLBACK.has(model) ? { betas: [FALLBACK_BETA], fallbacks: "default" as const } : {});
-/** A direção de cena sempre no esforço alto; as outras seguem o modo do vídeo. */
 const effortFor = (skill: AiSkill, ctx: VideoContext) => (skill === "cenas" || ctx.mode === "caprichado" ? ("high" as const) : ("medium" as const));
 
 export class SkillError extends Error {}
@@ -588,7 +538,6 @@ function anthropic() {
   return (client ??= new Anthropic());
 }
 
-/** Etapa 1 da pesquisa: busca na web e devolve um relatório em texto com as fontes. */
 async function researchOnWeb(ctx: VideoContext, model: string) {
   const deep = ctx.mode === "caprichado";
   const messages: Anthropic.Beta.BetaMessageParam[] = [
@@ -620,7 +569,7 @@ Por enquanto, entregue um relatório em texto: cada fato em uma frase, seguido d
   throw new SkillError("A pesquisa demorou demais. Tente de novo.");
 }
 
-/** Primeiro objeto JSON de um texto (o modelo às vezes embrulha em um bloco de código). */
+/** O modelo às vezes embrulha o JSON em um bloco de código. */
 function extractJson(text: string): unknown {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
@@ -632,10 +581,7 @@ function extractJson(text: string): unknown {
   }
 }
 
-/**
- * Direção de cena pela API. O formato das cenas é grande demais para a saída estruturada da API,
- * então o JSON é pedido no texto e conferido aqui, como no computador.
- */
+/** O formato das cenas é grande demais para a saída estruturada da API: o JSON vem no texto e é conferido aqui. */
 async function directScenes(ctx: VideoContext, model: string): Promise<SkillOutput<"cenas">> {
   const schema = jsonSchemaOf(Schemas.cenas);
   const res = await anthropic()
@@ -655,7 +601,7 @@ async function directScenes(ctx: VideoContext, model: string): Promise<SkillOutp
   return accepted.graph;
 }
 
-/** Roda uma etapa de texto pela API (AI_SERVER_FALLBACK=1), no modelo do Claude escolhido para o vídeo. */
+/** Modo reserva (AI_SERVER_FALLBACK=1), no modelo do Claude escolhido para o vídeo. */
 export async function runSkill<S extends AiSkill>(skill: S, ctx: VideoContext): Promise<SkillOutput<S>> {
   if (JOB_KIND[skill]) throw new SkillError("Esta etapa só roda no computador conectado.");
   const { model } = apiChoice(ctx.ai);

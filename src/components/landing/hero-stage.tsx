@@ -16,10 +16,7 @@ const STEPS = [
   ["Render 3D", "1080 × 1920", "#7fa58b"],
 ] as const;
 
-/**
- * O palco do herói: à esquerda o painel recebe o tema e acende as etapas;
- * à direita o quadro 9:16 toca o vídeo que saiu daquele tema.
- */
+/** À esquerda o painel recebe o tema e acende as etapas; à direita o quadro 9:16 toca o vídeo. */
 export function HeroStage({ clips }: { clips: HeroClip[] }) {
   const reduced = useReducedMotion();
   const [clip, setClip] = useState(0);
@@ -51,12 +48,10 @@ export function HeroStage({ clips }: { clips: HeroClip[] }) {
 
   return (
     <div className="relative grid gap-3 rounded-[28px] bg-surface p-3 md:grid-cols-[minmax(0,1fr)_auto]">
-      {/* o mascote em pé na borda do cartão: curioso enquanto as etapas rodam, contente quando o vídeo sai */}
       <div aria-hidden className="pointer-events-none absolute -top-[59px] left-5 size-16 sm:-top-[89px] sm:left-8 sm:size-24">
         <Buddy mood={done >= STEPS.length ? "happy" : "curious"} />
       </div>
 
-      {/* painel */}
       <div className="order-2 flex min-w-0 flex-col rounded-[20px] bg-bg2 p-5 text-left sm:p-7 md:order-1">
         <div className="flex items-center justify-between gap-4 font-mono text-[11px] tracking-[0.08em] text-muted uppercase">
           <span>Novo vídeo</span>
@@ -103,7 +98,6 @@ export function HeroStage({ clips }: { clips: HeroClip[] }) {
         )}
       </div>
 
-      {/* o quadro 9:16 */}
       <div className="order-1 grid h-[min(520px,62svh)] place-items-center overflow-hidden rounded-[20px] bg-accent px-6 py-6 md:order-2 md:h-[560px] md:px-10">
         <HeroFrame clips={clips} onIndex={onIndex} />
       </div>

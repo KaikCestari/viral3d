@@ -1,20 +1,12 @@
-// Movimento dos objetos: entrada e movimento contínuo, como função pura do tempo.
-// O Remotion desenha os quadros em paralelo e fora de ordem: nada aqui guarda estado.
-// Usado pela maquete (three/Objeto.jsx) e pelas etiquetas (overlay/), que precisam saber onde o objeto está.
+// Movimento dos objetos (entrada e contínuo) como função pura do tempo. Usado pela maquete e pelas etiquetas.
 import { RAD, easeIn, easeOut, easeOutBack, prog, rnd, springAt } from "../lib/util.js";
 
-/** O que o boneco faz sozinho; nos outros objetos, o movimento parecido. */
 const PERSONAGEM_FAZ = new Set(["falar", "acenar", "apontar", "andar", "comemorar", "pensar", "dancar", "parado"]);
 const PARECIDO = { acenar: "balancar", apontar: "parado", andar: "balancar", comemorar: "quicar", pensar: "parado", dancar: "quicar" };
 
 const SUMIDO = { visivel: false, pos: [0, 0, 0], rot: [0, 0, 0], esc: [0.001, 0.001, 0.001], k: 0 };
 
-/**
- * Estado de um objeto no instante t (segundos desde o começo da cena).
- *   o    objeto do grafo (x, y, z, size, yaw, enter, at, motion)
- *   ctx  { semente, entradaPadrao }
- * Devolve { visivel, pos, rot (radianos), esc (multiplica o tamanho), k (0..1 da entrada) }.
- */
+/** Estado de um objeto no instante t (s desde o começo da cena): { visivel, pos, rot (rad), esc, k (0..1 da entrada) }. */
 export function animar(o, t, ctx = {}) {
   const entrada = o.enter === "surgir" && ctx.entradaPadrao ? ctx.entradaPadrao : o.enter;
   const te = t - o.at;
@@ -28,7 +20,7 @@ export function animar(o, t, ctx = {}) {
     k = prog(te, 0, 0.5);
     switch (entrada) {
       case "cair": {
-        // cai de pouco acima (1,3) e nasce durante a primeira metade da queda: de 2,4 o objeto atravessava o título
+        // cai de pouco acima (1,3): de 2,4 o objeto atravessava o título
         const queda = prog(te, 0, 0.3);
         py += (1 - easeIn(queda)) * 1.3;
         const pouso = springAt(te - 0.3, { freq: 3.2, damp: 0.4 });
@@ -68,7 +60,6 @@ export function animar(o, t, ctx = {}) {
         break;
       }
       default: {
-        // surgir
         const s = springAt(te, { freq: 2.5, damp: 0.48 });
         sx = sy = sz = s;
       }
@@ -77,7 +68,6 @@ export function animar(o, t, ctx = {}) {
 
   const ti = entrada === "nenhuma" ? t + 20 : Math.max(0, te);
   const fase = rnd(ctx.semente ?? o.id, 7) * Math.PI * 2;
-  // movimentos de personagem: o boneco (three/Boneco.jsx) mexe os membros; num objeto qualquer viram algo parecido
   const mov = o.kind === "personagem" && PERSONAGEM_FAZ.has(o.motion) ? "personagem" : (PARECIDO[o.motion] ?? o.motion);
   switch (mov) {
     case "personagem":

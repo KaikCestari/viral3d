@@ -1,6 +1,4 @@
 // Fundo do vídeo (DOM, atrás da tela 3D transparente) e a cortina de transição.
-// O fundo traduz a cor de céu da cena no jeito de cada estilo: degradê pastel, papel com grade,
-// estúdio escuro com brilho, pôr do sol facetado...
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import { clamp, cleanHex, darken, easeInOut, lighten, luma, mix, rgba, rnd, tune } from "../lib/util.js";
@@ -92,7 +90,7 @@ export function Fundo({ tema, fundo, topo = 0 }) {
           {f.topo ? <AbsoluteFill style={{ background: `linear-gradient(180deg, ${mix(f.cor, ceu ? mix("#cfdbe6", viva, 0.5) : "#cfdbe6", f.topo + (ceu ? 0.2 * peso : 0))} 0%, ${rgba(f.cor, 0)} 52%)` }} /> : null}
           {f.grade ? <AbsoluteFill style={{ backgroundImage: `linear-gradient(${f.corGrade} 2px, transparent 2px), linear-gradient(90deg, ${f.corGrade} 2px, transparent 2px)`, backgroundSize: `${f.grade}px ${f.grade}px` }} /> : null}
           {viva && f.bloco ? (() => {
-            // o bloco de cor começa numa linha da grade logo abaixo do título e do número (nunca por trás deles)
+            // o bloco de cor começa numa linha da grade abaixo do título e do número
             const y = Math.max(f.grade * 6, Math.ceil((topo + 12) / f.grade) * f.grade);
             return <div style={{ position: "absolute", left: f.grade * 4, top: y, width: f.grade * 5, height: Math.max(f.grade * 3, f.grade * 12 - y), background: viva, opacity: f.bloco * peso }} />;
           })() : null}
@@ -129,7 +127,7 @@ export function Fundo({ tema, fundo, topo = 0 }) {
       break;
     }
     case "galeria": {
-      // galeria é sempre penumbra: um céu claro pedido pela cena vira uma parede funda do mesmo matiz (o ouro do texto precisa de contraste)
+      // galeria é sempre penumbra: o ouro do texto precisa de contraste
       const c = ceu ? mix(ceu, "#0e0b08", Math.min(0.78, Math.max(0, (luma(ceu) - 0.1) * 1.2))) : f.parede;
       base = `radial-gradient(85% 55% at 50% 40%, ${lighten(c, 0.08)} 0%, ${c} 38%, ${darken(c, 0.72)} 100%)`;
       extras = (

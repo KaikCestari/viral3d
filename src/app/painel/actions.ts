@@ -10,10 +10,9 @@ import { connectEleven, disconnectEleven, elevenVoices, refreshEleven } from "@/
 import { VOICES } from "@/lib/voices";
 import { FORMATS, aiOf } from "@/lib/content";
 
-/** Resposta dos formulários. `id`: o que acabou de ser criado (createVideo devolve o vídeo, para o recado oferecer "Abrir"). */
+/** `id`: o que acabou de ser criado (para o recado oferecer "Abrir"). */
 export type FormState = { error?: string; ok?: boolean; id?: string };
 
-/** Voz do catálogo ou da conta da ElevenLabs conectada. */
 const knownVoice = (id: unknown): id is string => typeof id === "string" && (VOICES.some((v) => v.id === id) || elevenVoices().some((v) => v.id === id));
 
 export async function createVideo(_: FormState, form: FormData): Promise<FormState> {
@@ -28,11 +27,10 @@ export async function createVideo(_: FormState, form: FormData): Promise<FormSta
     mode: form.get("mode") === "caprichado" ? "caprichado" : "rapido",
     channel_id: store.channels().some((c) => c.id === channel) ? channel : null,
     voice: knownVoice(form.get("voice")) ? String(form.get("voice")) : null,
-    // IA do vídeo: id do catálogo ou "claude:<modelo>" / "codex:<modelo>"; vazio = automático (padrão do painel)
+    // "claude:<modelo>" / "codex:<modelo>" ou id do catálogo; vazio = automático
     ai: aiOf(String(form.get("ai") ?? "").trim())?.id ?? null,
     autopilot,
   });
-  // "sem perguntas": a primeira etapa já entra na fila; as outras vêm em sequência
   if (autopilot) enqueueSkill(id, "pesquisa");
   revalidatePath("/painel");
   return { ok: true, id };
@@ -58,7 +56,6 @@ export async function signOut() {
   redirect(passwordRequired() ? "/entrar" : "/");
 }
 
-/** Regras de publicação automática. */
 export async function savePublishSettings(_: FormState, form: FormData): Promise<FormState> {
   const targets = TARGET_IDS.filter((t) => form.get(`target_${t}`) === "on");
   const time = String(form.get("post_time") ?? "18:00");
@@ -70,7 +67,7 @@ export async function savePublishSettings(_: FormState, form: FormData): Promise
   return { ok: true };
 }
 
-/** Escolhe qual programa o agente usa (Claude Code ou Codex). Vale a partir da próxima tarefa. */
+/** Programa do agente (Claude Code ou Codex); vale a partir da próxima tarefa. */
 export async function setEngine(form: FormData) {
   const engine = String(form.get("engine"));
   if (engine !== "claude" && engine !== "codex") return;
@@ -79,11 +76,7 @@ export async function setEngine(form: FormData) {
   revalidatePath("/painel", "layout");
 }
 
-/**
- * IA padrão do painel, usada nos vídeos em "automático". Campo "ai": um id de AI_CHOICES,
- * "claude:<modelo>" / "codex:<modelo>", ou vazio para voltar ao automático.
- * Vale para as tarefas que ainda não começaram, inclusive as que já estão na fila.
- */
+/** IA padrão do painel ("automático"). Vale também para as tarefas que já estão na fila. */
 export async function setDefaultAi(form: FormData): Promise<{ ok: boolean; error?: string }> {
   const raw = String(form.get("ai") ?? "").trim();
   if (raw && !aiOf(raw)) return { ok: false, error: "Essa IA não existe. Escolha uma da lista ou digite o nome do modelo sem espaços." };
@@ -92,14 +85,12 @@ export async function setDefaultAi(form: FormData): Promise<{ ok: boolean; error
   return { ok: true };
 }
 
-/** Nome exibido no painel. */
 export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
   store.setProfile({ name: String(form.get("full_name") ?? "").trim().slice(0, 80) || null });
   revalidatePath("/painel", "layout");
   return { ok: true };
 }
 
-/** Voz padrão (usada nos vídeos novos). */
 export async function setDefaultVoice(voice: string): Promise<FormState> {
   if (!knownVoice(voice)) return { error: "Voz inválida." };
   store.setProfile({ voice });
@@ -148,7 +139,6 @@ export async function disconnectSocial(form: FormData) {
 
 const TARGET_IDS = ["instagram", "facebook", "tiktok", "youtube"];
 
-/** Cria uma postagem (agora ou agendada). "Agora" já publica em seguida. */
 export async function createPost(_: FormState, form: FormData): Promise<FormState> {
   const media_path = String(form.get("media_path") ?? "");
   const targets = TARGET_IDS.filter((t) => form.get(`target_${t}`) === "on");
@@ -188,7 +178,6 @@ export async function cancelPost(form: FormData) {
   revalidatePath("/painel/fluxo");
 }
 
-/** Tenta de novo as redes que falharam. */
 export async function retryPost(form: FormData) {
   const id = String(form.get("id"));
   if (!store.getPost(id)) return;
@@ -199,7 +188,6 @@ export async function retryPost(form: FormData) {
 
 /* ------------------------------------------------------------------ navegador local */
 
-/** Pede ao agente para abrir o navegador nas páginas de login das redes. */
 export async function openBrowser() {
   store.enqueueBrowserJob("browser", {});
   revalidatePath("/painel/navegador");

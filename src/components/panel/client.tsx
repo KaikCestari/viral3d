@@ -21,38 +21,8 @@ import { Icon, type IconName } from "./icons";
 import { Button, IconButton, Spinner, buttonClass, cx, type Tone } from "./ui";
 
 /*
- * Peças do painel que precisam de JavaScript. Use só dentro de componentes de cliente ("use client"),
- * ou passe-as prontas de um componente de servidor (elas mesmas já são de cliente).
- *
- *   Diálogo (elemento <dialog> nativo; no celular vira folha que sobe de baixo):
- *   const [open, setOpen] = useState(false);
- *   <Dialog open={open} onClose={() => setOpen(false)} title="Apagar vídeo?" description="Isso não tem volta." size="sm"
- *     footer={<><Button onClick={() => setOpen(false)}>Cancelar</Button><Button variant="danger">Apagar</Button></>}>
- *     …conteúdo…
- *   </Dialog>
- *   Esc, o X e um toque fora fecham (chamam onClose). Se a tela for escondida pela navegação (o Next guarda
- *   as telas visitadas), o diálogo some junto e reaparece aberto quando a pessoa voltar.
- *
- *   Menu (popover nativo, posicionado sob o botão; setas do teclado andam pelos itens):
- *   <Menu label="Mais ações">
- *     <MenuItem icon="edit" onSelect={() => …}>Editar</MenuItem>
- *     <MenuItem icon="download" href={video_url} download>Baixar</MenuItem>
- *     <MenuSeparator />
- *     <form action={deleteVideo}><input type="hidden" name="id" value={id} /><MenuItem icon="trash" danger type="submit">Apagar</MenuItem></form>
- *   </Menu>
- *
- *   Botão de envio de formulário com estado de espera (lê o <form action={…}> em volta):
- *   <SubmitButton variant="primary" pendingLabel="Salvando…">Salvar</SubmitButton>
- *
- *   Recado que some sozinho (o <Toaster /> já está montado pela moldura):
- *   toast("Configurações salvas", { tone: "ok" });   toast("Não consegui salvar", { tone: "error" });
- *   Erro que a pessoa precisa ler ou corrigir fica na tela, num <Notice> (./ui), não em toast.
- *
- *   Novo vídeo (a ação principal do produto, disponível em todas as telas):
- *   <NewVideoButton />                       botão pronto (abre o formulário em /painel)
- *   requestNewVideo(router, pathname)        para chamar de outro lugar
- *   useNewVideoRequest(() => setOpen(true))  na tela /painel: abre o formulário quando pedirem
- *   NEW_VIDEO_HREF ("/painel?novo=1")        link simples, de qualquer tela
+ * Peças do painel que precisam de JavaScript: Dialog, Menu, SubmitButton, toast/Toaster, NewVideoButton e CopyButton.
+ * Erro que a pessoa precisa ler ou corrigir fica na tela, num <Notice> (./ui), não em toast.
  */
 
 /* ------------------------------------------------------------------ diálogo */
@@ -74,7 +44,6 @@ export function Dialog({
   description?: ReactNode;
   /** sm 400 · md 520 · lg 760 · xl 1040 px (no celular, sempre a largura toda) */
   size?: "sm" | "md" | "lg" | "xl";
-  /** botões do rodapé; o principal por último (fica à direita) */
   footer?: ReactNode;
   children?: ReactNode;
   className?: string;
@@ -97,8 +66,8 @@ export function Dialog({
     if (!open && d.open) d.close();
   }, [open]);
 
-  // a tela ficou escondida (navegação) ou o diálogo saiu da página: tira da camada de cima.
-  // Quando a tela volta, o efeito acima abre de novo se `open` ainda for true.
+  // a tela ficou escondida (o Next guarda as telas visitadas): tira da camada de cima.
+  // Quando ela volta, o efeito acima abre de novo se `open` ainda for true.
   useLayoutEffect(() => {
     const d = ref.current;
     return () => {
@@ -124,7 +93,6 @@ export function Dialog({
         onCloseRef.current();
       }}
       onClick={(e) => {
-        // toque no fundo escuro (fora da caixa) fecha
         if (e.target === e.currentTarget) {
           const r = e.currentTarget.getBoundingClientRect();
           const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
@@ -161,13 +129,9 @@ export function Menu({
   className,
   children,
 }: {
-  /** nome do botão para leitores de tela e dica ao passar o mouse */
   label: string;
-  /** ícone do botão padrão (ghost, pequeno) */
   icon?: IconName;
-  /** troca o botão padrão por um botão com texto: { text: "Ordenar", icon?: "filter", variant?: "secondary" } */
   trigger?: { text: ReactNode; icon?: IconName; variant?: "primary" | "secondary" | "ghost" | "danger"; size?: "sm" | "md" };
-  /** de que lado do botão o menu se alinha */
   align?: "start" | "end";
   className?: string;
   children: ReactNode;
@@ -197,7 +161,6 @@ export function Menu({
     try {
       pop.current?.hidePopover();
     } catch {
-      /* já fechado */
     }
   }, []);
 
@@ -227,7 +190,6 @@ export function Menu({
     };
   }, [open, place]);
 
-  // tela escondida pela navegação: fecha
   useLayoutEffect(() => () => close(), [close]);
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -272,7 +234,7 @@ export function Menu({
   );
 }
 
-/** Item de menu: botão (onSelect, ou type="submit" dentro de um form) ou link (href). Fecha o menu ao escolher. */
+/** Botão (onSelect, ou type="submit" dentro de um form) ou link (href). Fecha o menu ao escolher. */
 export function MenuItem({
   icon,
   danger = false,
@@ -293,7 +255,6 @@ export function MenuItem({
   onSelect?: () => void;
   disabled?: boolean;
   type?: "button" | "submit";
-  /** texto curto à direita (um atalho, um valor) */
   hint?: ReactNode;
   children: ReactNode;
 }) {
@@ -345,17 +306,13 @@ export function MenuSeparator() {
   return <div role="separator" className="ui-menu-sep" />;
 }
 
-/** Título pequeno de um grupo de itens dentro do menu. */
 export function MenuLabel({ children }: { children: ReactNode }) {
   return <div className="px-2 pt-2 pb-1 text-cap text-fg3">{children}</div>;
 }
 
 /* ------------------------------------------------------------------ envio de formulário */
 
-/**
- * Botão de envio que mostra a espera sozinho, lendo o <form action={…}> em volta (useFormStatus).
- * Para formulários com useActionState, use `pending` do hook no <Button loading> se preferir.
- */
+/** Mostra a espera sozinho, lendo o <form action={…}> em volta (useFormStatus). */
 export function SubmitButton({ pendingLabel, children, disabled, ...rest }: Omit<ComponentProps<typeof Button>, "type" | "loading"> & { pendingLabel?: ReactNode }) {
   const { pending } = useFormStatus();
   return (
@@ -379,10 +336,7 @@ function dismiss(id: number) {
   emit();
 }
 
-/**
- * Mostra um recado curto no canto (embaixo no celular, acima da barra de navegação). Some sozinho:
- * 4 s (erro: 7 s). `action` põe um botão no recado ("Desfazer", "Abrir").
- */
+/** Some sozinho em 4 s (erro: 7 s). `action` põe um botão no recado ("Desfazer", "Abrir"). */
 export function toast(text: ReactNode, opts: { tone?: Tone; action?: ToastItem["action"]; duration?: number } = {}) {
   const id = ++toastSeq;
   const tone = opts.tone ?? "neutral";
@@ -395,7 +349,7 @@ export function toast(text: ReactNode, opts: { tone?: Tone; action?: ToastItem["
 const TOAST_ICON: Record<Tone, IconName> = { neutral: "info", running: "loader", ok: "check-circle", warn: "alert", error: "x-circle" };
 const TOAST_COLOR: Record<Tone, string> = { neutral: "text-fg2", running: "text-accent", ok: "text-ok", warn: "text-caution", error: "text-danger" };
 
-/** Onde os recados aparecem. A moldura do painel já monta um; não monte outro. */
+/** A moldura do painel já monta um; não monte outro. */
 export function Toaster() {
   const list = useSyncExternalStore(
     (l) => {
@@ -434,21 +388,15 @@ export function Toaster() {
 
 /* ------------------------------------------------------------------ novo vídeo */
 
-/** Evento que a tela /painel escuta para abrir o formulário de novo vídeo. */
 export const NEW_VIDEO_EVENT = "viral3d:novo-video";
-/** Link que abre /painel já com o formulário de novo vídeo aberto. */
 export const NEW_VIDEO_HREF = "/painel?novo=1";
 
-/** Pede o formulário de novo vídeo: na própria /painel abre na hora; em outra tela, navega até lá. */
 export function requestNewVideo(router: ReturnType<typeof useRouter>, pathname: string) {
   if (pathname === "/painel") window.dispatchEvent(new Event(NEW_VIDEO_EVENT));
   else router.push(NEW_VIDEO_HREF);
 }
 
-/**
- * Para a tela /painel: chama `open` quando alguém pede um vídeo novo (botão da moldura, tecla N,
- * link NEW_VIDEO_HREF). Tira o `?novo=1` do endereço depois de abrir.
- */
+/** Para a tela /painel: chama `open` quando alguém pede um vídeo novo e tira o `?novo=1` do endereço. */
 export function useNewVideoRequest(open: () => void) {
   const router = useRouter();
   const openRef = useRef(open);
@@ -468,8 +416,8 @@ export function useNewVideoRequest(open: () => void) {
   }, [router]);
 }
 
-/** Botão "Novo vídeo" que funciona em qualquer tela. Por padrão é secundário: o laranja fica para a ação principal da tela. */
-export function NewVideoButton({ variant = "secondary", size = "md", block = false, label = "Novo vídeo", className, kbd = false }: { variant?: "primary" | "secondary" | "ghost"; size?: "sm" | "md"; block?: boolean; label?: string; className?: string; /** mostra a tecla N (só no computador) */ kbd?: boolean }) {
+/** Secundário por padrão: o laranja fica para a ação principal da tela. */
+export function NewVideoButton({ variant = "secondary", size = "md", block = false, label = "Novo vídeo", className, kbd = false }: { variant?: "primary" | "secondary" | "ghost"; size?: "sm" | "md"; block?: boolean; label?: string; className?: string; kbd?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   return (
@@ -483,7 +431,6 @@ export function NewVideoButton({ variant = "secondary", size = "md", block = fal
 
 /* ------------------------------------------------------------------ copiar */
 
-/** Botão que copia um texto e confirma com um recado. */
 export function CopyButton({ text, label = "Copiar", copiedLabel = "Copiado", size = "sm", variant = "secondary", iconOnly = false }: { text: string; label?: string; copiedLabel?: string; size?: "sm" | "md"; variant?: "secondary" | "ghost"; iconOnly?: boolean }) {
   const [done, setDone] = useState(false);
   async function copy() {

@@ -15,10 +15,6 @@ import { eventsAfter } from "./events";
 const AUTO = "";
 const CUSTOM = "custom";
 
-/**
- * Escolha da IA padrão do painel (setDefaultAi). Cada opção do catálogo com a dica; programas que não estão
- * instalados ficam desligados com o motivo; "Outro modelo" aceita um nome digitado.
- */
 export function DefaultAiPicker({ value, engines, reported, current }: { value: string | null; engines: EngineId[]; reported: boolean; current: string | null }) {
   const saved = aiOf(value);
   const [selected, setSelected] = useState<string>(saved ? (saved.custom ? CUSTOM : saved.id) : AUTO);
@@ -185,7 +181,6 @@ function Option({ checked, onSelect, title, desc, disabled = false, inUse = fals
 /* ------------------------------------------------------------------ comando para outro computador */
 
 export function RemoteCommand({ secret }: { secret: string }) {
-  // o endereço só é lido no clique, já no navegador
   const [origin, setOrigin] = useState<string | null>(null);
   const code = origin ? `curl -fsSL ${origin}/agent.mjs -o viral3d.mjs\nnode viral3d.mjs connect --url ${origin} --token ${secret}` : "";
   return (
@@ -246,11 +241,11 @@ export function LiveConsole({ initial }: { initial: AgentEvent[] }) {
   const [live, setLive] = useState<"connecting" | "live" | "lost">("connecting");
   const [filter, setFilter] = useState<"all" | "problems">("all");
   const box = useRef<HTMLDivElement>(null);
-  const stick = useRef(true); // a pessoa está no fim da lista: acompanha o que chega
+  const stick = useRef(true);
   const last = useRef(initial.at(-1)?.id ?? 0);
   const router = useRouter();
   const mounted = useMounted();
-  const [now] = useState(() => Date.now()); // referência para "Hoje" e "Ontem"
+  const [now] = useState(() => Date.now());
   const tz = mounted ? undefined : "America/Sao_Paulo";
 
   useEffect(() => {

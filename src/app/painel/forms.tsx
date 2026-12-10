@@ -11,12 +11,7 @@ import { Field, Input, Segmented, Select, Switch } from "@/components/panel/form
 import { ENGINE_ICON, Icon, type IconName } from "@/components/panel/icons";
 import { Badge, Button, LinkButton, Notice, cx } from "@/components/panel/ui";
 
-/*
- * Formulários do painel.
- * - NewVideoForm: o "novo vídeo" (tema, formato, estilo, voz, IA, duração, perfil e como rodar).
- *   Serve inline (tela vazia) e dentro do diálogo/folha. O rascunho pode morar no componente de fora
- *   (`draft` + `onDraftChange`) para não se perder quando o diálogo fecha.
- */
+/* Formulário de novo vídeo: inline (tela vazia) ou no diálogo. O rascunho pode morar fora (`draft` + `onDraftChange`) para não se perder ao fechar. */
 
 /* ------------------------------------------------------------------ rascunho */
 
@@ -48,7 +43,6 @@ export const newVideoDraft = (voice?: string | null): VideoDraft => ({
   review: false,
 });
 
-/** Temas curtos que costumam render bem em vídeo vertical. Um toque preenche o campo. */
 const IDEAS = [
   "Por que o avião não cai?",
   "Como o GPS sabe onde você está",
@@ -58,7 +52,7 @@ const IDEAS = [
   "Por que bocejar é contagioso?",
 ];
 
-const FORMAT_ICON: Record<FormatId, IconName> = { explicativo: "cube", falante: "mic", vlog: "camera", edit: "type", historinha: "image", lista: "list" };
+const FORMAT_ICON: Record<FormatId, IconName> = { explicativo: "cube", falante: "mic", vlog: "camera", cards: "grid", edit: "type", historinha: "image", lista: "list" };
 
 /** Nome da IA que o "Automático" vai usar agora (o padrão do painel). */
 export function autoAiLabel(status?: AiStatus | null) {
@@ -68,7 +62,6 @@ export function autoAiLabel(status?: AiStatus | null) {
   return engine ? `${engine.name}, modelo padrão` : "a IA do agente, modelo padrão";
 }
 
-/** Valor do campo `ai` enviado ao servidor. */
 const aiValue = (d: VideoDraft) => (d.ai === "custom" ? `${d.customEngine}:${d.customModel.trim()}` : d.ai);
 
 /* ------------------------------------------------------------------ novo vídeo */
@@ -90,15 +83,12 @@ export function NewVideoForm({
   channels: { id: string; handle: string }[];
   disabled?: boolean;
   defaultVoice?: string | null;
-  /** vozes da ElevenLabs da conta conectada */
   voices?: Voice[];
-  /** o que o painel sabe do agente (programas instalados, IA padrão, versão) */
   ai?: AiStatus | null;
   /** inline: dentro de um cartão na página; dialog: dentro do <Dialog> (a barra de baixo gruda no pé da folha) */
   variant?: "inline" | "dialog";
   draft?: VideoDraft;
   onDraftChange?: (d: VideoDraft) => void;
-  /** depois de criar; `review` diz se o vídeo espera a pessoa rodar cada etapa */
   /** `id`: o vídeo criado (para o recado oferecer "Abrir") */
   onCreated?: (info: { review: boolean; topic: string; id?: string }) => void;
   topicRef?: React.RefObject<HTMLTextAreaElement | null>;
@@ -138,7 +128,6 @@ export function NewVideoForm({
     return result;
   }, {});
 
-  // o campo do tema cresce com o texto (até umas 4 linhas)
   useEffect(() => {
     const el = topic.current;
     if (!el) return;
@@ -170,7 +159,6 @@ export function NewVideoForm({
 
   return (
     <form action={action} onSubmit={onSubmit} noValidate className="grid min-w-0">
-      {/* o que vai para o servidor além dos campos visíveis */}
       <input type="hidden" name="style" value={draft.style} />
       <input type="hidden" name="voice" value={draft.voice} />
       <input type="hidden" name="ai" value={aiValue(draft)} />
@@ -192,12 +180,10 @@ export function NewVideoForm({
           </Notice>
         )}
 
-        {/* tema: o centro do formulário */}
         <div className="grid min-w-0 gap-3 pb-5">
           <label htmlFor={ids.topic} className="text-lead font-semibold text-fg">
             Sobre o que é o vídeo?
           </label>
-          {/* caixa do tema: o campo e as ideias juntos, como uma caixa de pedido */}
           <div
             className={cx(
               "min-w-0 rounded-xl border bg-fg/[0.03] transition-[border-color,box-shadow] duration-150",
@@ -218,7 +204,6 @@ export function NewVideoForm({
                 if (errors.topic) setErrors((er) => ({ ...er, topic: undefined }));
               }}
               onKeyDown={(e) => {
-                // Enter cria o vídeo (o tema é uma frase só)
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   e.currentTarget.form?.requestSubmit();
@@ -334,7 +319,6 @@ export function NewVideoForm({
           )}
         </Row>
 
-        {/* "sem perguntas" é o nome do modo em todo o produto (estúdio, biblioteca, site) */}
         <Row label="Etapas">
           <Switch
             checked={!draft.review}
@@ -351,7 +335,7 @@ export function NewVideoForm({
         </Notice>
       )}
 
-      {/* resumo e ação: gruda no pé (da folha ou da tela) para o botão estar sempre ao alcance */}
+      {/* gruda no pé (da folha ou da tela) para o botão estar sempre ao alcance */}
       <div
         className={cx(
           "z-10 flex flex-col gap-3 border-t border-edge bg-s1 py-3 sm:flex-row sm:items-center sm:gap-4",
@@ -377,7 +361,6 @@ export function NewVideoForm({
   );
 }
 
-/** Linha do formulário: rótulo à esquerda (em cima no celular) e o controle. */
 function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   const id = useId();
   const text = "text-ui font-medium text-fg2 sm:pt-2";
@@ -532,7 +515,6 @@ function AiPicker({
         </div>
       )}
 
-      {/* avisos sobre a escolha atual */}
       {engine && known && !installed(engine) && (
         <Notice tone="warn">O {ENGINES[engine].name} não está instalado no agente. As etapas rodam no programa instalado, com o modelo padrão dele.</Notice>
       )}

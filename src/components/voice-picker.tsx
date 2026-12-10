@@ -6,13 +6,7 @@ import { Icon } from "@/components/panel/icons";
 import { Badge, Button, cx } from "@/components/panel/ui";
 import { GENDER_WORD, LANGUAGES, VOICES, sampleOf, voiceOf, type Voice } from "@/lib/voices";
 
-/*
- * Vozes da narração.
- * - VoicePicker: catálogo com filtro de idioma e gênero (tela Voz e "Trocar" do novo vídeo).
- * - VoiceField: linha compacta com a voz escolhida, ouvir e trocar (abre o catálogo ali mesmo).
- * - PlayButton: ouvir/parar a amostra de uma voz.
- * Toca uma amostra por vez na página inteira.
- */
+/* Vozes da narração: VoicePicker (catálogo), VoiceField (linha compacta) e PlayButton. Uma amostra por vez na página. */
 
 /* ------------------------------------------------------------------ amostra (uma por vez) */
 
@@ -50,7 +44,6 @@ function useSample() {
     () => playingId,
     () => null,
   );
-  // a tela some (navegação) ou o catálogo fecha: para a amostra
   useEffect(
     () => () => {
       if (playingId) {
@@ -90,7 +83,7 @@ export function PlayButton({ id, src, playing, onToggle, size = "md" }: { id: st
   );
 }
 
-/** Catálogo de vozes com filtro de idioma e gênero. `compact`: menos colunas (dentro de um formulário). */
+/** `compact`: menos colunas (dentro de um formulário). */
 export function VoicePicker({ value, onChange, compact = false, extra = [] }: { value: string; onChange: (id: string) => void; compact?: boolean; extra?: Voice[] }) {
   const [lang, setLang] = useState(voiceOf(value, extra).lang);
   const [gender, setGender] = useState<"all" | "f" | "m">("all");
@@ -135,7 +128,6 @@ export function VoicePicker({ value, onChange, compact = false, extra = [] }: { 
               )}
             >
               <PlayButton id={v.id} src={sampleOf(v)} playing={playing === v.id} onToggle={toggle} size="sm" />
-              {/* o rótulo cobre a linha toda (menos o botão de ouvir): tocar em qualquer lugar escolhe */}
               <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 before:absolute before:inset-0 before:content-['']">
                 <input type="radio" name={name} value={v.id} checked={on} onChange={() => onChange(v.id)} className="sr-only" />
                 <span className="min-w-0 flex-1">
@@ -158,7 +150,6 @@ export function VoicePicker({ value, onChange, compact = false, extra = [] }: { 
   );
 }
 
-/** Linha compacta: voz escolhida + ouvir + trocar (abre o catálogo logo abaixo). */
 export function VoiceField({ value, onChange, extra = [] }: { value: string; onChange: (id: string) => void; extra?: Voice[] }) {
   const [open, setOpen] = useState(false);
   const { playing, toggle } = useSample();

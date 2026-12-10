@@ -1,13 +1,7 @@
 #!/usr/bin/env node
-// Gera as trilhas e os efeitos sonoros dos vídeos em public/agent-render/sons/, sintetizados aqui mesmo
-// (nada baixado de banco de áudio: não há licença de terceiros a respeitar).
-//
-//   node scripts/gerar-sons.mjs           gera tudo (precisa do ffmpeg no PATH para virar .mp3)
-//
-// Depois de gerar, atualize o manifest do renderizador:  node scripts/render-preview.mjs manifest
-//
-// As trilhas são laços de duração exata (o renderizador repete) e os ids batem com TRILHAS em
-// public/agent-render/vocab.js. Mudou o som? Rode de novo: o resultado é sempre o mesmo (sem aleatório solto).
+// Gera as trilhas e os efeitos sonoros em public/agent-render/sons/, sintetizados aqui (sem licença de terceiros).
+// Precisa do ffmpeg no PATH. Depois, atualize o manifest: node scripts/render-preview.mjs manifest
+// Os ids batem com TRILHAS em vocab.js; o resultado é determinístico.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -33,13 +27,12 @@ function aleatorio(semente) {
 
 const nota = (n) => 440 * 2 ** ((n - 69) / 12); // número MIDI → Hz
 
-/** Faixa estéreo: dois Float32Array do mesmo tamanho. */
 function faixa(seg) {
   const n = Math.round(seg * SR);
   return { L: new Float32Array(n), R: new Float32Array(n), n };
 }
 
-/** Soma um som mono na faixa a partir de `t0` segundos, com pan de -1 a 1. Passa do fim? Dá a volta (laço sem emenda). */
+/** Soma um som mono na faixa a partir de `t0` s, pan de -1 a 1. Passa do fim? Dá a volta (laço sem emenda). */
 function somar(f, t0, sinal, ganho = 1, pan = 0, laco = true) {
   const i0 = Math.round(t0 * SR);
   const gl = ganho * Math.cos((pan + 1) * Math.PI / 4) * Math.SQRT2;
@@ -52,10 +45,8 @@ function somar(f, t0, sinal, ganho = 1, pan = 0, laco = true) {
   }
 }
 
-/** Envelope ataque/decaimento exponencial. */
 const env = (t, ataque, decai) => (t < ataque ? t / ataque : Math.exp(-(t - ataque) / decai));
 
-/** Passa-baixa de um polo, no lugar. */
 function passaBaixa(x, corte) {
   const a = 1 - Math.exp(-TAU * corte / SR);
   let y = 0;
@@ -69,7 +60,6 @@ function passaAlta(x, corte) {
   return x;
 }
 
-/** Eco estéreo simples com realimentação (dá espaço sem reverb pesado). */
 function eco(f, tempo, volta, mistura) {
   const d = Math.round(tempo * SR);
   for (const [a, b] of [[f.L, f.R], [f.R, f.L]]) {
@@ -82,7 +72,6 @@ function eco(f, tempo, volta, mistura) {
   }
 }
 
-/** Compressão suave e normalização para `pico` (0..1). */
 function finalizar(f, pico = 0.89) {
   for (const x of [f.L, f.R]) for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * 1.2);
   let m = 0;
@@ -151,7 +140,6 @@ function surdo(r, fq = 90) {
   return passaBaixa(x, 2500);
 }
 
-/** Piano elétrico: senoide com segundo harmônico, sino no ataque e tremolo. */
 function piano(fq, dur, brilho = 1) {
   const x = new Float32Array(Math.round((dur + 0.9) * SR));
   for (let i = 0; i < x.length; i++) {
@@ -163,7 +151,6 @@ function piano(fq, dur, brilho = 1) {
   }
   return x;
 }
-/** Dente de serra limitado em banda (soma de harmônicos): base de pads e baixos. */
 function serra(fq, t, harm = 10) {
   let v = 0;
   for (let h = 1; h <= harm; h++) { if (fq * h > SR / 2.2) break; v += Math.sin(TAU * fq * h * t) / h; }
@@ -180,7 +167,6 @@ function pad(fqs, dur, corte = 1400) {
   }
   return passaBaixa(passaBaixa(x, corte), corte * 1.4);
 }
-/** Corda dedilhada (Karplus-Strong): pluck, ukulele, marimba seca. */
 function dedilhado(fq, dur, r, abafar = 0.996) {
   const x = new Float32Array(Math.round(dur * SR));
   const p = Math.max(2, Math.round(SR / fq));
@@ -222,7 +208,6 @@ const grade = (bpm, swing = 0) => (b) => {
   return (b + (meio >= 1 && meio < 1.5 ? swing : 0)) * s;
 };
 
-// acordes como notas MIDI
 const ACORDES = {
   Fmaj7: [53, 57, 60, 64], Em7: [52, 55, 59, 62], Dm7: [50, 53, 57, 60], Cmaj7: [48, 52, 55, 59],
   C: [48, 52, 55, 60], G: [43, 47, 50, 55], Am: [45, 48, 52, 57], F: [41, 45, 48, 53],
@@ -248,7 +233,6 @@ function curioso() {
     }
     somar(f, em(c * 4 + 1.5), bumbo(r, 0.6), 0.25);
   }
-  // chiado de vinil
   const vinil = new Float32Array(f.n);
   for (let i = 0; i < f.n; i++) vinil[i] = (r() * 2 - 1) * 0.005 + (r() < 0.00008 ? (r() * 2 - 1) * 0.15 : 0);
   somar(f, 0, passaBaixa(vinil, 5000), 1, 0);
@@ -354,7 +338,6 @@ function efeito(seg, gerar, pico = 0.8) {
   return finalizar(f, pico);
 }
 
-/** Vento rápido de passagem: ruído num passa-banda que varre de grave para agudo e volta. */
 function whoosh(dur = 0.55, semente = 1) {
   const r = aleatorio(semente);
   return efeito(dur, (x) => {
@@ -370,7 +353,6 @@ function whoosh(dur = 0.55, semente = 1) {
     }
   });
 }
-/** Subida (riser) para viagens de câmera e mergulhos. */
 function subida(dur = 0.9) {
   const r = aleatorio(7);
   return efeito(dur, (x) => {
@@ -385,7 +367,6 @@ function subida(dur = 0.9) {
     }
   });
 }
-/** Bolha que estoura: entrada de um objeto. */
 function pop() {
   return efeito(0.16, (x) => {
     let fase = 0;
@@ -396,7 +377,6 @@ function pop() {
     }
   }, 0.7);
 }
-/** Batida surda de algo pousando. */
 function baque() {
   const r = aleatorio(9);
   return efeito(0.35, (x) => {
@@ -409,7 +389,6 @@ function baque() {
     passaBaixa(x, 1800);
   });
 }
-/** Sininho do número de destaque. */
 function ding() {
   return efeito(1.4, (x) => {
     const fq = nota(88);
@@ -419,7 +398,6 @@ function ding() {
     }
   }, 0.6);
 }
-/** Clique seco de etiqueta aparecendo. */
 function tique() {
   const r = aleatorio(3);
   return efeito(0.05, (x) => {
@@ -460,7 +438,7 @@ const SONS = {
 };
 
 fs.mkdirSync(SAIDA, { recursive: true });
-// os .wav intermediários vão para o disco do projeto (o /tmp de algumas máquinas fica na memória)
+// os .wav intermediários vão para o disco (o /tmp de algumas máquinas fica na memória)
 const tmp = fs.mkdtempSync(path.join(REPO, ".sons-"));
 try {
   for (const [nome, [gerar, kbps]] of Object.entries(SONS)) {

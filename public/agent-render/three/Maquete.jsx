@@ -1,5 +1,4 @@
-// A tela 3D: uma só para o vídeo inteiro. As cenas entram e saem dela conforme o tempo,
-// e a câmera viaja entre as maquetes. Tudo aqui é redesenhado a cada quadro a partir do tempo.
+// A tela 3D: uma só para o vídeo inteiro; as cenas entram e saem conforme o tempo.
 import React, { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { ThreeCanvas } from "@remotion/three";
@@ -55,9 +54,8 @@ function Cena({ cena, t, escala, giro, dy, tema, mats, camYaw, fala }) {
 }
 
 /**
- * Chão do mundo aberto (Mundo 3D): UM disco até o horizonte por nível de altura, fora das cenas. Assim ele não
- * gira nem encolhe na transição "girar", duas cenas lado a lado não empilham dois chãos (um enterrava o móvel
- * do outro), e a cor só muda quando muda o lugar, misturando-se durante a viagem.
+ * Chão do mundo aberto: UM disco por nível de altura, fora das cenas, para não girar na transição nem empilhar
+ * dois chãos com cenas lado a lado.
  */
 function ChaoDoMundo({ montadas, tr, tema, mats }) {
   const niveis = new Map();
@@ -102,7 +100,7 @@ function Conteudo({ mundo, tempo, falas }) {
   );
 }
 
-/** A maquete 3D do vídeo no instante `tempo` (segundos). O fundo é transparente: quem pinta é o DOM. */
+/** A maquete 3D no instante `tempo` (s). O fundo é transparente: quem pinta é o DOM. */
 export function Maquete({ mundo, tempo, words }) {
   const falas = useMemo(() => prepararFalas(words), [words]);
   const sombras = mundo.tema.luz?.sombra ? { type: THREE.PCFSoftShadowMap } : false;

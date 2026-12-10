@@ -10,7 +10,7 @@ import { setDefaultVoice } from "../actions";
 
 const GENDER = GENDER_WORD;
 
-/** Toca uma amostra por vez. Para quando a tela some (navegação) ou sai da página. */
+/** Toca uma amostra por vez; para quando a tela some. */
 function useSample() {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
@@ -66,13 +66,12 @@ export function VoiceSettings({ initial, extra = [] }: { initial: string | null;
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const { playing, loading, toggle } = useSample();
-  // as vozes da ElevenLabs entram primeiro, no idioma delas (português: o modelo multilíngue fala o roteiro)
+  // ElevenLabs primeiro (português: o modelo multilíngue fala o roteiro)
   const all = useMemo(() => [...extra, ...VOICES], [extra]);
   const list = useMemo(() => all.filter((v) => v.lang === lang && (gender === "all" || v.gender === gender)), [all, lang, gender]);
   const dirty = voice !== saved;
   const v = voiceOf(voice, extra);
 
-  // a voz salva mudou em outro lugar (outra aba): acompanha, se não houver escolha pendente
   const [prevInitial, setPrevInitial] = useState(initial);
   if (initial !== prevInitial) {
     setPrevInitial(initial);
@@ -176,7 +175,6 @@ export function VoiceSettings({ initial, extra = [] }: { initial: string | null;
         </EmptyState>
       )}
 
-      {/* barra grudada embaixo com a escolha atual */}
       <div className="sticky bottom-[calc(var(--ui-bottom)+12px)] z-30 mt-2 grid grid-cols-1 gap-2 rounded-xl border border-edge2 bg-s1/95 p-3 pl-4 shadow-pop backdrop-blur-xl lg:bottom-6">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
