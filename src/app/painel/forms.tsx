@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createVideo, type FormState } from "./actions";
-import { AI_CHOICES, AI_CUSTOM_MODEL, ENGINES, FORMATS, VIDEOS, aiOf, formatOf, type EngineId, type FormatId } from "@/lib/content";
+import { AI_CHOICES, AI_CUSTOM_MODEL, ENGINES, FORMATS_ATIVOS, VIDEOS, aiOf, formatOf, type EngineId, type FormatId } from "@/lib/content";
 import Link from "next/link";
 import type { AiStatus, Modelo } from "@/lib/panel-types";
 import { DEFAULT_VOICE, voiceOf, type Voice } from "@/lib/voices";
@@ -256,7 +256,7 @@ export function NewVideoForm({
 
         <Row label="Modelo">
           <div role="radiogroup" aria-label="Modelo" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {FORMATS.map((f) => {
+            {FORMATS_ATIVOS.map((f) => {
               const on = !custom && f.id === draft.format;
               return (
                 <label
@@ -272,7 +272,7 @@ export function NewVideoForm({
                     <Icon name={FORMAT_ICON[f.id]} size={14} className={on ? "text-fg" : "text-fg3"} />
                     <span className="truncate">{f.name}</span>
                   </span>
-                  <span className="text-cap text-fg3">{f.render === "3d" ? "3D, mais lento" : "2D, mais rápido"}</span>
+                  <span className="text-cap text-fg3">3D</span>
                 </label>
               );
             })}

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/panel/icons";
 import { Badge, Button, Card, EmptyState, LinkButton, PageHeader, Section, Skeleton } from "@/components/panel/ui";
-import { FORMATS, formatOf, type FormatId } from "@/lib/content";
+import { FORMATS_ATIVOS, formatOf, type FormatId } from "@/lib/content";
 import { modelos } from "@/lib/modelos";
 import { panelSession } from "@/lib/panel-data";
 import { adjustModelo, removeModelo } from "./actions";
@@ -79,9 +79,9 @@ async function Modelos() {
         )}
       </Section>
 
-      <Section title="Modelos prontos" count={FORMATS.length}>
+      <Section title="Modelos prontos" count={FORMATS_ATIVOS.length}>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {FORMATS.map((f) => (
+          {FORMATS_ATIVOS.map((f) => (
             <Card key={f.id} className="flex min-w-0 flex-col gap-3">
               <div className="flex items-start gap-3">
                 <span aria-hidden className="grid size-10 flex-none place-items-center rounded-xl bg-s3 text-fg2 ring-1 ring-edge2 ring-inset">
@@ -96,7 +96,7 @@ async function Modelos() {
                 <LinkButton href={`/painel?novo=1&formato=${f.id}`} size="sm" icon="plus">
                   Criar vídeo
                 </LinkButton>
-                <span className="text-cap text-fg3">{f.render === "3d" ? "3D, mais lento" : "2D, mais rápido"}</span>
+                <span className="text-cap text-fg3">3D</span>
               </div>
             </Card>
           ))}

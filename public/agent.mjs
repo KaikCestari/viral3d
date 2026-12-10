@@ -27,7 +27,7 @@ const JOB_TIMEOUT_MS = 15 * 60 * 1000;
 // A direção de cena leva bem mais (uns 12 min no Opus com esforço alto); fica abaixo dos 40 min que o painel espera.
 const SCENES_TIMEOUT_MS = 30 * 60 * 1000;
 // ao mudar, mude também AGENT_VERSION em src/lib/store.ts
-const VERSION = 10;
+const VERSION = 11;
 
 const DEFAULT_VOICE = "pt-BR-AntonioNeural";
 const PIPER_RELEASE = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2";
@@ -901,6 +901,7 @@ async function upload(storage, rel, file, type) {
  */
 async function runRender(cfg, job, storage, cwd) {
   const spec = job.schema || {};
+  if (spec.criativo) return runCriativo(cfg, job, storage, cwd);
   if (!spec.audio_path) throw new Error("a narração ainda não foi gravada");
   const scenes = spec.graph?.scenes;
   if (!Array.isArray(scenes) || !scenes.length) throw new Error("as cenas ainda não foram dirigidas: rode a Direção de cena antes da animação");
@@ -978,6 +979,73 @@ async function runRender(cfg, job, storage, cwd) {
     }
   } else log(c.dim("o vídeo saiu sem capa"));
   return { video_path, duration_seconds: +duration.toFixed(2), scenes: scenes.length, ...(poster_path ? { poster_path } : {}) };
+}
+
+/**
+ * Criativo: em vez de vídeo, uma imagem por página (job.schema.graph tem uma cena por página). Usa o mesmo
+ * renderizador, no modo de imagens.
+ */
+async function runCriativo(cfg, job, storage, cwd) {
+  const spec = job.schema || {};
+  const scenes = spec.graph?.scenes;
+  if (!Array.isArray(scenes) || !scenes.length) throw new Error("o criativo veio sem páginas");
+  if (typeof spec.pasta !== "string" || !/^criativos\/[0-9a-f-]{36}$/.test(spec.pasta)) throw new Error("o criativo veio sem destino");
+  const each = Number(spec.seconds) > 0 ? Number(spec.seconds) : 2;
+
+  tell("preparando o renderizador");
+  const dir = RUNTIME_DIR();
+  const rdir = path.join(dir, "renderer");
+  const manifest = await rendererManifest(cfg, rdir);
+  await ensureRuntime(cfg, manifest.packages, "o renderizador de vídeo");
+  if (!manifest.fresh) {
+    tell("baixando o renderizador");
+    await downloadRenderer(cfg, rdir, manifest);
+  }
+
+  const props = path.join(cwd, "props.json");
+  const out = path.join(cwd, "paginas");
+  const fps = 30;
+  fs.writeFileSync(props, JSON.stringify({
+    style: "Isométrico", format: "cards", topic: "", graph: spec.graph, words: [], audio: null, trilha: false,
+    durationInFrames: Math.ceil(scenes.length * each * fps), fps, criativo: spec.criativo,
+  }));
+  const times = scenes.map((_, k) => (k * each + each / 2).toFixed(2));
+  const env = { RENDER_CONCURRENCY: "1" };
+  const gl = forcedGl(cfg);
+  if (gl) env.RENDER_GL = gl;
+  const made = [];
+  let pending = "";
+  const onData = (text) => {
+    pending += text;
+    const lines = pending.split("\n");
+    pending = lines.pop();
+    for (const line of lines.map((l) => l.trim())) {
+      if (line.startsWith("@@STILL@@")) {
+        made.push(line.slice(9).trim());
+        tell(`desenhando a página ${Math.min(scenes.length, made.length + 1)} de ${scenes.length}`, Math.round((made.length / scenes.length) * 95));
+      }
+    }
+  };
+  tell(`desenhando a página 1 de ${scenes.length}`);
+  try {
+    await run(cfg, process.execPath, [path.join("renderer", "run.mjs"), props, out, "--stills", times.join(",")], "", dir, true, env, onData);
+  } catch (e) {
+    const why = String(e?.stderr ?? "").split("\n").map((l) => l.trim()).reverse().find((l) => l.startsWith("Error: "));
+    if (why && !canceled) e.message = why.slice(7).trim() || e.message;
+    throw e;
+  }
+  const images = made.filter((f) => f.startsWith(out) && fs.existsSync(f) && fs.statSync(f).size > 1000);
+  if (images.length !== scenes.length) throw new Error("o renderizador terminou sem gravar todas as páginas");
+
+  tell("enviando as imagens", 97);
+  const id8 = job.id.slice(0, 8);
+  const files = [];
+  for (let k = 0; k < images.length; k++) {
+    const rel = `${spec.pasta}/pagina-${k + 1}-${id8}.png`;
+    await upload(storage, rel, images[k], "image/png").catch((e) => { throw new Error(`não consegui enviar a imagem (${e.message})`); });
+    files.push(rel);
+  }
+  return { files, pages: files.length };
 }
 
 /* ------------------------------------------------ navegador local (postagem pela IA) */

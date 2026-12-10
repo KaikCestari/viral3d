@@ -277,11 +277,15 @@ no estúdio; a troca vale para as etapas que ainda não começaram.
 | Falante 3D | O próprio assunto ganha olhos e boca e fala com você ("Eu sou o seu fígado...") | 3D |
 | Vlog 3D | Um bonequinho 3D vive o tema num "um dia na vida", falando com a câmera | 3D |
 | Lista em cards | Lista narrada rápida com um celular 3D que mostra a interface do que é dito (lista, conversa, busca, notificações, ajustes, gráfico, chamada, terminal), ícones em peças 3D (Three.js), contador em anel e a fala escrita na tela | 3D leve |
-| Edit / motion | Tipografia cinética no ritmo da fala, cortes de cor | 2D (rápido) |
-| Historinha | O tema vira história com personagem, em páginas de livro | 2D |
-| Top lista | Contagem de 5 itens, um número gigante por cena | 2D |
 
-O formato muda o roteiro, o storyboard e as cenas que a IA descreve; os formatos 2D não precisam de WebGL.
+O formato muda o roteiro, o storyboard e as cenas que a IA descreve. Todos os formatos são 3D; os antigos em 2D (edit, historinha e top lista) saíram do app, e os vídeos já feitos com eles continuam abrindo.
+
+### Criativos (post, carrossel e story)
+
+Em **Painel › Criativos** você escreve o tema, escolhe o formato (post 4:5, carrossel de 5 a 7 páginas ou story
+9:16), a cor e o seu @. A IA do seu computador escreve as páginas e a legenda, e o renderizador desenha cada
+página em PNG com as mesmas peças dos vídeos em cards: ícone em relevo 3D, celular 3D com a tela do que é dito e
+mostrador de número. As imagens ficam na própria tela para baixar.
 
 Nos formatos 3D a IA também pode usar **personagens** (`kind: "personagem"`): bonequinhos montados com as
 peças do estilo (menino, menina, adulto, vovó, cientista, chef, astronauta, robô, dino) que acenam, apontam,

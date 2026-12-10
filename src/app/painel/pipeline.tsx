@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { FORMATS, SKILLS, VIDEOS, aiOf, formatOf, type Skill } from "@/lib/content";
+import { FORMATS_ATIVOS, SKILLS, VIDEOS, aiOf, formatOf, type Skill } from "@/lib/content";
 import type { AiStatus, JobProgress, Modelo, VideoRow } from "@/lib/panel-types";
 import { Dialog, Menu, MenuItem, MenuSeparator, SubmitButton, toast, useNewVideoRequest } from "@/components/panel/client";
 import { ENGINE_ICON, Icon, SKILL_ICON, type IconName } from "@/components/panel/icons";
@@ -54,7 +54,7 @@ export function NewVideoPanel({
     // vindo de Modelos: /painel?novo=1&modelo=<id> ou &formato=<id> já abre com ele marcado
     const asked = new URL(window.location.href).searchParams;
     const m = modelos?.find((x) => x.id === asked.get("modelo"));
-    const f = FORMATS.find((x) => x.id === asked.get("formato"));
+    const f = FORMATS_ATIVOS.find((x) => x.id === asked.get("formato"));
     if (m) setDraft((d) => ({ ...d, modelo: m.id, format: m.base }));
     else if (f) setDraft((d) => ({ ...d, modelo: "", format: f.id }));
     if (!inline) return setOpen(true);

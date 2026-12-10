@@ -10,7 +10,7 @@ import { isHttps } from "@/lib/origin";
 import * as store from "@/lib/store";
 import { connectEleven, disconnectEleven, elevenVoices, refreshEleven } from "@/lib/elevenlabs";
 import { VOICES } from "@/lib/voices";
-import { FORMATS, aiOf } from "@/lib/content";
+import { FORMATS_ATIVOS, aiOf } from "@/lib/content";
 
 /** `id`: o que acabou de ser criado (para o recado oferecer "Abrir"). */
 export type FormState = { error?: string; ok?: boolean; id?: string };
@@ -26,7 +26,7 @@ export async function createVideo(_: FormState, form: FormData): Promise<FormSta
   const id = store.createVideo({
     topic: topic.slice(0, 300),
     style: String(form.get("style") ?? "Isométrico"),
-    format: modelo ? modelo.base : FORMATS.some((f) => f.id === form.get("format")) ? String(form.get("format")) : "explicativo",
+    format: modelo ? modelo.base : FORMATS_ATIVOS.some((f) => f.id === form.get("format")) ? String(form.get("format")) : "explicativo",
     modelo: modelo?.id ?? null,
     mode: form.get("mode") === "caprichado" ? "caprichado" : "rapido",
     channel_id: store.channels().some((c) => c.id === channel) ? channel : null,

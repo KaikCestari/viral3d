@@ -3,6 +3,7 @@ import { all, get, getSetting, json, now, run, setSetting, uuid } from "@/lib/db
 import { ENGINES, SKILLS, aiOf, nextSkill, skippedSkills, type EngineId, type SkillSlug } from "@/lib/content";
 import { elevenKey } from "@/lib/elevenlabs";
 import { mediaUrl } from "@/lib/media";
+import { claimCriativo, criativoRunning, expireCriativos, noteCriativo } from "@/lib/criativos";
 import { chatTurnRunning, claimChatTurn, expireChatTurns, modelos } from "@/lib/modelos";
 import type { Channel, FailedStep, JobProgress, JobState, StepRow, VideoRow } from "@/lib/panel-types";
 import { LEGACY_JOB_ERROR, LEGACY_SCENES_ERROR, isLegacyScenes, isLegacyScenesSchema } from "@/lib/scene-graph";
@@ -273,6 +274,10 @@ export function setJobProgress(id: string, patch: { progress?: number | null; no
   const r = run("update skill_jobs set progress = coalesce(?, progress), note = coalesce(?, note) where id = ? and status = 'running'", progress, note, id);
   if (Number(r.changes) > 0) return true;
   if (chatTurnRunning(id)) return true;
+  if (criativoRunning(id)) {
+    noteCriativo(id, note);
+    return true;
+  }
   return Boolean(get("select id from browser_jobs where id = ? and status = 'running'", id));
 }
 
@@ -299,7 +304,7 @@ const FIRST_NOTE: Record<string, string> = {
  * Versão do agente deste painel (VERSION de public/agent.mjs); um agente mais antigo se atualiza ao recebê-la.
  * 8 = renderizador da direção de cena v2 e capa; 9 = narração pela ElevenLabs; 10 = prepara o estúdio (voz, Whisper, renderizador) antes do primeiro vídeo.
  */
-export const AGENT_VERSION = 10;
+export const AGENT_VERSION = 11;
 /** Render: só o agente 8 roda a direção de cena v2; o 7 desenharia cenas vazias. */
 const MIN_VERSION: Record<string, number> = { llm: 1, tts: 2, stt: 2, render: 8 };
 export const RENDER_AGENT_VERSION = MIN_VERSION.render;
@@ -337,6 +342,7 @@ export function heartbeat(s: { client: string; engine: string; engines: string[]
   );
   run("update browser_jobs set status = 'error', error = 'O agente não respondeu a tempo.', finished_at = ? where status = 'running' and started_at < ?", now(), ago(45));
   expireChatTurns();
+  expireCriativos();
   return currentEngine();
 }
 
@@ -379,6 +385,13 @@ export function claimJob(seen: ClaimInfo = {}): Job | null {
     const r = resolveAi(null, state);
     const model = state.version >= MODEL_AGENT_VERSION ? r.model : null;
     return { id: turn.id, video_id: "", skill: "modelo", kind: "llm", prompt: turn.prompt, schema: turn.schema, web: false, status: "running", error: null, engine: r.engine, ai: r.ai, model, effort: "low", model_used: null, progress: null, note: null };
+  }
+  // criativo: também tem alguém olhando a tela; a arte só sai para agente que sabe desenhar imagens
+  const arte = claimCriativo(state.version);
+  if (arte) {
+    const r = resolveAi(null, state);
+    const model = state.version >= MODEL_AGENT_VERSION ? r.model : null;
+    return { id: arte.id, video_id: "", skill: "criativo", kind: arte.kind, prompt: arte.prompt, schema: arte.schema, web: false, status: "running", error: null, engine: arte.kind === "render" ? "remotion" : r.engine, ai: r.ai, model, effort: "low", model_used: null, progress: null, note: null };
   }
   const queued = all<JobRaw>("select * from skill_jobs where status = 'queued' order by created_at");
   let next: JobRaw | null = null;

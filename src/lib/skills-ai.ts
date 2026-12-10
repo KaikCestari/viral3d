@@ -253,7 +253,7 @@ const STORY_PIECES_2D =
 
 function task(skill: AiSkill, ctx: VideoContext, report?: string): string {
   const fmt = briefOf(ctx);
-  const flat = formatOf(ctx.format).render === "2d";
+  const flat = !!formatOf(ctx.format).flat;
   const hooks = (ctx.steps.ganchos as SkillOutput<"ganchos"> | undefined)?.hooks;
   const hook = hooks?.[ctx.hookChoice ?? 0]?.text ?? hooks?.[0]?.text ?? "";
 

@@ -161,6 +161,25 @@ const SCHEMA: string[] = [
     updated_at text not null
   );
   `,
+  `
+  create table criativos (
+    id text primary key,
+    topic text not null,
+    tipo text not null,
+    cor text not null,
+    arroba text not null default '',
+    phase text not null default 'texto',
+    status text not null default 'queued',
+    error text,
+    note text,
+    spec text,
+    files text not null default '[]',
+    job_id text,
+    started_at text,
+    created_at text not null,
+    updated_at text not null
+  );
+  `,
 ];
 
 function open() {

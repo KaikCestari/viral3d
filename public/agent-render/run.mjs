@@ -245,7 +245,7 @@ async function main() {
   const pedida = typeof props.trilha === "string" && TRILHAS.some((t) => t.id === props.trilha) ? props.trilha : props.trilha === false ? null : escolherTrilha(props.mood, format);
   if (pedida) sons.trilha = levar(`trilha-${pedida}.mp3`);
   for (const id of SFX) { const f = levar(`sfx-${id}.mp3`); if (f) sons.sfx[id] = f; }
-  const inputProps = { style: String(props.style ?? ""), format, topic: String(props.topic ?? ""), graph, words: Array.isArray(props.words) ? props.words : [], audio, sons, emojis, icones, durationInFrames, fps };
+  const inputProps = { style: String(props.style ?? ""), format, topic: String(props.topic ?? ""), graph, words: Array.isArray(props.words) ? props.words : [], audio, sons, emojis, icones, durationInFrames, fps, ...(props.criativo && typeof props.criativo === "object" ? { criativo: props.criativo } : {}) };
   progresso(6);
 
   const concurrency = Math.max(1, Math.min(8, Math.round(Number(process.env.RENDER_CONCURRENCY) || 2)));

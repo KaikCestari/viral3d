@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { all, get, json, now, run, uuid } from "@/lib/db";
-import { FORMATS, type FormatId } from "@/lib/content";
+import { FORMATS, FORMATS_ATIVOS, type FormatId } from "@/lib/content";
 import type { ChatMsg, Modelo, ModeloChat, ModeloDraft } from "@/lib/panel-types";
 import { formatBrief } from "@/lib/skills-ai";
 
@@ -11,7 +11,9 @@ import { formatBrief } from "@/lib/skills-ai";
  * o agente, que devolve a resposta e, quando já dá, o modelo preenchido.
  */
 
-const BASES = FORMATS.map((f) => f.id) as [FormatId, ...FormatId[]];
+/** Um modelo novo só pode usar um visual 3D; os salvos antes com um visual 2D continuam valendo. */
+const BASES = FORMATS_ATIVOS.map((f) => f.id) as [FormatId, ...FormatId[]];
+const BASES_SALVAS = FORMATS.map((f) => f.id);
 
 const Draft = z.object({
   name: z.string().describe("Nome curto do modelo, de 2 a 4 palavras, como apareceria num botão"),
@@ -61,7 +63,7 @@ const toModelo = (m: ModeloRaw): Modelo => {
     id: m.id,
     name: m.name,
     desc: m.descr,
-    base: (BASES.includes(m.base as FormatId) ? m.base : "explicativo") as FormatId,
+    base: (BASES_SALVAS.includes(m.base as FormatId) ? m.base : "explicativo") as FormatId,
     emoji: m.emoji,
     script: b.script ?? "",
     scenes: b.scenes ?? "",
@@ -181,7 +183,7 @@ const schemaOf = () => {
 };
 
 function promptOf(chat: ModeloChat): string {
-  const bases = FORMATS.map((f) => `- "${f.id}" · ${f.name} (${f.render === "3d" ? "3D, render mais lento" : "2D, render rápido"}): ${formatBrief(f.id).visual}`).join("\n");
+  const bases = FORMATS_ATIVOS.map((f) => `- "${f.id}" · ${f.name}: ${formatBrief(f.id).visual}`).join("\n");
   const talk = chat.messages.slice(-30).map((m) => `${m.role === "user" ? "PESSOA" : "VOCÊ"}: ${m.text}`).join("\n\n");
   return `Você é o assistente do Viral3D que ajuda a pessoa a criar o próprio modelo de vídeo. O Viral3D é um estúdio que transforma um tema em um vídeo vertical curto (Reels, TikTok, Shorts), narrado e todo animado. Um "modelo" é a receita que a pessoa escolhe antes de escrever o tema: ele define o jeito do roteiro (tom, estrutura, abertura, fecho), o tamanho e o que aparece na tela. Depois de salvo, o modelo aparece ao lado dos modelos prontos e serve para qualquer tema.
 

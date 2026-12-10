@@ -26,6 +26,7 @@ import { temaDe } from "./styles/temas.js";
 import { Maquete } from "./three/Maquete.jsx";
 import { cenaEm, cortinaEm, fundoEm, fundoEscuro, prepararMundo } from "./three/mundo.js";
 import { FLAT_FORMATS, calloutDeadline } from "./vocab.js";
+import { Criativo, medidaDoCriativo } from "./flat/Criativo.jsx";
 
 const FPS = 30;
 
@@ -70,7 +71,7 @@ function Video3D({ graph, tema, words, tempo, duracao, capa }) {
   );
 }
 
-function Video({ style, format = "explicativo", graph, words, audio, sons, emojis, icones, capa = false }) {
+function Video({ style, format = "explicativo", graph, words, audio, sons, emojis, icones, capa = false, criativo = null }) {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const tempo = frame / fps, duracao = durationInFrames / fps;
@@ -82,11 +83,13 @@ function Video({ style, format = "explicativo", graph, words, audio, sons, emoji
   const falas = useMemo(() => (Array.isArray(words) ? words : []).filter((w) => w && Number.isFinite(w.start) && typeof w.text === "string"), [words]);
   return (
     <AbsoluteFill style={{ background: plano ? "#0b0b0c" : tema.fundo.cor ?? tema.papel, overflow: "hidden" }}>
-      {!pronto ? null : plano
+      {!pronto ? null : criativo
+        ? <Criativo graph={cenas} criativo={criativo} tempo={tempo} icones={icones} />
+        : plano
         ? <Plano format={format} graph={cenas} words={falas} tempo={tempo} duracao={duracao} tema={tema} emojis={emojis} icones={icones} capa={!!capa} />
         : <Video3D graph={cenas} tema={tema} words={falas} tempo={tempo} duracao={duracao} capa={!!capa} />}
-      {audio && !capa ? <Html5Audio src={staticFile(audio)} /> : null}
-      {pronto && !capa ? <Som sons={sons} graph={cenas} words={falas} duracao={duracao} /> : null}
+      {audio && !capa && !criativo ? <Html5Audio src={staticFile(audio)} /> : null}
+      {pronto && !capa && !criativo ? <Som sons={sons} graph={cenas} words={falas} duracao={duracao} /> : null}
     </AbsoluteFill>
   );
 }
@@ -96,7 +99,7 @@ function Root() {
     <Composition
       id="Viral3D" component={Video} fps={FPS} width={1080} height={1920} durationInFrames={300}
       defaultProps={{ style: "Isométrico", format: "explicativo", topic: "", graph: { scenes: [] }, words: [], audio: null, sons: null, emojis: {}, icones: {}, durationInFrames: 300, fps: FPS, capa: false }}
-      calculateMetadata={({ props }) => ({ durationInFrames: Math.max(30, Math.round(Number(props.durationInFrames) || 300)) })}
+      calculateMetadata={({ props }) => ({ durationInFrames: Math.max(30, Math.round(Number(props.durationInFrames) || 300)), ...(props.criativo ? { width: medidaDoCriativo(props.criativo).w, height: medidaDoCriativo(props.criativo).h } : {}) })}
     />
   );
 }
