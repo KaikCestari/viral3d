@@ -6,22 +6,13 @@ import {
 } from "../../public/agent-render/vocab.js";
 
 /**
- * Direção de cena, versão 2: o que a IA entrega para o renderizador novo (public/agent-render/app.jsx).
- * É só dado, nunca código: a IA escolhe palcos, objetos e movimentos de um vocabulário fixo e o renderizador desenha.
- *
- * O vocabulário (palcos, câmeras, efeitos, props...) mora em public/agent-render/vocab.js e props/, lido por este
- * arquivo e pelo renderizador: acrescentar um valor lá atualiza o esquema, o guia e a normalização de uma vez.
- * Este arquivo não importa "server-only" nem "@/...": carrega em Node puro (node --experimental-strip-types).
- *
- * Contrato (os mesmos nomes da versão 1, em src/lib/scene-graph.ts):
- *   SceneGraph            esquema validado no servidor e enviado ao renderizador
- *   sceneGuide(input)     manual de direção de arte para a IA (vai no prompt da etapa "cenas")
- *   normalizeSceneGraph   ajusta tempos, limites e referências antes de salvar/renderizar; nunca falha
+ * Direção de cena v2: só dado, nunca código. O vocabulário mora em public/agent-render/vocab.js e props/,
+ * lido aqui e pelo renderizador. Sem "server-only" nem "@/...": carrega em Node puro (--experimental-strip-types).
  */
 
 type Item = { id: string; desc: string };
 
-/** Texto com a lista de valores no JSON Schema (os CLIs restringem a saída), mas tolerante ao validar: quem corrige é a normalização. */
+/** Lista os valores no JSON Schema (os CLIs restringem a saída), mas aceita qualquer texto: quem corrige é a normalização. */
 const umDe = (lista: Item[]) => z.string().meta({ enum: lista.map((v) => v.id) });
 
 const Part = z.object({
@@ -64,10 +55,7 @@ const Scene = z.object({
   transition: umDe(TRANSITIONS),
 });
 
-/**
- * Todo campo é obrigatório (os dois CLIs exigem saída estruturada estrita). Quando não se aplica:
- * texto "" · lista [] · número 0 · `stat.value` "" = cena sem número de destaque.
- */
+/** Todo campo é obrigatório (saída estruturada estrita). Quando não se aplica: "" · [] · 0. */
 export const SceneGraph = z.object({ scenes: z.array(Scene) });
 export type SceneGraphData = z.infer<typeof SceneGraph>;
 
@@ -75,7 +63,6 @@ export type SceneGuideInput = { format: string; style: string; duration: number;
 
 const lista = (itens: Item[]) => itens.map((v) => `- \`${v.id}\`: ${v.desc}`).join("\n");
 
-/** Props do catálogo que mostram o que está dentro (o resto é maciço e esconderia). */
 function ocos(): string {
   return (CATEGORIAS as { props: { nome: string; oco?: boolean }[] }[])
     .flatMap((cat) => cat.props.filter((p) => p.oco).map((p) => `\`${p.nome}\``))
@@ -90,7 +77,7 @@ function catalogo(): string {
 
 const VAZIOS = 'Todos os campos são obrigatórios. O que não se aplica vai vazio: texto "", lista [], número 0. `stat.value` "" quer dizer cena sem número.';
 
-/** Formatos 2D: o renderizador desenha só título, figuras e número. Mantém o que cada formato já pedia. */
+/** Formatos 2D: o renderizador desenha só título, figuras e número. */
 function guia2d(input: SceneGuideInput): string {
   const fim = input.duration.toFixed(2);
   const base = [
@@ -107,6 +94,15 @@ function guia2d(input: SceneGuideInput): string {
       ...base,
       `- \`title\`: de 2 a 4 palavras que resumem a frase. Aparece enquanto ninguém fala (antes da primeira palavra e nas pausas), então precisa fazer sentido sozinho.\n- Um destaque por cena, nunca os dois brigando: OU uma figura (\`objects\` com 1 figura, \`x\` 0, \`y\` 0, \`size\` 0.6) OU um número (\`stat.value\`, com \`unit\` curto se precisar, como "Hz" ou "%"). Número só quando a fala diz um número; nas outras cenas, a figura que traduz a ideia. Cena de pura ênfase pode ir sem nenhum dos dois.\n- \`stat.at\` é o instante (em segundos depois do começo da cena) em que a fala diz o número; \`stat.label\` fica "".`,
       'Exemplo de cena: {"start":11.86,"end":15.64,"title":"Grave e constante","stage":"nenhum","ground":"","sky":"","camera":"fixa","focus":"","objects":[],"callouts":[],"stat":{"value":"25","unit":"Hz","label":"","at":1.2},"effects":[],"transition":"corte"}',
+    ].join("\n\n");
+  }
+  if (input.format === "cards") {
+    return [
+      "DIREÇÃO DE CENA · LISTA EM CARDS (estilo interface)",
+      "O que o renderizador faz: fundo escuro com brilho, uma barra de capítulos no alto (um segmento por cena) com o rótulo \"● 03 · NOME\", a própria fala escrita no alto palavra por palavra (as palavras do `title` e os números ganham destaque em itálico colorido), e no centro um cartão: o ícone do item num ladrilho de app brilhante, um mostrador contando o número, ou uma janela de app quando a cena não tem figura nem número. O `title` também aparece gigante e apagado atrás do cartão.",
+      ...base,
+      `- Uma cena por item da lista, mais a abertura e o fecho. \`title\` é o NOME do item (1 a 3 palavras, como \"Hallmark\" ou \"Modo avião\"): vira o rótulo do capítulo e a palavra gigante do fundo. Use no \`title\` palavras que a fala diz, para elas acenderem no texto.\n- \`objects\`: 1 figura que seja o ícone do item (\`x\` 0, \`y\` 0, \`size\` 0.6); uma 2ª figura opcional vira um selo pequeno no canto do ícone.\n- \`stat\`: quando a fala diz um número forte (quantidade, estrelas, preço, tempo), ponha em \`stat.value\` e um rótulo curto em \`stat.label\` (até 4 palavras): o centro vira um mostrador contando até ele. Uma cena com número não precisa de figura.\n- Abertura: \`title\` com o tema em 2 palavras (\"7 skills\") e, se a fala disser quantos itens são, esse número em \`stat.value\`. Fecho: \`title\` curto com o pedido (\"Os 7 links\").`,
+      'Exemplo de cena: {"start":8.28,"end":17.26,"title":"Hallmark","stage":"nenhum","ground":"","sky":"","camera":"fixa","focus":"","objects":[{"id":"icone","kind":"figura","name":"🎨","parts":[],"x":0,"y":0,"z":0,"size":0.6,"yaw":0,"color":"","enter":"surgir","at":0.2,"motion":"parado"}],"callouts":[],"stat":{"value":"","unit":"","label":"","at":0},"effects":[],"transition":"corte"}',
     ].join("\n\n");
   }
   if (input.format === "lista") {
@@ -138,7 +134,6 @@ const EXEMPLO_TERMOMETRO =
 
 const EXEMPLO_CENA = `{"start":2.7,"end":7.78,"title":"Branca só parece","stage":"bancada","ground":"","sky":"","camera":"orbita","focus":"prisma","objects":[{"id":"sol","kind":"prop","name":"sol","parts":[],"x":-1,"y":0.95,"z":-0.2,"size":0.6,"yaw":0,"color":"","enter":"surgir","at":0.2,"motion":"pulsar"},{"id":"prisma","kind":"prop","name":"prisma","parts":[],"x":0,"y":0.28,"z":0,"size":0.6,"yaw":0,"color":"#7cc4ff","enter":"cair","at":0.1,"motion":"parado"},${EXEMPLO_LEQUE}],"callouts":[{"target":"sol","text":"Luz branca","at":1.2},{"target":"cores","text":"Todas as cores","at":3.45}],"stat":{"value":"","unit":"","label":"","at":0},"effects":[{"kind":"feixe","from":"sol","to":"prisma","color":"#ffffff","at":0.95,"force":0.6}],"transition":"subir"}`;
 
-/** Regras extras dos formatos 3D com personagem (o explicativo não tem). */
 const FORMATO_3D: Record<string, { nome: string; regras: string }> = {
   falante: {
     nome: "FALANTE 3D (\"EU SOU O SEU...\")",
@@ -161,7 +156,6 @@ const FORMATO_3D: Record<string, { nome: string; regras: string }> = {
   },
 };
 
-/** Manual de direção de arte para a IA: o que existe, como compor e por quê. Feito sob medida para o formato e o estilo. */
 export function sceneGuide(input: SceneGuideInput): string {
   if ((FLAT_FORMATS as string[]).includes(input.format)) return guia2d(input);
 
@@ -293,11 +287,7 @@ export function sceneGuide(input: SceneGuideInput): string {
   ].join("\n\n");
 }
 
-/**
- * Ajusta o que a IA devolveu para o que o renderizador desenha: ordena e cobre 0..duração, resolve sinônimos e
- * apelidos de props, limita textos e contagens, dá ids únicos, descarta etiquetas e efeitos sem alvo, afasta objetos
- * sobrepostos e, nos formatos 2D, deixa só título, figuras e número. Pura e tolerante: aceita qualquer entrada e nunca lança erro.
- */
+/** Ajusta o que a IA devolveu ao que o renderizador desenha (tempos, sinônimos, limites, ids, sobreposição). Nunca lança erro. */
 export function normalizeSceneGraph(graph: unknown, opts: { duration: number; format: string }): SceneGraphData {
   return normalizar(graph, opts) as SceneGraphData;
 }

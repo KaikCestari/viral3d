@@ -36,7 +36,7 @@ export const FAQ: [string, string][] = [
   ["Preciso criar conta? Onde ficam meus vídeos?", "Não precisa de conta. Cada pessoa tem o próprio banco, que o app cria e guarda no seu computador junto com os vídeos. Nada fica num servidor nosso."],
   ["Preciso saber programar ou mexer com 3D?", "Não. Você escreve o tema em português e o app cuida do resto."],
   ["Qual a duração dos vídeos?", "De 30 segundos a 3 minutos, no formato vertical 9:16."],
-  ["Quais tipos de vídeo ele faz?", "Seis formatos: explicativo com maquetes 3D, falante (o assunto fala com você), vlog com um bonequinho 3D, edit com tipografia cinética, historinha e top lista. Os três últimos renderizam em 2D, bem mais rápido."],
+  ["Quais tipos de vídeo ele faz?", "Sete formatos: explicativo com maquetes 3D, falante (o assunto fala com você), vlog com um bonequinho 3D, lista em cards, edit com tipografia cinética, historinha e top lista. Os quatro últimos renderizam em 2D, bem mais rápido."],
   ["Ele posta sozinho?", "Pode postar. Ele abre um navegador no seu computador; você entra nas redes uma vez e a IA envia o vídeo e a legenda por você. Automatizar postagens vai contra os termos de algumas redes e pode bloquear a conta, então também dá para usar as APIs oficiais."],
   ["Os vídeos são meus?", "Sim. Você pode postar e monetizar à vontade."],
   ["Posso ajudar no projeto?", "Pode. O código é público no GitHub: abra uma issue para relatar um problema ou sugerir algo, ou mande um pull request."],
@@ -52,13 +52,7 @@ export const VIDEO_STATUS: Record<string, string> = {
   erro: "Erro",
 };
 
-/**
- * Vídeos de exemplo da galeria. Coloque os arquivos em public/videos/:
- *   <slug>.mp4      (vertical 9:16, sem som, toca em loop na grade)
- *   <slug>.jpg      (capa opcional)
- *   <slug>-som.mp4  (versão narrada opcional, toca ao abrir o vídeo)
- * Enquanto o arquivo não existir, a página mostra um card animado no lugar.
- */
+/** Vídeos de exemplo em public/videos/: <slug>.mp4 (9:16, mudo, em loop), <slug>.jpg e <slug>-som.mp4 (opcionais). */
 export type ExampleVideo = { slug: string; style: string; topic: string; tint: string; desc: string };
 export const VIDEOS: ExampleVideo[] = [
   { slug: "anatomia", style: "Anatomia", topic: "Como construir uma piscina", tint: "#e0673a", desc: "Um manual técnico em 3D que se desmonta, abre em corte e mostra por dentro como a coisa funciona, com etiquetas presas a cada peça." },
@@ -79,25 +73,20 @@ export const VIDEOS: ExampleVideo[] = [
   { slug: "contorno", style: "Contorno", topic: "Por que o avião não cai?", tint: "#6f9bb0", desc: "Desenho técnico em 3D feito só de linha preta sobre fundo branco: as peças se desenham, se separam e se juntam." },
 ];
 
-/**
- * Formatos de vídeo. Cada um muda o roteiro (estrutura e ritmo) e o render.
- * Os 2D não usam placa de vídeo: renderizam bem mais rápido que o 3D.
- */
-export type FormatId = "explicativo" | "falante" | "vlog" | "edit" | "historinha" | "lista";
+/** Cada formato muda o roteiro e o render. Os 2D não usam placa de vídeo e renderizam bem mais rápido. */
+export type FormatId = "explicativo" | "falante" | "vlog" | "cards" | "edit" | "historinha" | "lista";
 export const FORMATS: { id: FormatId; name: string; desc: string; render: "3d" | "2d" }[] = [
   { id: "explicativo", name: "Explicativo 3D", desc: "Maquetes 3D no estilo escolhido explicam o tema, cena a cena.", render: "3d" },
   { id: "falante", name: "Falante 3D", desc: "O próprio assunto ganha olhos e boca e conta a história dele: \"Eu sou o seu fígado...\".", render: "3d" },
   { id: "vlog", name: "Vlog 3D", desc: "Um bonequinho 3D vive o tema num \"um dia na vida\", falando com a câmera.", render: "3d" },
+  { id: "cards", name: "Lista em cards", desc: "Lista narrada em ritmo rápido, com cartões de interface, contadores e a fala escrita na tela.", render: "2d" },
   { id: "edit", name: "Edit / motion", desc: "Tipografia cinética: frases curtas batendo na tela no ritmo da fala.", render: "2d" },
   { id: "historinha", name: "Historinha", desc: "O tema vira uma história com personagem, em páginas de livro ilustrado.", render: "2d" },
   { id: "lista", name: "Top lista", desc: "Contagem regressiva de 5 itens, um número gigante por cena.", render: "2d" },
 ];
 export const formatOf = (id: string | null | undefined) => FORMATS.find((f) => f.id === id) ?? FORMATS[0];
 
-/**
- * Skills do estúdio, na ordem do fluxo. `needs` são as etapas que precisam
- * estar prontas antes; `ready: false` = ainda não disponível no painel.
- */
+/** Na ordem do fluxo. `needs`: etapas que precisam estar prontas antes; `ready: false` = ainda não disponível. */
 export type SkillSlug = "pesquisa" | "ganchos" | "roteiro" | "storyboard" | "narracao" | "sincronia" | "legenda" | "cenas" | "animacao" | "publicar";
 export type Skill = { slug: SkillSlug; name: string; desc: string; icon: string; tint: string; needs: SkillSlug[]; ready: boolean };
 export const SKILLS: Skill[] = [
@@ -113,12 +102,10 @@ export const SKILLS: Skill[] = [
   { slug: "publicar", name: "Publicar", desc: "Publica ou agenda no Instagram, TikTok e YouTube.", icon: "🚀", tint: "#8cb35a", needs: ["animacao", "legenda"], ready: false },
 ];
 
-/** Próxima etapa que já pode rodar, dado o que está feito. */
 export function nextSkill(done: string[], skip: string[] = []): Skill | undefined {
   return SKILLS.find((s) => s.ready && !done.includes(s.slug) && !skip.includes(s.slug) && s.needs.every((n) => done.includes(n)));
 }
 
-/** Todas as etapas que dependem de uma (direta ou indiretamente), na ordem do fluxo. */
 export function dependents(slug: string): SkillSlug[] {
   const hit = new Set<string>([slug]);
   // SKILLS está em ordem de dependência: uma passada basta
@@ -126,18 +113,13 @@ export function dependents(slug: string): SkillSlug[] {
   return SKILLS.filter((s) => s.slug !== slug && hit.has(s.slug)).map((s) => s.slug);
 }
 
-/**
- * Vídeos renderizados antes de existir a "Direção de cena" já têm o vídeo final e não têm essa etapa.
- * Eles continuam prontos: a etapa conta como pulada e nunca entra na fila sozinha.
- */
+/** Vídeos renderizados antes de existir a "Direção de cena" continuam prontos: a etapa conta como pulada. */
 export function skippedSkills(done: string[], pronto: boolean): SkillSlug[] {
   return pronto && !done.includes("cenas") ? ["cenas"] : [];
 }
 
 
-/** As IAs que o computador do usuário pode usar. `id` é o que o programa local reporta. */
 export type EngineId = "claude" | "codex";
-/** Ferramentas locais que não são Claude/ChatGPT (voz, transcrição e render). */
 export const LOCAL_TOOLS: Record<string, { name: string; mark: string; tint: string }> = {
   piper: { name: "voz neural", mark: "♪", tint: "#e57f9c" },
   whisper: { name: "Whisper local", mark: "≋", tint: "#9cb7d6" },
@@ -151,25 +133,17 @@ export const ENGINES: Record<EngineId, { name: string; short: string; mark: stri
 export const engineOf = (id: string | null | undefined) =>
   id && id in ENGINES ? ENGINES[id as EngineId] : id && id in LOCAL_TOOLS ? LOCAL_TOOLS[id] : null;
 
-/**
- * IA e modelo que escrevem as etapas de texto de um vídeo (pesquisa, ganchos, roteiro, storyboard,
- * texto do post e direção de cena). O id é "<programa>:<modelo>"; `null` no vídeo = automático
- * (usa o padrão do painel).
- */
+/** IA e modelo das etapas de texto. id "<programa>:<modelo>"; `null` no vídeo = automático. */
 export type AiChoice = {
-  /** "claude:fable", "codex:default", "claude:<modelo digitado>"… */
   id: string;
-  /** programa que roda no computador */
   engine: EngineId;
-  /** modelo passado ao programa (`claude --model`, `codex exec -m`); null = o padrão do programa */
+  /** passado ao programa (`claude --model`, `codex exec -m`); null = o padrão do programa */
   model: string | null;
-  /** id do modelo na API da Anthropic (modo reserva AI_SERVER_FALLBACK); null = não se aplica */
+  /** id na API da Anthropic (modo reserva AI_SERVER_FALLBACK) */
   api: string | null;
   name: string;
-  /** nome curto, para selos e listas */
   short: string;
   desc: string;
-  /** modelo digitado à mão (fora do catálogo) */
   custom?: boolean;
 };
 
@@ -185,7 +159,7 @@ export const AI_CHOICES: AiChoice[] = [
 /** Formato aceito para um modelo digitado à mão: "claude:<modelo>" ou "codex:<modelo>". */
 export const AI_CUSTOM_MODEL = /^[\w.\-\[\]]{1,60}$/;
 
-/** Descreve uma escolha de IA (do catálogo ou digitada). Devolve null se o id for inválido ou vazio. */
+/** Devolve null se o id for inválido ou vazio. */
 export function aiOf(id: string | null | undefined): AiChoice | null {
   if (!id) return null;
   const known = AI_CHOICES.find((c) => c.id === id);

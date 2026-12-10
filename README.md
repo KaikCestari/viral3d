@@ -223,6 +223,7 @@ no estúdio; a troca vale para as etapas que ainda não começaram.
 | Explicativo 3D | Maquetes 3D no estilo escolhido, cena a cena | 3D (mais lento) |
 | Falante 3D | O próprio assunto ganha olhos e boca e fala com você ("Eu sou o seu fígado...") | 3D |
 | Vlog 3D | Um bonequinho 3D vive o tema num "um dia na vida", falando com a câmera | 3D |
+| Lista em cards | Lista narrada rápida com cartões de interface, contador e a fala escrita na tela | 2D (rápido) |
 | Edit / motion | Tipografia cinética no ritmo da fala, cortes de cor | 2D (rápido) |
 | Historinha | O tema vira história com personagem, em páginas de livro | 2D |
 | Top lista | Contagem de 5 itens, um número gigante por cena | 2D |

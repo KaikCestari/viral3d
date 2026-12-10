@@ -16,10 +16,9 @@ import { SiteNav } from "@/components/landing/site-nav";
 import { Showcase, type StyleItem } from "@/components/landing/showcase";
 import { FAQ, VIDEOS } from "@/lib/content";
 
-// endereço do repositório (defina NEXT_PUBLIC_REPO_URL quando publicar no GitHub)
 const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL ?? "https://github.com/KaikCestari/viral3d";
 
-// fontes só da landing (o painel continua com as do layout): Archivo pesada nos títulos e no texto
+// fontes só da landing (o painel continua com as do layout)
 const landingDisplay = Archivo({ variable: "--font-l-display", subsets: ["latin"], weight: ["800", "900"] });
 const landingSans = Archivo({ variable: "--font-l-sans", subsets: ["latin"], weight: ["400", "500", "600"] });
 const landingFonts = {
@@ -29,7 +28,6 @@ const landingFonts = {
 
 const wrap = "mx-auto w-full max-w-[1400px] px-4 sm:px-8";
 
-// só entram os exemplos que têm vídeo em public/videos
 function styleItems(): StyleItem[] {
   const dir = path.join(process.cwd(), "public", "videos");
   return VIDEOS.filter((v) => fs.existsSync(path.join(dir, `${v.slug}.mp4`))).map((v) => ({
@@ -77,7 +75,6 @@ const DOWNLOADS: Download[] = [
   },
 ];
 
-// o que o app faz, tirado das funções reais (README: agentes, formatos, painel, postagem)
 const FEATURES = [
   { title: "Pesquisa com fonte", text: "Busca o tema na web e guarda de onde veio cada fato." },
   { title: "Cinco ganchos", text: "Cinco aberturas para os 2 primeiros segundos: contradição, pergunta, número, segredo e cena. Você escolhe uma." },
@@ -85,16 +82,15 @@ const FEATURES = [
   { title: "Narração", text: "14 vozes neurais em português e 9 idiomas, ou as vozes da sua conta ElevenLabs." },
   { title: "Legenda sincronizada", text: "O Whisper marca cada palavra; a legenda segue a fala." },
   { title: "Animação 3D", text: "1080 × 1920, no tempo da narração, em 16 estilos, com trilha e efeitos sonoros." },
-  { title: "Seis formatos", text: "Explicativo 3D, falante, vlog com bonequinho 3D, edit, historinha e top lista." },
+  { title: "Sete formatos", text: "Explicativo 3D, falante, vlog com bonequinho 3D, lista em cards, edit, historinha e top lista." },
   { title: "Escolha a IA", text: "Claude Code ou Codex, com o modelo que quiser por vídeo." },
   { title: "Posta e agenda", text: "Instagram, TikTok, YouTube e Facebook, com legenda e hashtags." },
 ];
 
-// os números que aparecem nos recursos acima
 const NUMBERS = [
   { label: "vozes neurais", value: 14 },
   { label: "idiomas", value: 9 },
-  { label: "formatos de vídeo", value: 6 },
+  { label: "formatos de vídeo", value: 7 },
   { label: "ganchos por tema", value: 5 },
   { label: "estilos de animação", value: 16 },
   { label: "personagens 3D", value: 9 },
@@ -305,12 +301,10 @@ export default function Home() {
   );
 }
 
-/** Rótulo curto acima do título da seção, em monoespaçada. */
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p data-rise="1" className="font-mono text-[12px] tracking-[0.14em] text-accent uppercase">{children}</p>;
 }
 
-/** Título de seção em duas frases: a afirmação e a resposta, a segunda apagada. */
 function SectionHead({ eyebrow, first, second, id }: { eyebrow: string; first: string; second: string; id?: string }) {
   return (
     <Reveal>
