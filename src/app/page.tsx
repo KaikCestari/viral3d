@@ -80,11 +80,11 @@ const DOWNLOADS: Download[] = [
 // o que o app faz, tirado das funções reais (README: agentes, formatos, painel, postagem)
 const FEATURES = [
   { title: "Pesquisa com fonte", text: "Busca o tema na web e guarda de onde veio cada fato." },
-  { title: "Três ganchos", text: "Três aberturas para os 2 primeiros segundos. Você escolhe uma." },
+  { title: "Cinco ganchos", text: "Cinco aberturas para os 2 primeiros segundos: contradição, pergunta, número, segredo e cena. Você escolhe uma." },
   { title: "Roteiro e storyboard", text: "Texto com tempo por cena e o que cada cena mostra. Editável à mão." },
   { title: "Narração", text: "14 vozes neurais em português e 9 idiomas, ou as vozes da sua conta ElevenLabs." },
   { title: "Legenda sincronizada", text: "O Whisper marca cada palavra; a legenda segue a fala." },
-  { title: "Animação 3D", text: "1080 × 1920, no tempo da narração, em mais de dez estilos." },
+  { title: "Animação 3D", text: "1080 × 1920, no tempo da narração, em 16 estilos, com trilha e efeitos sonoros." },
   { title: "Seis formatos", text: "Explicativo 3D, falante, vlog com bonequinho 3D, edit, historinha e top lista." },
   { title: "Escolha a IA", text: "Claude Code ou Codex, com o modelo que quiser por vídeo." },
   { title: "Posta e agenda", text: "Instagram, TikTok, YouTube e Facebook, com legenda e hashtags." },
@@ -94,8 +94,12 @@ const FEATURES = [
 const NUMBERS = [
   { label: "vozes neurais", value: 14 },
   { label: "idiomas", value: 9 },
-  { label: "formatos de vídeo", value: 4 },
-  { label: "ganchos por tema", value: 3 },
+  { label: "formatos de vídeo", value: 6 },
+  { label: "ganchos por tema", value: 5 },
+  { label: "estilos de animação", value: 16 },
+  { label: "personagens 3D", value: 9 },
+  { label: "trilhas sonoras", value: 5 },
+  { label: "redes para postar", value: 4 },
 ];
 
 const YOURS = [
