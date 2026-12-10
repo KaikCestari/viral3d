@@ -36,6 +36,15 @@ function blockedOnDesktop(request: NextRequest) {
  */
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
+  // site público (Vercel, VIRAL3D_SITE=landing): só a landing existe; painel, login e APIs ficam no app de cada um
+  if (process.env.VIRAL3D_SITE === "landing") {
+    if (pathname === "/" && !request.headers.has("next-action")) return NextResponse.next();
+    if (pathname.startsWith("/api/") || request.headers.has("next-action")) return new NextResponse("Não encontrado", { status: 404 });
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
   if (process.env.VIRAL3D_DESKTOP === "1") {
     if (blockedOnDesktop(request)) return new NextResponse("Pedido recusado: o Viral3D só atende o próprio app.", { status: 403 });
     // no app desktop não há landing: a raiz abre direto o painel
