@@ -8,13 +8,13 @@ const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
 const isLoopbackHost = (host: string | null) => LOOPBACK.has((host ?? "").trim().toLowerCase().replace(/\.$/, "").replace(/:\d+$/, ""));
 
 /**
- * No app desktop o servidor só atende a própria janela e o agente (que não é navegador). Um site aberto
+ * Sem senha (app desktop ou `npm start` local) o servidor só atende este computador. Um site aberto
  * no navegador do usuário não pode usá-lo:
  * - apontando um domínio para 127.0.0.1 (DNS rebinding): pego pelo Host, pelo Origin e pelo X-Forwarded-Host;
  * - disparando pedidos daqui para lá ou abrindo o painel dentro de um iframe: pego pelo Sec-Fetch-*.
  * A volta do OAuth é uma navegação de página inteira (GET) vinda de outro site e continua passando.
  */
-function blockedOnDesktop(request: NextRequest) {
+function blockedFromOutside(request: NextRequest) {
   const h = request.headers;
   if (!isLoopbackHost(h.get("host"))) return true;
   if (h.has("x-forwarded-host") && !isLoopbackHost(h.get("x-forwarded-host"))) return true;
@@ -46,7 +46,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
   if (process.env.VIRAL3D_DESKTOP === "1") {
-    if (blockedOnDesktop(request)) return new NextResponse("Pedido recusado: o Viral3D só atende o próprio app.", { status: 403 });
+    if (blockedFromOutside(request)) return new NextResponse("Pedido recusado: o Viral3D só atende o próprio app.", { status: 403 });
     // no app desktop não há landing: a raiz abre direto o painel
     if (pathname === "/") {
       const url = request.nextUrl.clone();
@@ -54,10 +54,15 @@ export function proxy(request: NextRequest) {
       return NextResponse.redirect(url);
     }
   }
-  if (!passwordRequired()) return NextResponse.next();
+  if (!passwordRequired()) {
+    if (blockedFromOutside(request)) return new NextResponse("Pedido recusado: sem senha, o Viral3D só atende este computador.", { status: 403 });
+    return NextResponse.next();
+  }
   if (validToken(request.cookies.get(COOKIE)?.value)) return NextResponse.next();
 
   const isAction = request.headers.has("next-action");
+  // o Next aceita uma action em qualquer endereço: nenhuma das rotas liberadas abaixo pode executar uma
+  if (isAction && pathname !== "/entrar") return NextResponse.json({ error: "senha necessária" }, { status: 401 });
   // server actions podem ser chamadas de qualquer página: só a de login fica liberada
   if (PUBLIC_PAGES.has(pathname) && (!isAction || pathname === "/entrar")) return NextResponse.next();
   if (pathname.startsWith("/api/agent/")) return NextResponse.next();
