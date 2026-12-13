@@ -14,7 +14,7 @@ files:
   - main.cjs
   - splash.html
   - package.json
-  - assets/icons/512x512.png
+  - assets/icons/*.png # o app copia todos os tamanhos para o menu do Linux (integrateLinux)
 
 asar: true
 nodeGypRebuild: false

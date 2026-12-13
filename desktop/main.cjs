@@ -77,6 +77,70 @@ function writeState(patch) {
   }
 }
 
+/* ------------------------------------------------------------------ Linux: menu e ícone */
+
+/**
+ * O AppImage é um arquivo solto: o sistema não sabe que ele existe, então não há atalho no menu nem ícone
+ * (nem na barra, com a janela aberta). Ao abrir, o app se registra como um app instalado pelo usuário:
+ * ~/.local/share/applications/viral3d.desktop (o nome casa com o desktopName, que liga a janela ao atalho)
+ * e o ícone em ~/.local/share/icons/hicolor/<tamanho>/apps/viral3d.png. Se o AppImage mudar de lugar,
+ * o atalho é refeito na próxima abertura. O .deb e o .rpm já instalam isso sozinhos.
+ */
+function integrateLinux() {
+  const appimage = process.env.APPIMAGE;
+  if (WIN || MAC || !app.isPackaged || !appimage || process.env.VIRAL3D_NO_INTEGRATION) return;
+  try {
+    const share = localDataDir();
+    const icons = path.join(__dirname, "assets", "icons");
+    let changed = false;
+    for (const file of fs.readdirSync(icons)) {
+      const size = file.match(/^(\d+x\d+)\.png$/)?.[1];
+      if (!size) continue;
+      const dest = path.join(share, "icons", "hicolor", size, "apps", "viral3d.png");
+      const data = fs.readFileSync(path.join(icons, file));
+      let same = false;
+      try { same = fs.readFileSync(dest).equals(data); } catch {}
+      if (same) continue;
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, data);
+      changed = true;
+    }
+    const quoted = `"${appimage.replace(/(["`$\\])/g, "\\$1")}"`;
+    const entry = [
+      "[Desktop Entry]",
+      "Type=Application",
+      "Name=Viral3D",
+      "Comment=Um tema vira vídeo vertical em 3D",
+      `Exec=${quoted} %U`,
+      `TryExec=${appimage}`,
+      "Icon=viral3d",
+      "Terminal=false",
+      "Categories=AudioVideo;Video;",
+      "Keywords=video;3d;reels;tiktok;shorts;",
+      "StartupWMClass=Viral3D",
+      "X-AppImage-Version=" + app.getVersion(),
+      "",
+    ].join("\n");
+    const desktopFile = path.join(share, "applications", "viral3d.desktop");
+    let current = "";
+    try { current = fs.readFileSync(desktopFile, "utf8"); } catch {}
+    if (current !== entry) {
+      fs.mkdirSync(path.dirname(desktopFile), { recursive: true });
+      fs.writeFileSync(desktopFile, entry, { mode: 0o644 });
+      changed = true;
+    }
+    if (!changed) return;
+    log(`atalho e ícone do Linux registrados (${desktopFile})`);
+    // avisa o menu e o cache de ícones; se as ferramentas não existirem, o sistema percebe sozinho depois
+    for (const [cmd, args] of [["update-desktop-database", [path.dirname(desktopFile)]], ["gtk-update-icon-cache", ["-f", "-t", path.join(share, "icons", "hicolor")]], ["xdg-icon-resource", ["forceupdate"]]]) {
+      try { spawn(cmd, args, { stdio: "ignore", detached: true }).on("error", () => {}).unref(); } catch {}
+    }
+  } catch (e) {
+    log("não registrei o atalho do Linux:", e);
+  }
+}
+
+
 /* ------------------------------------------------------------------ configuração (config.env) */
 
 const ENV_TEMPLATE = `# Viral3D — configuração opcional do app. Sem nada aqui, tudo já funciona.
@@ -1062,6 +1126,7 @@ if (!app.requestSingleInstanceLock()) {
       item.setSaveDialogOptions({ defaultPath: path.join(app.getPath("downloads"), item.getFilename()) });
     });
 
+    integrateLinux();
     buildMenu();
     createWindow();
     win.loadFile(path.join(__dirname, "splash.html")); // enquanto o servidor sobe
