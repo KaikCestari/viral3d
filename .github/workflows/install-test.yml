@@ -31,8 +31,15 @@ jobs:
         shell: pwsh
         run: |
           Start-Process .\setup.exe -ArgumentList '/S' -Wait
-          $exe = "$env:LOCALAPPDATA\Programs\Viral3D\Viral3D.exe"
-          if (!(Test-Path $exe)) { throw "Viral3D.exe não foi instalado em $exe" }
+          # o instalador pode terminar em outro processo: espera o .exe aparecer
+          $exe = $null
+          for ($i = 0; $i -lt 90 -and !$exe; $i++) {
+            $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs", "$env:ProgramFiles" -Recurse -Filter 'Viral3D.exe' -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+            if (!$exe) { Start-Sleep -Seconds 2 }
+          }
+          if (!$exe) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -ErrorAction SilentlyContinue; throw "Viral3D.exe não apareceu depois de instalar" }
+          "instalado em: $exe"
+          "V3D_EXE=$exe" >> $env:GITHUB_ENV
           Get-Item $exe | Format-List FullName, Length
           $lnk = Get-ChildItem "$env:USERPROFILE\Desktop", "$env:PUBLIC\Desktop" -Filter 'Viral3D*.lnk' -ErrorAction SilentlyContinue
           if ($lnk) { "Atalho na área de trabalho: $($lnk.FullName)" } else { "AVISO: sem atalho na área de trabalho" }
@@ -43,7 +50,7 @@ jobs:
         shell: pwsh
         run: |
           $env:VIRAL3D_APP_HOME = "$env:RUNNER_TEMP\viral3d"
-          Start-Process "$env:LOCALAPPDATA\Programs\Viral3D\Viral3D.exe"
+          Start-Process $env:V3D_EXE
 
       - name: Esperar o painel responder
         shell: bash
@@ -72,9 +79,11 @@ jobs:
         run: |
           Get-Process Viral3D -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 3
-          $un = "$env:LOCALAPPDATA\Programs\Viral3D\Uninstall Viral3D.exe"
-          if (Test-Path $un) { Start-Process $un -ArgumentList '/S' -Wait; Start-Sleep -Seconds 5 }
-          if (Test-Path "$env:LOCALAPPDATA\Programs\Viral3D\Viral3D.exe") { throw "o desinstalador deixou o app para trás" }
+          if (!$env:V3D_EXE) { "nada para desinstalar"; exit 0 }
+          $un = Join-Path (Split-Path $env:V3D_EXE) 'Uninstall Viral3D.exe'
+          if (Test-Path $un) { Start-Process $un -ArgumentList '/S' -Wait }
+          for ($i = 0; $i -lt 30 -and (Test-Path $env:V3D_EXE); $i++) { Start-Sleep -Seconds 2 }
+          if (Test-Path $env:V3D_EXE) { throw "o desinstalador deixou o app para trás" }
           "desinstalado"
 
       - uses: actions/upload-artifact@v4
