@@ -774,7 +774,7 @@ async function downloadUpdate(latest, target, version) {
   const bar = (p) => { if (win && !win.isDestroyed()) win.setProgressBar(p); };
   try {
     const got = await downloadFile(asset.browser_download_url, file, bar);
-    if (got.size !== asset.size) throw new Error(`tamanho errado (${got.size} de ${asset.size} bytes)`);
+    if (typeof asset.size === "number" && got.size !== asset.size) throw new Error(`tamanho errado (${got.size} de ${asset.size} bytes)`);
     if (got.sha256 !== expected) throw new Error("o SHA-256 não confere");
   } catch (e) {
     fs.rmSync(file, { force: true });
@@ -811,19 +811,76 @@ function applyUpdate(restart) {
 let declinedNow = null;
 
 /** Procura versão nova nos Releases do GitHub; no Windows e no AppImage instala, nos outros oferece a página. */
+/**
+ * A Release mais nova. Primeiro pela API do GitHub; se ela recusar (sem login são só 60 consultas por hora
+ * por endereço de internet, e muita operadora põe vários clientes no mesmo endereço), pela página de
+ * Releases, que não tem esse limite: o endereço /releases/latest leva à tag, e o SHA256SUMS lista os arquivos.
+ * null = ainda não há Release.
+ */
+/** Para onde o endereço redireciona (null se não redireciona). */
+function redirectOf(url) {
+  return new Promise((resolve, reject) => {
+    const req = enet.request({ url, method: "HEAD", redirect: "manual" });
+    req.setHeader("user-agent", "Viral3D-desktop");
+    const timer = setTimeout(() => {
+      req.abort();
+      reject(new Error("a página de Releases não respondeu"));
+    }, 15_000);
+    req.on("redirect", (_status, _method, to) => {
+      clearTimeout(timer);
+      req.abort();
+      resolve(to);
+    });
+    req.on("response", (res) => {
+      clearTimeout(timer);
+      res.on("data", () => {});
+      if (res.statusCode >= 400) reject(new Error(`página de Releases: HTTP ${res.statusCode}`));
+      else resolve(null);
+    });
+    req.on("error", (e) => {
+      clearTimeout(timer);
+      reject(e);
+    });
+    req.end();
+  });
+}
+
+async function latestRelease() {
+  const ua = { "user-agent": "Viral3D-desktop" };
+  try {
+    const res = await enet.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+      headers: { accept: "application/vnd.github+json", ...ua },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (res.status === 404) return null;
+    if (res.ok) return await res.json();
+    log(`API do GitHub respondeu ${res.status}; vou pela página de Releases`);
+  } catch (e) {
+    log("API do GitHub falhou; vou pela página de Releases:", e);
+  }
+  // o fetch do Electron não conta para onde redirecionou: o net.request conta
+  const where = await redirectOf(`https://github.com/${REPO}/releases/latest`);
+  const tag = decodeURIComponent(where?.match(/\/releases\/tag\/([^/?#]+)$/)?.[1] ?? "");
+  if (!tag) return null; // sem Release, o GitHub não leva a nenhuma tag
+  const base = `https://github.com/${REPO}/releases/download/${encodeURIComponent(tag)}/`;
+  const sums = await enet.fetch(`${base}SHA256SUMS`, { headers: ua, signal: AbortSignal.timeout(30_000) });
+  if (!sums.ok) throw new Error(`SHA256SUMS da ${tag}: HTTP ${sums.status}`);
+  const names = (await sums.text()).split(/\r?\n/).map((l) => l.trim().split(/\s+\*?/)[1]).filter(Boolean);
+  return {
+    tag_name: tag,
+    html_url: `https://github.com/${REPO}/releases/tag/${encodeURIComponent(tag)}`,
+    assets: ["SHA256SUMS", ...names].map((name) => ({ name, size: null, browser_download_url: base + encodeURIComponent(name) })),
+  };
+}
+
 async function checkForUpdate(manual = false) {
   const say = (message, detail) => manual && dialog.showMessageBox({ type: "info", message, detail, buttons: ["OK"] });
   if (!REPO || process.env.VIRAL3D_NO_UPDATE) return say("Verificação de atualização desligada.");
   if (updating) return say("A atualização já está sendo baixada.");
   if (pendingUpdate) return askRestart(pendingUpdate.version);
   try {
-    const res = await enet.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-      headers: { accept: "application/vnd.github+json", "user-agent": "Viral3D-desktop" },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (res.status === 404) return say("Você já está na versão mais recente.", `Viral3D ${app.getVersion()}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const latest = await res.json();
+    const latest = await latestRelease();
+    if (!latest) return say("Você já está na versão mais recente.", `Viral3D ${app.getVersion()}`);
     const tag = String(latest.tag_name ?? "");
     const version = tag.replace(/^v/i, "");
     if (!isNewer(tag, app.getVersion())) return say("Você já está na versão mais recente.", `Viral3D ${app.getVersion()}`);
