@@ -25,8 +25,6 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      VIRAL3D_HOME: ${{ runner.temp }}/agente
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,7 +35,7 @@ jobs:
           node-version: 22
 
       - name: Voz neural e legendas (o mesmo teste do agente)
-        run: node public/agent.mjs selftest 2>&1 | tee "$RUNNER_TEMP/selftest.txt"; grep -q "Whisper:" "$RUNNER_TEMP/selftest.txt"
+        run: VIRAL3D_HOME="$RUNNER_TEMP/agente" node public/agent.mjs selftest 2>&1 | tee "$RUNNER_TEMP/selftest.txt"; grep -q "Whisper:" "$RUNNER_TEMP/selftest.txt"
 
       - name: Instalar o renderizador (os mesmos pacotes que o agente baixa)
         run: |
