@@ -1,0 +1,4 @@
+# Nenhuma conversão de fim de linha: os arquivos saem byte a byte iguais em Linux, Windows e macOS.
+# O agente confere o renderizador (public/agent-render) pelo resumo do manifest.json; com o Git do
+# Windows trocando LF por CRLF, o resumo não batia e a etapa "Animação 3D" falhava no app de Windows.
+* -text

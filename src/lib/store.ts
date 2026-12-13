@@ -60,6 +60,24 @@ export const aiDefault = () => {
   return aiOf(id) ? id : null;
 };
 export const agentState = () => getSetting<AgentState>("agent_state", { last_seen_at: null, client: null, engine: null, engines: [], version: 1 });
+/* Instalação básica (tela Painel › Instalação): o agente conta cada peça que prepara. */
+export const PREP_STEPS = ["renderizador", "voz", "whisper", "pacotes", "navegador"] as const;
+export type PrepStep = (typeof PREP_STEPS)[number];
+export type PrepState = { estado: "instalando" | "pronto" | "erro"; erro?: string; em: string };
+export const prepStatus = () => getSetting<Partial<Record<PrepStep, PrepState>>>("preparo", {});
+export function notePrep(etapa: string, estado: string, erro?: string) {
+  if (!(PREP_STEPS as readonly string[]).includes(etapa) || !["instalando", "pronto", "erro"].includes(estado)) return false;
+  const next = { ...prepStatus(), [etapa]: { estado, ...(estado === "erro" && erro ? { erro: erro.slice(0, 400) } : {}), em: now() } };
+  setSetting("preparo", next);
+  return true;
+}
+/** "Preparar de novo": o agente pega o pedido no próximo claim ("force" reinstala mesmo o que já estava pronto). */
+export const requestPrep = (force: boolean) => setSetting("preparo_pedido", force ? "force" : "check");
+export function takePrepRequest(): "force" | "check" | null {
+  const p = getSetting<"force" | "check" | null>("preparo_pedido", null);
+  if (p) setSetting("preparo_pedido", null);
+  return p;
+}
 export const postVia = () => getSetting<"navegador" | "api">("post_via", "navegador");
 export const publishSettings = () => getSetting<PublishSettings>("publish_settings", { auto_post: false, targets: ["instagram"], post_time: "18:00", use_caption: true });
 
@@ -304,7 +322,7 @@ const FIRST_NOTE: Record<string, string> = {
  * Versão do agente deste painel (VERSION de public/agent.mjs); um agente mais antigo se atualiza ao recebê-la.
  * 8 = renderizador da direção de cena v2 e capa; 9 = narração pela ElevenLabs; 10 = prepara o estúdio (voz, Whisper, renderizador) antes do primeiro vídeo.
  */
-export const AGENT_VERSION = 12;
+export const AGENT_VERSION = 13;
 /** Render: só o agente 8 roda a direção de cena v2; o 7 desenharia cenas vazias. */
 const MIN_VERSION: Record<string, number> = { llm: 1, tts: 2, stt: 2, render: 8 };
 export const RENDER_AGENT_VERSION = MIN_VERSION.render;
