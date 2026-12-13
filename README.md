@@ -21,7 +21,7 @@ Whisper (transformers.js) · voz neural. Sem conta, sem nuvem, sem chave de API.
 
 O jeito mais fácil é o app pronto. Não precisa de terminal, de conta nem de configurar nada.
 
-**1. Baixe o instalador do seu sistema** em [viral3d-ochre.vercel.app](https://viral3d-ochre.vercel.app/#instalar)
+**1. Baixe o instalador do seu sistema** em [viral3d.agencytera.me](https://viral3d.agencytera.me/#instalar)
 ou na página de [Releases](https://github.com/KaikCestari/viral3d/releases).
 
 ![Página de download com os instaladores para Windows, macOS e Linux](docs/readme/1-baixar.jpg)
