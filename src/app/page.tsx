@@ -15,6 +15,7 @@ import { Stats } from "@/components/landing/stats";
 import { SiteNav } from "@/components/landing/site-nav";
 import { Showcase, type StyleItem } from "@/components/landing/showcase";
 import { FAQ, VIDEOS } from "@/lib/content";
+import { latestReleaseVersion } from "@/lib/release";
 
 const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL ?? "https://github.com/KaikCestari/viral3d";
 
@@ -49,31 +50,33 @@ const STAGES: Stage[] = [
 
 // Instaladores publicados pelo GitHub Actions (.github/workflows/desktop.yml) na Release da tag v<versão>.
 // Os nomes seguem o artifactName do electron-builder.yml: Viral3D-<versão>-<os>-<arch>.<ext>.
-const VERSION: string = JSON.parse(fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8")).version;
-const file = (name: string) => `${REPO_URL}/releases/download/v${VERSION}/Viral3D-${VERSION}-${name}`;
-const DOWNLOADS: Download[] = [
-  { os: "Windows", note: "64 bits · sem pedir administrador", files: [{ label: "Instalador .exe", href: file("win-x64.exe") }] },
-  {
-    os: "macOS",
-    note: "confirme ao abrir na 1ª vez",
-    files: [
-      { label: "Apple Silicon .dmg", href: file("mac-arm64.dmg") },
-      { label: "Intel .dmg", href: file("mac-x64.dmg") },
-      { label: "Apple Silicon .zip", href: file("mac-arm64.zip") },
-      { label: "Intel .zip", href: file("mac-x64.zip") },
-    ],
-  },
-  {
-    os: "Linux",
-    note: "x64",
-    files: [
-      { label: "AppImage", href: file("linux-x86_64.AppImage") },
-      { label: ".deb", href: file("linux-amd64.deb") },
-      { label: ".rpm", href: file("linux-x86_64.rpm") },
-      { label: ".tar.gz", href: file("linux-x64.tar.gz") },
-    ],
-  },
-];
+// A versão é a da última Release publicada (não a do package.json, que pode estar à frente e dar 404).
+function downloadsFor(version: string | null): Download[] {
+  const file = (name: string) => (version ? `${REPO_URL}/releases/download/v${version}/Viral3D-${version}-${name}` : `${REPO_URL}/releases/latest`);
+  return [
+    { os: "Windows", note: "64 bits · sem pedir administrador", files: [{ label: "Instalador .exe", href: file("win-x64.exe") }] },
+    {
+      os: "macOS",
+      note: "confirme ao abrir na 1ª vez",
+      files: [
+        { label: "Apple Silicon .dmg", href: file("mac-arm64.dmg") },
+        { label: "Intel .dmg", href: file("mac-x64.dmg") },
+        { label: "Apple Silicon .zip", href: file("mac-arm64.zip") },
+        { label: "Intel .zip", href: file("mac-x64.zip") },
+      ],
+    },
+    {
+      os: "Linux",
+      note: "x64",
+      files: [
+        { label: "AppImage", href: file("linux-x86_64.AppImage") },
+        { label: ".deb", href: file("linux-amd64.deb") },
+        { label: ".rpm", href: file("linux-x86_64.rpm") },
+        { label: ".tar.gz", href: file("linux-x64.tar.gz") },
+      ],
+    },
+  ];
+}
 
 const FEATURES = [
   { title: "Pesquisa com fonte", text: "Busca o tema na web e guarda de onde veio cada fato." },
@@ -105,7 +108,9 @@ const YOURS = [
 ];
 
 
-export default function Home() {
+export default async function Home() {
+  const VERSION = await latestReleaseVersion(REPO_URL);
+  const DOWNLOADS = downloadsFor(VERSION);
   const items = styleItems();
   const pick = ["cristal", "inflavel", "anatomia", "feltro", "isometrico"].flatMap((s) => items.find((i) => i.slug === s) ?? []);
   const heroClips = pick.length ? pick : items.slice(0, 4);
@@ -241,13 +246,13 @@ export default function Home() {
               <span className="block">o primeiro tema.</span>
             </h2>
             <p className="mt-6 max-w-[40ch] text-[17px] leading-relaxed">
-              Precisa do Claude Code ou do Codex logado no computador. O app não pede conta.
+              Precisa do Claude Code ou do Codex logado no computador. A conta é criada no próprio app e fica só no seu computador.
             </p>
           </div>
           <div className="min-w-0 md:col-span-6">
             <DownloadPicker downloads={DOWNLOADS} />
             <p className="mt-4 font-mono text-[12px]">
-              Versão {VERSION} · todas as versões em{" "}
+              {VERSION ? `Versão ${VERSION} · ` : ""}todas as versões em{" "}
               <a href={`${REPO_URL}/releases`} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">GitHub › Releases</a>
             </p>
           </div>
