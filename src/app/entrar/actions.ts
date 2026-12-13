@@ -66,7 +66,9 @@ async function createFirstAccount(_: EntrarState, form: FormData): Promise<Entra
   if (!conta) return { error, campo: /e-mail/i.test(error ?? "") ? "email" : "nome" };
   if (!profile().name?.trim()) setProfile({ name: conta.nome });
   await startSession(conta.id);
-  redirect(destino(form));
+  // primeira vez: mostra a instalação básica (voz, legendas, renderizador) sendo preparada
+  const next = destino(form);
+  redirect(next === "/painel" ? "/painel/instalacao" : next);
 }
 
 /** "Esqueci a senha": só no próprio computador (veja canResetHere). */

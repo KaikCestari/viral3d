@@ -22,6 +22,7 @@ export const NAV_MAIN: NavItem[] = [
 ];
 export const NAV_SETTINGS: NavItem[] = [
   { href: "/painel/conectores", label: "Conectores", icon: "plug" },
+  { href: "/painel/instalacao", label: "Instalação", icon: "download" },
   { href: "/painel/voz", label: "Voz", icon: "waveform" },
   { href: "/painel/perfis", label: "Perfis", icon: "at" },
   { href: "/painel/conta", label: "Conta", icon: "sliders" },

@@ -1,6 +1,7 @@
 // Monta o que o app desktop carrega (servidor autônomo do Next e o npm) em dist-desktop/stage.
 //   node scripts/desktop-stage.mjs [--no-build] [--allow-public-env]
 import { spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -134,6 +135,22 @@ if (agentVersion < needVersion) fail(`public/agent.mjs é da versão ${agentVers
 
 for (const needed of ["server.js", "public/agent.mjs", "public/agent-render", "node_modules/next/package.json", ".next-desktop/static", ".next-desktop/BUILD_ID"]) {
   if (!fs.existsSync(path.join(SERVER, needed))) fail(`faltou ${needed} no servidor montado.`);
+}
+
+// O agente só aceita o renderizador se o resumo dos arquivos bater com o manifest (o mesmo cálculo de
+// scripts/render-preview.mjs). Se algo mexeu nos arquivos (ex.: o Git do Windows trocando LF por CRLF),
+// a etapa "Animação 3D" falharia para todo mundo que instalar: melhor parar aqui.
+{
+  const dir = path.join(SERVER, "public", "agent-render");
+  const m = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
+  const h = crypto.createHash("sha1");
+  for (const f of m.files) {
+    h.update(f);
+    h.update(fs.readFileSync(path.join(dir, f)));
+  }
+  if (h.digest("hex").slice(0, 16) !== m.hash) {
+    fail("os arquivos de public/agent-render não batem com o manifest.json (quebra de linha convertida? rode node scripts/render-preview.mjs manifest).");
+  }
 }
 
 /* ------------------------------------------------ npm (para quem não tem Node instalado) */

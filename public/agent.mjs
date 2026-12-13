@@ -27,7 +27,7 @@ const JOB_TIMEOUT_MS = 15 * 60 * 1000;
 // A direção de cena leva bem mais (uns 12 min no Opus com esforço alto); fica abaixo dos 40 min que o painel espera.
 const SCENES_TIMEOUT_MS = 30 * 60 * 1000;
 // ao mudar, mude também AGENT_VERSION em src/lib/store.ts
-const VERSION = 12;
+const VERSION = 13;
 
 const DEFAULT_VOICE = "pt-BR-AntonioNeural";
 const PIPER_RELEASE = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2";
@@ -836,25 +836,51 @@ await ensureBrowser({ logLevel: "error", onBrowserDownload: () => ({ version: nu
  * renderizador de vídeo (pacotes, Three.js, biblioteca de ícones e o navegador que desenha os quadros).
  * `from`: pasta local do renderizador; sem ela, os arquivos vêm do painel. Não repete o que já está feito.
  */
+/** Conta ao painel como vai a instalação básica (tela Instalação). Sem painel (comando "preparar"), só segue. */
+async function reportPrep(cfg, etapa, estado, erro) {
+  if (!cfg?.url || !cfg?.token) return;
+  await api(cfg, "preparo", { etapa, estado, ...(erro ? { erro: String(erro).slice(0, 400) } : {}) }).catch(() => {});
+}
+
+/** Roda uma peça da instalação avisando o painel: "instalando" → "pronto" ou "erro". */
+async function prepStep(cfg, etapa, fn) {
+  await reportPrep(cfg, etapa, "instalando");
+  try {
+    const out = await fn();
+    await reportPrep(cfg, etapa, "pronto");
+    return out;
+  } catch (e) {
+    await reportPrep(cfg, etapa, "erro", e?.message || e);
+    throw e;
+  }
+}
+
+const PREP_STEPS = ["renderizador", "voz", "whisper", "pacotes", "navegador"];
+
 async function prepareAll(cfg, { from = null, force = false } = {}) {
   const dir = RUNTIME_DIR();
   const rdir = path.join(dir, "renderer");
-  let info;
-  if (from) info = copyRenderer(rdir, from);
-  else {
-    info = await rendererManifest(cfg, rdir);
-    if (!info.fresh) await downloadRenderer(cfg, rdir, info);
-  }
+  const info = await prepStep(cfg, "renderizador", async () => {
+    if (from) return copyRenderer(rdir, from);
+    const i = await rendererManifest(cfg, rdir);
+    if (!i.fresh) await downloadRenderer(cfg, rdir, i);
+    return i;
+  });
   let done = null;
   try { done = fs.readFileSync(READY_FILE(), "utf8").trim(); } catch {}
-  if (!force && done === info.stamp) return false;
+  if (!force && done === info.stamp) {
+    for (const etapa of PREP_STEPS.slice(1)) await reportPrep(cfg, etapa, "pronto");
+    return false;
+  }
   log("preparando o estúdio de vídeo (só na primeira vez e a cada atualização; pode levar alguns minutos)");
-  await ensureRuntime(cfg, ["msedge-tts"], "a voz neural");
-  await ensureRuntime(cfg, WHISPER_PACKAGES, "o Whisper");
-  await ensureRuntime(cfg, info.packages, "o renderizador de vídeo (Remotion e Three.js)");
-  const script = path.join(dir, "navegador.mjs");
-  fs.writeFileSync(script, BROWSER_SCRIPT);
-  await run(cfg, process.execPath, [script], "", dir, true);
+  await prepStep(cfg, "voz", () => ensureRuntime(cfg, ["msedge-tts"], "a voz neural"));
+  await prepStep(cfg, "whisper", () => ensureRuntime(cfg, WHISPER_PACKAGES, "o Whisper"));
+  await prepStep(cfg, "pacotes", () => ensureRuntime(cfg, info.packages, "o renderizador de vídeo (Remotion e Three.js)"));
+  await prepStep(cfg, "navegador", async () => {
+    const script = path.join(dir, "navegador.mjs");
+    fs.writeFileSync(script, BROWSER_SCRIPT);
+    await run(cfg, process.execPath, [script], "", dir, true);
+  });
   fs.writeFileSync(READY_FILE(), info.stamp);
   log(c.ok("estúdio de vídeo pronto: voz, legendas, Three.js, ícones e renderizador instalados"));
   return true;
@@ -1281,9 +1307,11 @@ async function loop(cfg, local = false, autoUpdate = false) {
   setInterval(() => beat().catch(() => {}), BEAT_MS);
   let warned = false;
   let prepared = false;
+  let forcePrep = false;
   for (;;) {
     try {
-      const { job, engine, storage } = await api(cfg, "claim", { version: VERSION, engines });
+      const { job, engine, storage, prepare } = await api(cfg, "claim", { version: VERSION, engines });
+      if (prepare) { prepared = false; forcePrep = forcePrep || prepare === "force"; } // "Preparar de novo" na tela Instalação
       if (warned) log(c.ok("conexão com o painel restabelecida"));
       warned = false;
       if (engine) follow(engine); // IA em uso no painel; a de cada tarefa vem em job.engine e não muda esta
@@ -1296,7 +1324,9 @@ async function loop(cfg, local = false, autoUpdate = false) {
       if (!prepared) {
         prepared = true;
         busy = true;
-        try { await prepareAll(cfg); } catch (e) { log(c.dim(`não deu para preparar o estúdio agora (${String(e.message).slice(0, 160)}); cada etapa instala o que precisar`)); } finally { busy = false; }
+        const force = forcePrep;
+        forcePrep = false;
+        try { await prepareAll(cfg, { force }); } catch (e) { log(c.dim(`não deu para preparar o estúdio agora (${String(e.message).slice(0, 160)}); cada etapa instala o que precisar`)); } finally { busy = false; }
       }
     } catch (e) {
       if (e.status === 401 && !local) {
