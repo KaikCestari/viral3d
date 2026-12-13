@@ -1,0 +1,324 @@
+/* Tela de entrar: o palco (mascote, peças girando, chão em perspectiva, linha do tempo) e o formulário ao lado. */
+
+.screen {
+  display: grid;
+  min-height: 100dvh;
+  background: var(--color-bg);
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
+}
+
+/* ------------------------------------------------------------ palco */
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(60% 48% at 50% 46%, rgb(255 91 31 / 0.24) 0%, rgb(255 91 31 / 0.06) 45%, transparent 75%),
+    radial-gradient(90% 40% at 20% 0%, rgb(255 138 92 / 0.08) 0%, transparent 70%),
+    #09090a;
+}
+
+/* chão quadriculado que corre em direção à câmera */
+.floor {
+  position: absolute;
+  inset: auto -40% -6% -40%;
+  height: 62%;
+  transform-origin: 50% 100%;
+  transform: perspective(520px) rotateX(64deg);
+  background-image:
+    linear-gradient(to right, rgb(255 91 31 / 0.34) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 91 31 / 0.34) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to top, #000 0%, rgb(0 0 0 / 0.7) 40%, transparent 92%);
+  animation: run 2.4s linear infinite;
+  z-index: -1;
+}
+@keyframes run {
+  from { background-position: 0 0; }
+  to { background-position: 0 64px; }
+}
+
+.rec {
+  position: absolute;
+  top: max(22px, env(safe-area-inset-top));
+  left: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: rgb(244 244 245 / 0.72);
+}
+.recDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff3b30;
+  box-shadow: 0 0 12px #ff3b30;
+  animation: blink 1.2s steps(2, jump-none) infinite;
+}
+@keyframes blink { 50% { opacity: 0.2; } }
+
+.logo {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  right: 24px;
+}
+
+/* a cena 3D: o mascote no meio e as peças orbitando em volta, todas no mesmo espaço (umas passam por trás) */
+.world {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  perspective: 1100px;
+  perspective-origin: 50% 38%;
+}
+.orbit {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform: translateY(-4%) rotateX(-14deg);
+}
+.spin {
+  position: absolute;
+  transform-style: preserve-3d;
+  animation: spin 26s linear infinite;
+}
+@keyframes spin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+.slot {
+  position: absolute;
+  transform-style: preserve-3d;
+  transform: rotateY(var(--a)) translateZ(var(--r)) translateY(var(--y));
+}
+/* cada peça gira ao contrário da órbita: fica sempre de frente para a câmera */
+.face {
+  transform-style: preserve-3d;
+  animation: counter 26s linear infinite;
+}
+@keyframes counter {
+  from { transform: rotateY(calc(var(--a) * -1)); }
+  to { transform: rotateY(calc(var(--a) * -1 - 360deg)); }
+}
+
+/* a peça: frente, topo e lado, como o logo */
+.tile {
+  --s: 64px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border-radius: 14px;
+  color: #fff7f2;
+  background: linear-gradient(160deg, #ff7a45 0%, #ff5b1f 55%, #e84d14 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 -3px 0 rgb(0 0 0 / 0.12),
+    6px 7px 0 #b83a0e,
+    10px 22px 34px -10px rgb(0 0 0 / 0.75);
+  animation: bob 3.6s ease-in-out infinite;
+  animation-delay: var(--d);
+}
+.tile svg { filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.18)); }
+.tileDim {
+  --s: 46px;
+  background: linear-gradient(160deg, #3a3a40 0%, #26262b 100%);
+  color: #ff8a5c;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    5px 6px 0 #141416,
+    8px 18px 28px -10px rgb(0 0 0 / 0.8);
+}
+@keyframes bob {
+  0%, 100% { translate: 0 0; rotate: -3deg; }
+  50% { translate: 0 -12px; rotate: 3deg; }
+}
+
+/* o mascote, no centro da órbita */
+.buddy {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  margin: -150px 0 0 -110px;
+  transform: translateZ(0);
+  animation: float 4.2s ease-in-out infinite;
+}
+.buddyShadow {
+  position: absolute;
+  width: 150px;
+  height: 26px;
+  margin: 92px 0 0 -75px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.7), transparent);
+  transform: translateZ(-1px);
+  animation: shadow 4.2s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -14px; }
+}
+@keyframes shadow {
+  0%, 100% { scale: 1; opacity: 0.9; }
+  50% { scale: 0.82; opacity: 0.6; }
+}
+
+/* o balão do mascote */
+.bubble {
+  position: absolute;
+  left: 50%;
+  top: calc(46% - 210px);
+  translate: -50% 0;
+  max-width: min(320px, 80%);
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: #f4f4f5;
+  color: #0b0b0c;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 14px 30px -12px rgb(0 0 0 / 0.8);
+  animation: pop 420ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  translate: -50% 0;
+  rotate: 45deg;
+  border-radius: 2px;
+  background: inherit;
+}
+@keyframes pop {
+  from { scale: 0.6; opacity: 0; }
+  to { scale: 1; opacity: 1; }
+}
+
+/* a linha do tempo do vídeo, no pé do palco */
+.timeline {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.step {
+  display: grid;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgb(244 244 245 / 0.42);
+  transition: color 300ms;
+}
+.stepOn { color: rgb(244 244 245 / 0.92); }
+.bar {
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(244 244 245 / 0.12);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--color-accent);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p));
+  transition: transform 120ms linear;
+}
+
+/* ------------------------------------------------------------ formulário */
+
+.side {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 28px;
+  padding: 48px 40px;
+  background: var(--color-s1);
+  border-left: 1px solid var(--color-edge);
+}
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(34px, 3.4vw, 44px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  color: var(--color-fg);
+}
+.title em {
+  font-style: normal;
+  color: var(--color-accent);
+}
+.lead {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-fg2);
+}
+.shake { animation: shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes shake {
+  10%, 90% { translate: -2px 0; }
+  20%, 80% { translate: 4px 0; }
+  30%, 50%, 70% { translate: -7px 0; }
+  40%, 60% { translate: 7px 0; }
+}
+.hint {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-fg3);
+}
+
+.enter > * {
+  animation: rise 640ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.enter > *:nth-child(2) { animation-delay: 80ms; }
+.enter > *:nth-child(3) { animation-delay: 160ms; }
+@keyframes rise {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* ------------------------------------------------------------ celular e tablet em pé */
+
+@media (width < 56rem) {
+  .screen {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(360px, 48dvh) auto;
+  }
+  .side {
+    align-content: start;
+    gap: 22px;
+    padding: 28px 16px max(24px, env(safe-area-inset-bottom));
+    border-left: 0;
+    border-top: 1px solid var(--color-edge);
+  }
+  /* a cena inteira encolhe junto, para as peças não saírem da tela */
+  .orbit { transform: translateY(6%) rotateX(-14deg) scale(0.6); }
+  .bubble { top: calc(50% - 122px); padding: 7px 12px; font-size: 13px; white-space: nowrap; }
+  .step > span:first-child { display: none; }
+  .logo { display: none; }
+  .timeline { left: 16px; right: 16px; }
+  .rec { left: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floor, .recDot, .spin, .face, .tile, .buddy, .buddyShadow, .bubble, .enter > * { animation: none; }
+}
