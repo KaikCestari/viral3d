@@ -1,0 +1,62 @@
+# Confere, em Windows e macOS de verdade, as etapas do vídeo que rodam no computador de quem usa:
+# voz neural, legendas (Whisper) e a animação 3D (Remotion). O roteiro (Claude Code/Codex) fica de fora:
+# precisa da conta de IA da pessoa.
+name: Teste do vídeo
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [teste-instalacao]
+
+permissions:
+  contents: read
+
+jobs:
+  video:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-latest, name: windows }
+          - { runner: macos-latest, name: mac-arm64 }
+          - { runner: macos-15-intel, name: mac-x64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      VIRAL3D_HOME: ${{ runner.temp }}/agente
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Voz neural e legendas (o mesmo teste do agente)
+        run: node public/agent.mjs selftest 2>&1 | tee "$RUNNER_TEMP/selftest.txt"; grep -q "Whisper:" "$RUNNER_TEMP/selftest.txt"
+
+      - name: Instalar o renderizador (os mesmos pacotes que o agente baixa)
+        run: |
+          pkgs=$(node -p "require('./public/agent-render/manifest.json').packages.join(' ')")
+          mkdir -p "$RUNNER_TEMP/rt" && npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/rt" $pkgs
+
+      - name: Renderizar um vídeo 3D de verdade (fixture "céu azul", com narração)
+        run: |
+          start=$(date +%s)
+          node scripts/render-preview.mjs video scripts/fixtures/ceu-azul.json --runtime "$RUNNER_TEMP/rt" \
+            --out "$RUNNER_TEMP/video-${{ matrix.name }}.mp4" --poster "$RUNNER_TEMP/capa-${{ matrix.name }}.jpg" --scale 0.5
+          ls -l "$RUNNER_TEMP/video-${{ matrix.name }}.mp4"
+          echo "render levou $(( $(date +%s) - start ))s"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: video-${{ matrix.name }}
+          path: |
+            ${{ runner.temp }}/selftest.txt
+            ${{ runner.temp }}/video-*.mp4
+            ${{ runner.temp }}/capa-*.jpg
