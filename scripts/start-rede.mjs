@@ -10,16 +10,25 @@ for (const f of [".env.local", ".env"]) {
     if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
   }
 }
-// vale a senha do .env.local ou a definida no painel (Conta › Acesso), guardada em dados/acesso.json
-let pelaConta = false;
-try {
-  const acesso = JSON.parse(fs.readFileSync(path.join(process.env.VIRAL3D_DATA ?? "dados", "acesso.json"), "utf8"));
-  pelaConta = typeof acesso.hash === "string" && acesso.hash.length > 0;
-} catch { /* sem senha pelo painel */ }
-if (!process.env.VIRAL3D_SENHA?.trim() && !pelaConta) {
-  console.error("✕ Defina uma senha em Conta › Acesso (ou VIRAL3D_SENHA no .env.local) antes de abrir o Viral3D para a rede.");
+// vale uma conta já criada (dados/contas.json), a senha antiga do painel (dados/acesso.json) ou VIRAL3D_SENHA:
+// sem nada disso, qualquer um na rede criaria a primeira conta
+const dados = process.env.VIRAL3D_DATA ?? "dados";
+const tem = (arquivo, ok) => {
+  try {
+    return ok(JSON.parse(fs.readFileSync(path.join(dados, arquivo), "utf8")));
+  } catch {
+    return false;
+  }
+};
+const protegido =
+  Boolean(process.env.VIRAL3D_SENHA?.trim()) ||
+  tem("contas.json", (j) => Array.isArray(j.contas) && j.contas.length > 0) ||
+  tem("acesso.json", (j) => typeof j.hash === "string" && j.hash.length > 0);
+if (!protegido) {
+  console.error("✕ Crie sua conta abrindo o Viral3D neste computador (npm start) ou defina VIRAL3D_SENHA no .env.local antes de abrir para a rede.");
   process.exit(1);
 }
-const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0"], { stdio: "inherit" });
+// VIRAL3D_REDE: desliga o "Esqueci a senha" (que só vale no próprio computador)
+const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0"], { stdio: "inherit", env: { ...process.env, VIRAL3D_REDE: "1" } });
 child.on("exit", (code) => process.exit(code ?? 0));
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => child.kill(sig));

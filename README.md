@@ -79,18 +79,23 @@ O `instalar.sh` já deixa tudo pronto no seu terminal: dependências, o app mont
 (voz neural, Whisper, Remotion, Three.js, a biblioteca de ícones e o navegador do render). Para refazer só
 essa última parte: `node public/agent.mjs preparar`.
 
-Não tem login nem banco para configurar: o `npm start` sobe o painel **e o agente** juntos, e tudo
-fica na pasta `dados/` (banco SQLite, narrações e vídeos). Para fazer backup, copie essa pasta.
+Não tem banco para configurar: o `npm start` sobe o painel **e o agente** juntos, e tudo
+fica na pasta `dados/` (banco SQLite, narrações, vídeos e contas). Para fazer backup, copie essa pasta.
 
 Desenvolvimento: `npm install && npm run dev`.
 
-### Acesso
+### Contas
 
-- **Sem senha (padrão):** o app só escuta em `127.0.0.1`, então só este computador abre o painel.
-- **Com senha:** defina em **Conta › Acesso**, pelo próprio painel (ou `VIRAL3D_SENHA` no `.env.local`, que
-  tem prioridade).
-- **Servidor/VPS ou rede:** com a senha definida, rode `npm run start:rede` (escuta em
-  `0.0.0.0` e pede a senha; ele se recusa a subir sem senha). Com Docker:
+- **Primeira vez:** a tela de entrar pede para **criar a conta** (nome, e-mail e senha). Quem cria é o
+  dono do estúdio. Antes disso, o app só atende este computador (`127.0.0.1`).
+- **Depois:** entra-se com e-mail e senha; a sessão fica salva no navegador (um ano no app, 30 dias num servidor).
+- **Equipe:** o dono adiciona e tira pessoas em **Conta › Equipe**; cada uma entra com o próprio e-mail e senha.
+- **Esqueci a senha:** aparece na tela de entrar só no próprio computador. Num servidor, o dono troca a
+  senha de quem esqueceu; se o dono esquecer, a `VIRAL3D_SENHA` abre o painel como ele (ou apague `dados/contas.json`
+  para criar a conta de novo).
+- As contas ficam em `dados/contas.json`, com a senha só como hash (scrypt).
+- **Servidor/VPS ou rede:** crie a conta antes (ou defina `VIRAL3D_SENHA`, que passa a ser pedida para criar a
+  primeira conta) e rode `npm run start:rede` (escuta em `0.0.0.0`; ele se recusa a subir sem isso). Com Docker:
   ```bash
   docker build -t viral3d .
   docker run -p 3000:3000 -e VIRAL3D_SENHA=troque-isto -v viral3d-dados:/app/dados viral3d
@@ -100,7 +105,7 @@ Desenvolvimento: `npm install && npm run dev`.
 ### Abrir o painel no celular
 
 O painel funciona no navegador do celular; o computador continua fazendo o trabalho (IA, voz e render).
-Nos dois jeitos abaixo, **defina a senha antes**: crie o `.env.local` com `VIRAL3D_SENHA=uma-senha-boa`.
+Nos dois jeitos abaixo, **crie a sua conta antes**, abrindo o painel no próprio computador.
 
 - **Na mesma rede Wi-Fi:** rode `npm run start:rede` e abra `http://<IP do computador>:3000` no celular
   (o IP aparece em `ip addr` no Linux, `ipconfig` no Windows ou nos ajustes de rede do macOS).
@@ -109,10 +114,9 @@ Nos dois jeitos abaixo, **defina a senha antes**: crie o `.env.local` com `VIRAL
   ```bash
   cloudflared tunnel --url http://127.0.0.1:3000
   ```
-  Ele mostra um endereço `https://….trycloudflare.com`; abra no celular e digite a senha.
+  Ele mostra um endereço `https://….trycloudflare.com`; abra no celular e entre com e-mail e senha.
 
-> Nunca abra um túnel sem `VIRAL3D_SENHA`. O túnel entrega os pedidos pelo próprio computador, então,
-> sem senha, qualquer pessoa com o endereço entra no painel e usa a sua IA.
+> Pelo túnel, a tela de criar conta e o "Esqueci a senha" ficam fechados: os dois só funcionam no próprio computador.
 
 O app desktop não aceita acesso de fora: ele só atende a própria janela.
 
