@@ -304,7 +304,7 @@ const FIRST_NOTE: Record<string, string> = {
  * Versão do agente deste painel (VERSION de public/agent.mjs); um agente mais antigo se atualiza ao recebê-la.
  * 8 = renderizador da direção de cena v2 e capa; 9 = narração pela ElevenLabs; 10 = prepara o estúdio (voz, Whisper, renderizador) antes do primeiro vídeo.
  */
-export const AGENT_VERSION = 11;
+export const AGENT_VERSION = 12;
 /** Render: só o agente 8 roda a direção de cena v2; o 7 desenharia cenas vazias. */
 const MIN_VERSION: Record<string, number> = { llm: 1, tts: 2, stt: 2, render: 8 };
 export const RENDER_AGENT_VERSION = MIN_VERSION.render;
