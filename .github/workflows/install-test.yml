@@ -1,0 +1,148 @@
+# Instala os instaladores publicados numa Release em máquinas Windows e macOS de verdade,
+# abre o app e confere se o painel responde. Tira uma foto da tela e guarda os logs.
+name: Teste de instalação
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versão da Release (sem o v)
+        default: "0.3.2"
+  push:
+    branches: [teste-instalacao]
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version || '0.3.2' }}
+  REPO: ${{ github.repository }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar o instalador da Release
+        shell: bash
+        run: curl -fsSL -o setup.exe "https://github.com/$REPO/releases/download/v$VERSION/Viral3D-$VERSION-win-x64.exe" && ls -l setup.exe
+
+      - name: Instalar (modo silencioso, como o clique duplo sem perguntas)
+        shell: pwsh
+        run: |
+          Start-Process .\setup.exe -ArgumentList '/S' -Wait
+          # o instalador pode terminar em outro processo: espera o .exe aparecer
+          $exe = $null
+          for ($i = 0; $i -lt 90 -and !$exe; $i++) {
+            $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs", "$env:ProgramFiles" -Recurse -Filter 'Viral3D.exe' -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+            if (!$exe) { Start-Sleep -Seconds 2 }
+          }
+          if (!$exe) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -ErrorAction SilentlyContinue; throw "Viral3D.exe não apareceu depois de instalar" }
+          "instalado em: $exe"
+          "V3D_EXE=$exe" >> $env:GITHUB_ENV
+          Get-Item $exe | Format-List FullName, Length
+          $lnk = Get-ChildItem "$env:USERPROFILE\Desktop", "$env:PUBLIC\Desktop" -Filter 'Viral3D*.lnk' -ErrorAction SilentlyContinue
+          if ($lnk) { "Atalho na área de trabalho: $($lnk.FullName)" } else { "AVISO: sem atalho na área de trabalho" }
+          $menu = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'Viral3D*.lnk' -ErrorAction SilentlyContinue
+          if ($menu) { "Atalho no menu Iniciar: $($menu.FullName)" } else { "AVISO: sem atalho no menu Iniciar" }
+
+      - name: Abrir o app
+        shell: pwsh
+        run: |
+          $env:VIRAL3D_APP_HOME = "$env:RUNNER_TEMP\viral3d"
+          Start-Process $env:V3D_EXE
+
+      - name: Esperar o painel responder
+        shell: bash
+        run: |
+          for i in $(seq 1 120); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -L http://127.0.0.1:3939/painel || true)
+            if [ "$code" = 200 ]; then echo "painel respondeu 200 depois de $((i*2))s"; exit 0; fi
+            sleep 2
+          done
+          echo "o painel não respondeu em 4 minutos (último código: $code)"; exit 1
+
+      - name: Foto da tela
+        if: always()
+        shell: pwsh
+        run: |
+          Start-Sleep -Seconds 10
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$env:RUNNER_TEMP\viral3d-windows.png")
+
+      - name: Desinstalar
+        if: always()
+        shell: pwsh
+        run: |
+          Get-Process Viral3D -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 3
+          if (!$env:V3D_EXE) { "nada para desinstalar"; exit 0 }
+          $un = Join-Path (Split-Path $env:V3D_EXE) 'Uninstall Viral3D.exe'
+          if (Test-Path $un) { Start-Process $un -ArgumentList '/S' -Wait }
+          for ($i = 0; $i -lt 30 -and (Test-Path $env:V3D_EXE); $i++) { Start-Sleep -Seconds 2 }
+          if (Test-Path $env:V3D_EXE) { throw "o desinstalador deixou o app para trás" }
+          "desinstalado"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: |
+            ${{ runner.temp }}/viral3d-windows.png
+            ${{ runner.temp }}/viral3d/logs/
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest # Apple Silicon (M1/M2/M3...)
+            arch: arm64
+          - runner: macos-15-intel # Mac com Intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - name: Baixar o .dmg da Release
+        run: curl -fsSL -o Viral3D.dmg "https://github.com/$REPO/releases/download/v$VERSION/Viral3D-$VERSION-mac-${{ matrix.arch }}.dmg" && ls -l Viral3D.dmg
+
+      - name: Instalar (abrir o .dmg e arrastar para Aplicativos)
+        run: |
+          mnt=$(hdiutil attach -nobrowse Viral3D.dmg | awk -F'\t' '/\/Volumes\//{print $NF}' | tail -1)
+          echo "montado em: $mnt"; ls "$mnt"
+          cp -R "$mnt/Viral3D.app" /Applications/
+          hdiutil detach "$mnt"
+          file /Applications/Viral3D.app/Contents/MacOS/Viral3D
+          echo "--- assinatura ---"; codesign -dv /Applications/Viral3D.app 2>&1 || true
+          echo "--- o que o Gatekeeper diria para quem baixa pelo navegador ---"
+          spctl -a -vv /Applications/Viral3D.app 2>&1 || true
+
+      - name: Abrir o app
+        run: |
+          export VIRAL3D_APP_HOME="$RUNNER_TEMP/viral3d"
+          nohup /Applications/Viral3D.app/Contents/MacOS/Viral3D > "$RUNNER_TEMP/electron.log" 2>&1 &
+
+      - name: Esperar o painel responder
+        run: |
+          for i in $(seq 1 120); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -L http://127.0.0.1:3939/painel || true)
+            if [ "$code" = 200 ]; then echo "painel respondeu 200 depois de $((i*2))s"; exit 0; fi
+            sleep 2
+          done
+          echo "o painel não respondeu em 4 minutos (último código: $code)"; cat "$RUNNER_TEMP/electron.log"; exit 1
+
+      - name: Foto da tela
+        if: always()
+        run: sleep 10; screencapture -x "$RUNNER_TEMP/viral3d-mac-${{ matrix.arch }}.png" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/viral3d-mac-${{ matrix.arch }}.png
+            ${{ runner.temp }}/electron.log
+            ${{ runner.temp }}/viral3d/logs/
