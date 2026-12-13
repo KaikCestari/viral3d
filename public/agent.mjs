@@ -34,6 +34,11 @@ const PIPER_RELEASE = "https://github.com/rhasspy/piper/releases/download/2023.1
 const VOICE = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pt/pt_BR/faber/medium/pt_BR-faber-medium";
 const VOICE_NAME = "Faber (pt-BR)";
 const WHISPER_MODEL = "onnx-community/whisper-base_timestamped";
+// O onnxruntime-node (motor do Whisper) parou de trazer o binário de Mac com Intel na 1.22: nesses Macs fica o
+// transformers 3.8.1, o último que usa a 1.21. Nos outros sistemas, a versão mais nova.
+const WHISPER_PACKAGES = process.platform === "darwin" && process.arch === "x64"
+  ? ["@huggingface/transformers@3.8.1", "mpg123-decoder"]
+  : ["@huggingface/transformers", "mpg123-decoder"];
 const WIN = process.platform === "win32";
 
 /**
@@ -667,7 +672,7 @@ async function runStt(cfg, job, storage) {
   if (!/^[0-9a-f-]{36}\/[\w.-]+$/.test(rel)) throw new Error("a narração ainda não foi gravada");
   const file = path.join(DIR, "media", ...rel.split("/"));
   if (!fs.existsSync(file)) await download(`${storage.url}/${rel}`, file, { apikey: storage.key, authorization: `Bearer ${storage.key}` });
-  const dir = await ensureRuntime(cfg, ["@huggingface/transformers", "mpg123-decoder"], "o Whisper");
+  const dir = await ensureRuntime(cfg, WHISPER_PACKAGES, "o Whisper");
   const cached = fs.existsSync(path.join(dir, "node_modules", "@huggingface", "transformers", ".cache", ...WHISPER_MODEL.split("/")));
   tell(cached ? "ouvindo a narração (Whisper)" : "baixando o Whisper (só na primeira vez) e ouvindo a narração");
   const script = path.join(dir, "whisper.mjs");
@@ -845,7 +850,7 @@ async function prepareAll(cfg, { from = null, force = false } = {}) {
   if (!force && done === info.stamp) return false;
   log("preparando o estúdio de vídeo (só na primeira vez e a cada atualização; pode levar alguns minutos)");
   await ensureRuntime(cfg, ["msedge-tts"], "a voz neural");
-  await ensureRuntime(cfg, ["@huggingface/transformers", "mpg123-decoder"], "o Whisper");
+  await ensureRuntime(cfg, WHISPER_PACKAGES, "o Whisper");
   await ensureRuntime(cfg, info.packages, "o renderizador de vídeo (Remotion e Three.js)");
   const script = path.join(dir, "navegador.mjs");
   fs.writeFileSync(script, BROWSER_SCRIPT);
@@ -1500,7 +1505,7 @@ async function main() {
         audio = path.join(dir, "teste.wav");
         console.log(`${c.ok("✓")} voz local de reserva: ${await ttsLocal(cfg, text, audio)}`);
       }
-      const rdir = await ensureRuntime(cfg, ["@huggingface/transformers", "mpg123-decoder"], "o Whisper");
+      const rdir = await ensureRuntime(cfg, WHISPER_PACKAGES, "o Whisper");
       const script = path.join(rdir, "whisper.mjs");
       fs.writeFileSync(script, WHISPER_SCRIPT);
       const out = await run(cfg, process.execPath, [script, audio, WHISPER_MODEL], "", rdir, true);
