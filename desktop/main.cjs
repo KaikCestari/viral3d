@@ -82,7 +82,7 @@ function writeState(patch) {
 const ENV_TEMPLATE = `# Viral3D — configuração opcional do app. Sem nada aqui, tudo já funciona.
 # Cada linha é NOME=valor. Depois de editar, feche e abra o app.
 
-# Pedir uma senha para abrir o painel (opcional; sem ela, só este computador acessa).
+# Senha do servidor (opcional): pedida para criar a primeira conta e, depois, abre o painel como o dono.
 # VIRAL3D_SENHA=
 
 # Voz padrão da narração. Padrão: pt-BR-AntonioNeural

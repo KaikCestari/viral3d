@@ -278,6 +278,14 @@
   30%, 50%, 70% { translate: -7px 0; }
   40%, 60% { translate: 7px 0; }
 }
+.link {
+  color: var(--color-fg);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link:hover { color: var(--color-accent); }
 .hint {
   display: flex;
   gap: 8px;

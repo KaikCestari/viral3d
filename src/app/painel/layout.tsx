@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense, cache } from "react";
 import { Avatar, ProgressBar, Skeleton, Spinner, StatusPill, cx } from "@/components/panel/ui";
 import { Icon } from "@/components/panel/icons";
-import { passwordRequired } from "@/lib/access";
+import { currentAccount } from "@/lib/session";
 import { ENGINES, SKILLS, aiOf, type EngineId } from "@/lib/content";
 import { aiStatus } from "@/lib/panel-data";
 import { profile, videoRows } from "@/lib/store";
@@ -27,14 +27,15 @@ const frame = cache(async () => {
   );
   const queued = rows.reduce((n, v) => n + v.jobs.filter((j) => j.status === "queued").length, 0);
   const choice = aiOf(ai.ai_default);
+  const eu = await currentAccount();
   const engineName = ai.engine && ai.engine in ENGINES ? ENGINES[ai.engine as EngineId].short : null;
   return {
     agent: !ai.engines.length && !ai.online ? ("none" as const) : !ai.online ? ("offline" as const) : ai.outdated ? ("outdated" as const) : ("online" as const),
     aiLabel: choice ? choice.name : engineName ? `Automático (${engineName})` : "Automático",
     running,
     queued,
-    name: profile().name?.trim() || null,
-    signOut: passwordRequired(),
+    name: eu?.nome || profile().name?.trim() || null,
+    signOut: true,
   };
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, InputHTMLAttributes, ReactNode } from "react";
 import { useActionState, useEffect, useState } from "react";
 import { Mascot } from "@/components/fluid/mascot/Mascot";
 import type { Mood } from "@/components/fluid/pet/Pet";
@@ -8,10 +8,10 @@ import { BUDDY } from "@/components/landing/buddy";
 import { Logo } from "@/components/logo";
 import { Icon, type IconName } from "@/components/panel/icons";
 import { Button, IconButton } from "@/components/panel/ui";
-import { login } from "./actions";
+import { entrar } from "./actions";
 import s from "./entrar.module.css";
 
-/* Entrar: o palco do estúdio à esquerda (o mascote reage ao que acontece no campo da senha) e o formulário à direita. */
+/* Entrar: o palco do estúdio à esquerda (o mascote reage ao que acontece nos campos) e o formulário à direita: criar conta, entrar ou senha nova. */
 
 type Reaction = { mood: Mood; say: string };
 
@@ -31,69 +31,141 @@ const PIECES: { icon: IconName; a: number; r: number; y: number; dim?: boolean }
 const STEPS = ["pesquisa", "roteiro", "narração", "legenda", "3D", "postagem"];
 const CYCLE = 9; // segundos para a linha do tempo dar a volta
 
-export function LoginScreen({ next, initial = {} }: { next: string; initial?: { error?: string } }) {
-  const [state, action, pending] = useActionState(login, initial);
+type Modo = "criar" | "entrar" | "nova";
+
+const TEXTOS: Record<Modo, { titulo: [string, string, string]; lead: string; botao: string; pendente: string; ola: string }> = {
+  criar: {
+    titulo: ["Seu ", "estúdio", " começa aqui."],
+    lead: "Crie sua conta. Ela é a dona deste estúdio; depois dá para chamar a equipe.",
+    botao: "Criar conta e entrar",
+    pendente: "Montando o estúdio…",
+    ola: "Oi! Primeira vez? Bora criar sua conta.",
+  },
+  entrar: {
+    titulo: ["De volta ao ", "estúdio", "."],
+    lead: "Entre com o e-mail e a senha da sua conta.",
+    botao: "Entrar no estúdio",
+    pendente: "Conferindo…",
+    ola: "Oi! Bora fazer vídeo?",
+  },
+  nova: {
+    titulo: ["Uma senha ", "nova", "."],
+    lead: "Escolha outra senha para a sua conta. Isso só funciona aqui, no computador do estúdio.",
+    botao: "Salvar e entrar",
+    pendente: "Trocando…",
+    ola: "Acontece! Escolhe uma senha nova.",
+  },
+};
+
+const DICA_CAMPO: Record<string, string> = {
+  nome: "Como eu te chamo?",
+  email: "O e-mail que você vai usar para entrar.",
+  servidor: "A senha que já protegia este painel.",
+  senha: "A senha, por favor.",
+};
+
+export function LoginScreen({
+  next,
+  setup,
+  serverPassword,
+  canReset,
+}: {
+  next: string;
+  setup: boolean;
+  /** para criar a primeira conta: "env" = pede VIRAL3D_SENHA; "antiga" = a senha que o painel tinha */
+  serverPassword: "env" | "antiga" | null;
+  canReset: boolean;
+}) {
+  const [state, action, pending] = useActionState(entrar, {});
+  const [modo, setModo] = useState<Modo>(setup ? "criar" : "entrar");
   const [show, setShow] = useState(false);
   const [typed, setTyped] = useState(false);
-  const [focus, setFocus] = useState(false);
+  const [focus, setFocus] = useState<string | null>(null);
   const [filled, setFilled] = useState(false);
   const error = !typed && !pending ? state.error : undefined;
+  const t = TEXTOS[modo];
+  const novaSenha = modo !== "entrar";
 
   const react: Reaction = pending
-    ? { mood: "curious", say: "Conferindo…" }
+    ? { mood: "curious", say: t.pendente }
     : error
-      ? { mood: "surprised", say: "Hmm, não é essa. Tenta de novo?" }
+      ? { mood: "surprised", say: modo === "entrar" ? "Hmm, não confere. Tenta de novo?" : "Opa, falta um detalhe." }
       : show && filled
         ? { mood: "surprised", say: "Ei, tá aparecendo!" }
-        : filled
+        : filled && focus === "senha"
           ? { mood: "sleepy", say: "Pode digitar, não tô olhando." }
-          : focus
-            ? { mood: "curious", say: "A senha do estúdio, por favor." }
-            : { mood: "idle", say: "Oi! Bora fazer vídeo?" };
+          : focus && DICA_CAMPO[focus]
+            ? { mood: "curious", say: modo !== "entrar" && focus === "senha" ? `Uma senha boa, com ${MIN} letras ou mais.` : DICA_CAMPO[focus] }
+            : { mood: "idle", say: t.ola };
+
+  const trocar = (m: Modo) => {
+    setModo(m);
+    setTyped(true); // o erro do outro modo não aparece aqui
+    setFilled(false);
+    setShow(false);
+  };
 
   return (
     <main className={`panel ${s.screen}`}>
       <Stage react={react} />
 
       <section aria-labelledby="entrar-titulo" className={`${s.side} ${s.enter}`}>
-        <div>
+        <div key={`titulo-${modo}`} className={s.enter}>
           <h1 id="entrar-titulo" className={s.title}>
-            De volta ao <em>estúdio</em>.
+            {t.titulo[0]}
+            <em>{t.titulo[1]}</em>
+            {t.titulo[2]}
           </h1>
-          <p className={s.lead}>Digite a senha para abrir o painel neste aparelho.</p>
+          <p className={s.lead}>{t.lead}</p>
         </div>
 
         {/* o erro some enquanto confere e volta depois: a classe sai e entra, e o formulário sacode a cada tentativa */}
         <form
+          key={modo}
           action={action}
           onSubmit={() => {
             setTyped(false);
             setFilled(false); // o React limpa o formulário depois de enviar
-          }} className={`grid gap-5 ${error ? s.shake : ""}`}>
+          }}
+          onFocus={(e) => setFocus(nomeDoCampo(e.target))}
+          onBlur={() => setFocus(null)}
+          onChange={(e) => {
+            const el: EventTarget = e.target;
+            setTyped(true);
+            if (el instanceof HTMLInputElement && el.name === "senha") setFilled(el.value.length > 0);
+          }}
+          className={`grid gap-4 ${error ? s.shake : ""}`}
+        >
           <input type="hidden" name="next" value={next} />
-          <div className="ui-field">
-            <label htmlFor="senha" className="ui-label">Senha</label>
-            <div className="relative">
-              <input
-                id="senha"
-                type={show ? "text" : "password"}
-                name="senha"
-                required
-                autoFocus
-                autoComplete="current-password"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? "senha-erro" : undefined}
-                onChange={(e) => {
-                  setTyped(true);
-                  setFilled(e.target.value.length > 0);
-                }}
-                onFocus={() => setFocus(true)}
-                onBlur={() => setFocus(false)}
-                className="ui-input pr-12"
-              />
+          <input type="hidden" name="modo" value={modo} />
+          {modo === "criar" && serverPassword && (
+            <Campo
+              name="servidor"
+              label={serverPassword === "env" ? "Senha do servidor" : "Senha atual do painel"}
+              hint={serverPassword === "env" ? "A de VIRAL3D_SENHA. Ela continua valendo para entrar como dono." : "A senha que o painel pedia até agora. Ela sai quando a conta for criada."}
+              type="password"
+              autoComplete="current-password"
+              error={state.campo === "servidor" ? error : undefined}
+            />
+          )}
+          {modo === "criar" && <Campo name="nome" label="Seu nome" autoComplete="name" maxLength={80} error={state.campo === "nome" ? error : undefined} />}
+          <Campo
+            name="email"
+            label="E-mail"
+            type="email"
+            autoComplete={modo === "criar" ? "email" : "username"}
+            inputMode="email"
+            error={state.campo === "email" ? error : undefined}
+          />
+          <Campo
+            name="senha"
+            label={modo === "nova" ? "Senha nova" : "Senha"}
+            hint={novaSenha ? `Pelo menos ${MIN} caracteres.` : undefined}
+            type={show ? "text" : "password"}
+            autoComplete={novaSenha ? "new-password" : "current-password"}
+            minLength={novaSenha ? MIN : undefined}
+            error={state.campo === "senha" || (error && !state.campo) ? error : undefined}
+            extra={
               <IconButton
                 type="button"
                 icon="eye"
@@ -103,27 +175,80 @@ export function LoginScreen({ next, initial = {} }: { next: string; initial?: { 
                 onClick={() => setShow((v) => !v)}
                 className="absolute top-1/2 right-1 -translate-y-1/2 aria-pressed:text-fg"
               />
-            </div>
-            {error && (
-              <span id="senha-erro" className="ui-error" role="alert">
-                <Icon name="alert" size={12} />
-                {error}
-              </span>
-            )}
-          </div>
-          <Button type="submit" variant="primary" block loading={pending} iconRight={pending ? undefined : "play"}>
-            {pending ? "Conferindo…" : "Entrar no estúdio"}
+            }
+          />
+          <Button type="submit" variant="primary" block loading={pending} iconRight={pending ? undefined : modo === "criar" ? "sparkles" : "play"}>
+            {pending ? t.pendente : t.botao}
           </Button>
         </form>
 
-        <p className={s.hint}>
-          <Icon name="key" size={14} className="mt-px flex-none" />
+        <div className={s.hint}>
+          <Icon name={modo === "criar" ? "lock" : "key"} size={14} className="mt-px flex-none" />
           <span>
-            É a senha definida em Conta › Acesso (ou em <code className="ui-num text-fg2">VIRAL3D_SENHA</code>, num servidor). O acesso fica guardado neste navegador por 30 dias.
+            {modo === "criar" && "A conta fica guardada só neste computador, com a senha embaralhada. Você continua conectado aqui; ninguém de fora entra sem e-mail e senha."}
+            {modo === "entrar" && (
+              <>
+                O acesso fica salvo neste navegador.{" "}
+                {canReset ? (
+                  <button type="button" className={s.link} onClick={() => trocar("nova")}>
+                    Esqueci a senha
+                  </button>
+                ) : (
+                  "Esqueceu a senha? Peça para o dono da conta trocar em Conta › Equipe."
+                )}
+              </>
+            )}
+            {modo === "nova" && (
+              <button type="button" className={s.link} onClick={() => trocar("entrar")}>
+                Lembrei, voltar para entrar
+              </button>
+            )}
           </span>
-        </p>
+        </div>
       </section>
     </main>
+  );
+}
+
+const MIN = 8;
+const nomeDoCampo = (el: EventTarget) => (el instanceof HTMLInputElement && el.name ? el.name : null);
+
+function Campo({
+  name,
+  label,
+  hint,
+  error,
+  extra,
+  ...input
+}: { name: string; label: string; hint?: string; error?: string; extra?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
+  const id = `campo-${name}`;
+  return (
+    <div className="ui-field">
+      <label htmlFor={id} className="ui-label">{label}</label>
+      <div className="relative">
+        <input
+          id={id}
+          name={name}
+          required
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-erro` : hint ? `${id}-dica` : undefined}
+          className={`ui-input ${extra ? "pr-12" : ""}`}
+          {...input}
+        />
+        {extra}
+      </div>
+      {error ? (
+        <span id={`${id}-erro`} className="ui-error" role="alert">
+          <Icon name="alert" size={12} />
+          {error}
+        </span>
+      ) : (
+        hint && <span id={`${id}-dica`} className="text-cap text-fg3">{hint}</span>
+      )}
+    </div>
   );
 }
 

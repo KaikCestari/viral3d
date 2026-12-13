@@ -1,12 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { COOKIE, MIN_PASSWORD, SESSION_DAYS, accessToken, checkPassword, passwordFromEnv, passwordRequired, setPanelPassword } from "@/lib/access";
+import { COOKIE, MIN_PASSWORD, checkAccountPassword, createAccount, removeAccount, renameAccount, setAccountPassword } from "@/lib/access";
+import { currentAccount, startSession } from "@/lib/session";
 import { enqueueSkill } from "@/lib/jobs";
 import { getModelo } from "@/lib/modelos";
-import { isHttps } from "@/lib/origin";
 import * as store from "@/lib/store";
 import { connectEleven, disconnectEleven, elevenVoices, refreshEleven } from "@/lib/elevenlabs";
 import { VOICES } from "@/lib/voices";
@@ -54,36 +54,54 @@ export async function deleteVideo(form: FormData) {
   revalidatePath("/painel");
 }
 
-/** Define, troca ou remove a senha do painel (Conta › Acesso). Quem já tem senha precisa informar a atual. */
+/** Troca a senha da própria conta (Conta › Acesso). Os outros navegadores dessa conta caem no login. */
 export async function savePassword(_: FormState, form: FormData): Promise<FormState> {
-  if (passwordFromEnv()) return { error: "A senha vem de VIRAL3D_SENHA: troque no arquivo de configuração." };
+  const eu = await currentAccount();
+  if (!eu) return { error: "Entre de novo para trocar a senha." };
   const atual = String(form.get("atual") ?? ""), nova = String(form.get("nova") ?? ""), repete = String(form.get("repete") ?? "");
-  const remover = form.get("remover") === "on";
-  if (passwordRequired() && !checkPassword(atual)) {
+  if (!checkAccountPassword(eu.id, atual)) {
     await new Promise((r) => setTimeout(r, 800));
     return { error: "A senha atual não confere." };
   }
-  const jar = await cookies();
-  if (remover) {
-    setPanelPassword(null);
-    jar.delete(COOKIE);
-  } else {
-    if (nova.length < MIN_PASSWORD) return { error: `A senha precisa de pelo menos ${MIN_PASSWORD} caracteres.` };
-    if (nova !== repete) return { error: "As duas senhas não são iguais." };
-    setPanelPassword(nova);
-    // quem definiu a senha continua dentro; os outros navegadores caem no login
-    const h = await headers();
-    const secure = process.env.NODE_ENV === "production" && isHttps(h);
-    jar.set(COOKIE, accessToken(), { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: 60 * 60 * 24 * SESSION_DAYS });
-  }
-  revalidatePath("/painel", "layout");
+  if (nova.length < MIN_PASSWORD) return { error: `A senha precisa de pelo menos ${MIN_PASSWORD} caracteres.` };
+  if (nova !== repete) return { error: "As duas senhas não são iguais." };
+  setAccountPassword(eu.id, nova);
+  await startSession(eu.id); // quem trocou continua dentro
   return { ok: true };
 }
 
-/** Só existe quando há senha: apaga o cookie de acesso. */
+/** Só o dono põe gente na equipe: nome, e-mail e uma senha para a pessoa entrar (ela troca depois). */
+export async function addMember(_: FormState, form: FormData): Promise<FormState> {
+  const eu = await currentAccount();
+  if (eu?.papel !== "dono") return { error: "Só o dono do estúdio chama gente para a equipe." };
+  const { conta, error } = createAccount({ nome: String(form.get("nome") ?? ""), email: String(form.get("email") ?? ""), senha: String(form.get("senha") ?? "") });
+  if (!conta) return { error };
+  revalidatePath("/painel/conta");
+  return { ok: true, id: conta.id };
+}
+
+/** O dono troca a senha de alguém da equipe (quando a pessoa esquece). */
+export async function resetMemberPassword(_: FormState, form: FormData): Promise<FormState> {
+  const eu = await currentAccount();
+  if (eu?.papel !== "dono") return { error: "Só o dono do estúdio troca a senha de outra pessoa." };
+  const senha = String(form.get("senha") ?? "");
+  if (senha.length < MIN_PASSWORD) return { error: `A senha precisa de pelo menos ${MIN_PASSWORD} caracteres.` };
+  const id = String(form.get("id") ?? "");
+  if (id === eu.id || !setAccountPassword(id, senha)) return { error: "Pessoa não encontrada." };
+  return { ok: true };
+}
+
+export async function removeMember(form: FormData) {
+  const eu = await currentAccount();
+  if (eu?.papel !== "dono") return;
+  removeAccount(String(form.get("id") ?? ""));
+  revalidatePath("/painel/conta");
+}
+
+/** Sai neste navegador. */
 export async function signOut() {
   (await cookies()).delete(COOKIE);
-  redirect(passwordRequired() ? "/entrar" : "/");
+  redirect("/entrar");
 }
 
 export async function savePublishSettings(_: FormState, form: FormData): Promise<FormState> {
@@ -116,7 +134,14 @@ export async function setDefaultAi(form: FormData): Promise<{ ok: boolean; error
 }
 
 export async function saveProfile(_: FormState, form: FormData): Promise<FormState> {
-  store.setProfile({ name: String(form.get("full_name") ?? "").trim().slice(0, 80) || null });
+  const nome = String(form.get("full_name") ?? "").trim().slice(0, 80);
+  const eu = await currentAccount();
+  if (eu) {
+    if (!nome) return { error: "Escreva um nome." };
+    renameAccount(eu.id, nome);
+  }
+  // o nome do dono também é o do estúdio (saudação, agente)
+  if (!eu || eu.papel === "dono") store.setProfile({ name: nome || null });
   revalidatePath("/painel", "layout");
   return { ok: true };
 }

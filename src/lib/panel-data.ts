@@ -3,13 +3,15 @@ import { connection } from "next/server";
 import { ONLINE_WINDOW_MS } from "@/lib/agent";
 import { ENGINES, type EngineId } from "@/lib/content";
 import { mediaUrl } from "@/lib/media";
+import { currentAccount } from "@/lib/session";
 import { getModelo } from "@/lib/modelos";
 import type { AiStatus, StudioData } from "@/lib/panel-types";
 import { AGENT_VERSION, agentState, aiDefault, currentEngine, getVideo, profile, videoState } from "@/lib/store";
 
 export async function panelSession() {
   await connection();
-  return { name: profile().name?.trim().split(/\s+/)[0] || "criador" };
+  const eu = await currentAccount();
+  return { name: (eu?.nome || profile().name || "").trim().split(/\s+/)[0] || "criador", conta: eu };
 }
 
 /** Com o agente parado, `engines` é o que ele informou da última vez. */

@@ -2,18 +2,18 @@ import { Suspense, type ReactNode } from "react";
 import { CopyButton, SubmitButton } from "@/components/panel/client";
 import { Icon } from "@/components/panel/icons";
 import { Avatar, PageHeader, Skeleton, StatusPill } from "@/components/panel/ui";
-import { MIN_PASSWORD, passwordFromEnv, passwordRequired } from "@/lib/access";
+import { MIN_PASSWORD, canResetHere, passwordFromEnv, people } from "@/lib/access";
 import { DATA_DIR } from "@/lib/db";
-import { isDesktop } from "@/lib/desktop";
+import { headers } from "next/headers";
 import { panelSession } from "@/lib/panel-data";
 import { profile } from "@/lib/store";
-import { signOut } from "../actions";
-import { PasswordForm, ProfileForm } from "./client";
+import { signOut, removeMember } from "../actions";
+import { AddMemberForm, MemberPasswordForm, PasswordForm, ProfileForm } from "./client";
 
 export default function ContaPage() {
   return (
     <>
-      <PageHeader title="Conta" description="Seu nome, o acesso ao painel e onde ficam os seus dados." />
+      <PageHeader title="Conta" description="Seu nome, sua senha, a equipe do estúdio e onde ficam os dados." />
       <Suspense fallback={<ContaSkeleton />}>
         <Conta />
       </Suspense>
@@ -49,12 +49,11 @@ function Row({ id, title, description, children }: { id: string; title: string; 
 const Code = ({ children }: { children: ReactNode }) => <code className="ui-num rounded bg-s3 px-1 py-px text-cap text-fg">{children}</code>;
 
 async function Conta() {
-  await panelSession();
-  const saved = profile().name?.trim() ?? "";
-  const name = saved || "Este computador";
-  const locked = passwordRequired();
-  const fromEnv = passwordFromEnv();
-  const desktop = isDesktop();
+  const { conta: eu } = await panelSession();
+  const saved = eu?.nome ?? profile().name?.trim() ?? "";
+  const dono = eu?.papel === "dono";
+  const equipe = people();
+  const reset = canResetHere(await headers());
 
   return (
     <div className="max-w-[920px]">
@@ -64,66 +63,80 @@ async function Conta() {
             <Avatar name={saved} size={40} />
           ) : (
             <span aria-hidden className="grid size-10 flex-none place-items-center rounded-full bg-s3 text-fg2 ring-1 ring-edge2">
-              <Icon name="monitor" />
+              <Icon name="user" />
             </span>
           )}
           <div className="min-w-0">
-            <div className="truncate text-body font-medium text-fg">{name}</div>
-            <div className="text-cap text-fg3">{locked ? "Acesso com senha" : "Acesso só deste computador"}</div>
+            <div className="truncate text-body font-medium text-fg">{saved || "Sem nome"}</div>
+            <div className="truncate text-cap text-fg3">{eu ? `${eu.email} · ${dono ? "dono do estúdio" : "equipe"}` : "Sessão do servidor"}</div>
           </div>
         </div>
         <ProfileForm name={saved} />
       </Row>
 
-      <Row id="acesso" title="Acesso" description="Quem pode abrir este painel.">
+      <Row id="acesso" title="Acesso" description="Sua senha para entrar no painel.">
         <div className="grid gap-3">
-          {locked ? (
-            <StatusPill tone="ok" icon="lock" className="justify-self-start">Protegido por senha</StatusPill>
-          ) : (
-            <StatusPill icon="monitor" className="justify-self-start">Só este computador</StatusPill>
-          )}
-          {fromEnv ? (
+          <p className="text-body text-fg2">
+            Entra-se com e-mail e senha. A sessão fica salva em cada navegador; trocar a senha desconecta os outros.
+            {reset ? " Se esquecer, use “Esqueci a senha” na tela de entrar, aqui neste computador." : dono ? "" : " Se esquecer, o dono do estúdio troca para você."}
+          </p>
+          {passwordFromEnv() && (
             <p className="text-body text-fg2">
-              O painel pede a senha definida em <Code>VIRAL3D_SENHA</Code>. Para trocar, edite o{" "}
-              {desktop ? (
-                <>
-                  <Code>config.env</Code> (menu Arquivo › Abrir configuração) e abra o app de novo.
-                </>
-              ) : (
-                <>
-                  <Code>.env.local</Code> e reinicie.
-                </>
-              )}
+              A senha do servidor (<Code>VIRAL3D_SENHA</Code>) também abre o painel como o dono: é o jeito de voltar se a senha da conta se perder.
             </p>
-          ) : (
-            <>
-              <p className="text-body text-fg2">
-                {locked
-                  ? "O painel pede esta senha ao abrir. A sessão vale 30 dias em cada navegador; trocar a senha desconecta os outros."
-                  : "Sem login: o Viral3D só aceita conexões deste computador. Defina uma senha para o painel pedir login ao abrir."}
-              </p>
-              <PasswordForm locked={locked} min={MIN_PASSWORD} />
-            </>
           )}
+          {eu && <PasswordForm min={MIN_PASSWORD} />}
         </div>
       </Row>
 
-      <Row id="dados" title="Seus dados" description="Vídeos, áudios e o banco ficam todos nesta pasta. Para fazer backup, copie ela inteira.">
+      <Row id="equipe" title="Equipe" description={dono ? "Quem mais pode usar este estúdio. Cada pessoa entra com o próprio e-mail e senha." : "Quem usa este estúdio."}>
+        <div className="grid gap-4">
+          <ul className="grid divide-y divide-edge rounded-xl border border-edge bg-s1">
+            {equipe.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                <Avatar name={p.nome} size={32} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-ui font-medium text-fg">
+                    {p.nome}
+                    {p.id === eu?.id && <span className="text-fg3"> (você)</span>}
+                  </div>
+                  <div className="truncate text-cap text-fg3">{p.email}</div>
+                </div>
+                <StatusPill tone={p.papel === "dono" ? "ok" : undefined} icon={p.papel === "dono" ? "key" : "user"}>
+                  {p.papel === "dono" ? "Dono" : "Equipe"}
+                </StatusPill>
+                {dono && p.papel !== "dono" && (
+                  <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto">
+                    <MemberPasswordForm id={p.id} nome={p.nome} min={MIN_PASSWORD} />
+                    <form action={removeMember}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <SubmitButton size="sm" variant="ghost" icon="trash" pendingLabel="Tirando…" aria-label={`Tirar ${p.nome} da equipe`}>
+                        Tirar
+                      </SubmitButton>
+                    </form>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          {dono && <AddMemberForm min={MIN_PASSWORD} />}
+        </div>
+      </Row>
+
+      <Row id="dados" title="Seus dados" description="Vídeos, áudios, o banco e as contas ficam todos nesta pasta. Para fazer backup, copie ela inteira.">
         <div className="flex items-center gap-2 rounded-lg border border-edge bg-s1 py-1.5 pr-1.5 pl-3">
           <code className="ui-num min-w-0 flex-1 text-ui break-all text-fg">{DATA_DIR}</code>
           <CopyButton text={DATA_DIR} iconOnly variant="ghost" label="Copiar o caminho" copiedLabel="Caminho copiado" />
         </div>
       </Row>
 
-      {locked && (
-        <Row id="sessao" title="Sessão" description="Sair neste navegador. Para voltar, é preciso a senha.">
-          <form action={signOut} className="flex">
-            <SubmitButton icon="logout" pendingLabel="Saindo…" className="max-sm:w-full">
-              Sair
-            </SubmitButton>
-          </form>
-        </Row>
-      )}
+      <Row id="sessao" title="Sessão" description="Sair neste navegador. Para voltar, é preciso o e-mail e a senha.">
+        <form action={signOut} className="flex">
+          <SubmitButton icon="logout" pendingLabel="Saindo…" className="max-sm:w-full">
+            Sair
+          </SubmitButton>
+        </form>
+      </Row>
     </div>
   );
 }

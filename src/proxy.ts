@@ -1,14 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { COOKIE, passwordRequired, validToken } from "@/lib/access";
+import { COOKIE, isLoopbackHost, validToken, wideOpen } from "@/lib/access";
 
-// páginas abertas mesmo com senha (a landing e o próprio login)
+// páginas abertas sem conta (a landing e a própria tela de entrar)
 const PUBLIC_PAGES = new Set(["/", "/entrar"]);
 
-const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
-const isLoopbackHost = (host: string | null) => LOOPBACK.has((host ?? "").trim().toLowerCase().replace(/\.$/, "").replace(/:\d+$/, ""));
-
 /**
- * Sem senha o servidor só atende este computador. Um site aberto no navegador não pode usá-lo:
+ * Antes da primeira conta (e sem VIRAL3D_SENHA) o servidor só atende este computador. Um site aberto no navegador não pode usá-lo:
  * - DNS rebinding (domínio apontado para 127.0.0.1): pego pelo Host, Origin e X-Forwarded-Host;
  * - pedidos cruzados ou o painel num iframe: pego pelo Sec-Fetch-*.
  * A volta do OAuth (navegação GET de outro site) continua passando.
@@ -29,7 +26,7 @@ function blockedFromOutside(request: NextRequest) {
   return !(request.method === "GET" && h.get("sec-fetch-mode") === "navigate" && h.get("sec-fetch-dest") === "document");
 }
 
-/** Com VIRAL3D_SENHA, tudo pede a senha menos a landing, o login e o que tem chave própria (agente, mídia assinada, OAuth, cron). */
+/** Tudo pede uma conta (e-mail e senha) menos a landing, o login e o que tem chave própria (agente, mídia assinada, OAuth, cron). */
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
   // site público (VIRAL3D_SITE=landing): só a landing existe
@@ -50,15 +47,13 @@ export function proxy(request: NextRequest) {
       return NextResponse.redirect(url);
     }
   }
-  if (!passwordRequired()) {
-    if (blockedFromOutside(request)) return new NextResponse("Pedido recusado: sem senha, o Viral3D só atende este computador.", { status: 403 });
-    return NextResponse.next();
-  }
+  // sem conta e sem senha ainda: só a tela de criar conta, e só deste computador
+  if (wideOpen() && blockedFromOutside(request)) return new NextResponse("Pedido recusado: crie a conta no próprio computador primeiro.", { status: 403 });
   if (validToken(request.cookies.get(COOKIE)?.value)) return NextResponse.next();
 
   const isAction = request.headers.has("next-action");
   // o Next aceita uma action em qualquer endereço: nenhuma das rotas liberadas abaixo pode executar uma
-  if (isAction && pathname !== "/entrar") return NextResponse.json({ error: "senha necessária" }, { status: 401 });
+  if (isAction && pathname !== "/entrar") return NextResponse.json({ error: "login necessário" }, { status: 401 });
   if (PUBLIC_PAGES.has(pathname) && (!isAction || pathname === "/entrar")) return NextResponse.next();
   if (pathname.startsWith("/api/agent/")) return NextResponse.next();
   if (pathname.startsWith("/api/desktop/")) return NextResponse.next(); // usa a chave que o app gera ao abrir
@@ -68,7 +63,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.next(); // a rota confere a chave/assinatura
   }
 
-  if (pathname.startsWith("/api/") || isAction) return NextResponse.json({ error: "senha necessária" }, { status: 401 });
+  if (pathname.startsWith("/api/") || isAction) return NextResponse.json({ error: "login necessário" }, { status: 401 });
   const url = request.nextUrl.clone();
   url.pathname = "/entrar";
   url.search = "";
